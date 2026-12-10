@@ -435,6 +435,41 @@ a {
 	}
 }
 
+/* ---------- 動画で見る ---------- */
+
+.watch {
+	display: grid;
+	justify-items: center;
+	gap: 18px;
+	text-align: center;
+}
+
+.watch-lead {
+	max-inline-size: 34rem;
+	color: var(--text-sub);
+}
+
+/* 16:9 のまま、節の幅いっぱいまで。自動では再生しない。 */
+.watch-video {
+	inline-size: 100%;
+	max-inline-size: 56rem;
+	block-size: auto;
+	aspect-ratio: 16 / 9;
+	margin-block-start: 10px;
+	border: 1px solid var(--lp-edge);
+	border-radius: var(--lp-radius-panel);
+	background: var(--bg-sub);
+}
+
+.watch-alt {
+	max-inline-size: 48rem;
+	margin-block-start: 6px;
+	font-size: var(--lp-small);
+	line-height: var(--lh-text);
+	color: var(--text-sub);
+	text-align: start;
+}
+
 /* ---------- 使い方 ---------- */
 
 .steps {
