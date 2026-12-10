@@ -40,7 +40,7 @@
 			<section class="section hero" id="top">
 				<div class="shell hero-grid">
 					<div class="hero-text">
-						<h1>LINE にあなたの bot を追加しよう。</h1>
+						<h1><span>LINE に</span><span>あなたの bot を追加しよう</span></h1>
 						<p class="lead">
 							公式アカウントを友だち追加して、ミニアプリでつなぐだけ。1対1のトークでも、友だちとのグループでも、あなたの bot が LINE の中で返事をします。
 						</p>
@@ -71,105 +71,149 @@
 
 									<div class="sc-pane">
 										<ol class="sc-list">
-											<li class="sc-row">
-												<div>
-													<div class="sc-msg sc-msg--them">
-														<p class="sc-who">友だち</p>
-														<div class="sc-bubble">来週、飲みに行こう</div>
-													</div>
+										<li class="sc-row">
+											<div>
+												<div class="sc-msg sc-msg--them">
+													<p class="sc-who">友だち</p>
+													<div class="sc-bubble">来週、飲みに行こう</div>
 												</div>
-											</li>
-											<li class="sc-row">
-												<div>
-													<div class="sc-msg sc-msg--you">
-														<div class="sc-bubble">いいね</div>
-													</div>
+											</div>
+										</li>
+										<li class="sc-row">
+											<div>
+												<div class="sc-msg sc-msg--you">
+													<div class="sc-bubble">いいね</div>
 												</div>
-											</li>
-											<li class="sc-row">
-												<div>
-													<div class="sc-msg sc-msg--them">
-														<p class="sc-who">友だち</p>
-														<div class="sc-bubble">日程どうする？</div>
-													</div>
+											</div>
+										</li>
+										<li class="sc-row">
+											<div>
+												<div class="sc-msg sc-msg--them">
+												<p class="sc-who">友だち</p>
+													<div class="sc-bubble">日程どうする？</div>
 												</div>
-											</li>
-											<li class="sc-row sc-row--sent">
-												<div>
-													<div class="sc-msg sc-msg--you">
-														<div class="sc-bubble"><span class="sc-mention">@bot</span> 来週の飲み会、日程調整して</div>
-													</div>
+											</div>
+										</li>
+										<li class="sc-row">
+											<div>
+												<div class="sc-msg sc-msg--you">
+													<div class="sc-bubble">bot に聞いてみる</div>
 												</div>
-											</li>
-											<li class="sc-row sc-row--bot">
-												<div>
-													<div class="sc-msg sc-msg--bot">
-														<p class="sc-who">あなたのbot</p>
-														<div class="sc-bubble sc-bubble--bot">
-															<span class="sc-typing"><i></i><i></i><i></i></span>
-															<div class="sc-grow">
-																<div>
-																	<div class="sc-answer">
-																		<p>来週の候補を3つ出しました。都合のいい日を選んでください。</p>
-																		<ul class="sc-opts">
-																			<li class="sc-opt">12/16（火）19:00</li>
-																			<li class="sc-opt" data-picked>
-																				12/18（木）19:00
-																				<span class="sc-touch sc-touch--pick"></span>
-																			</li>
-																			<li class="sc-opt">12/19（金）19:00</li>
-																		</ul>
-																	</div>
-																</div>
+											</div>
+										</li>
+										<li class="sc-row sc-row--b1">
+											<div>
+												<div class="sc-msg sc-msg--you">
+													<div class="sc-bubble"><span class="sc-mention">@bot</span> 来週の飲み会、日程調整して</div>
+												</div>
+											</div>
+										</li>
+										<li class="sc-row sc-row--b3">
+											<div>
+												<div class="sc-msg sc-msg--bot">
+												<p class="sc-who">あなたのbot</p>
+													<div class="sc-bubble sc-bubble--bot">
+														<span class="sc-typing"><i></i><i></i><i></i></span>
+														<div class="sc-grow">
+															<div>
+																<p>候補です。<br />1. 12/16（火）19:00<br />2. 12/18（木）19:00<br />3. 12/19（金）19:00</p>
 															</div>
 														</div>
-														<p class="sc-trace">あなたが許可しました</p>
 													</div>
 												</div>
-											</li>
-											<li class="sc-row sc-row--reply">
-												<div>
-													<div class="sc-msg sc-msg--them">
-														<p class="sc-who">友だち</p>
-														<div class="sc-bubble">木曜で！</div>
-													</div>
+											</div>
+										</li>
+										<li class="sc-row sc-row--b4">
+											<div>
+												<div class="sc-msg sc-msg--them">
+												<p class="sc-who">友だち</p>
+													<div class="sc-bubble"><span class="sc-mention">@bot</span> 1で！</div>
 												</div>
-											</li>
+											</div>
+										</li>
+										<li class="sc-row sc-row--b6">
+											<div>
+												<div class="sc-msg sc-msg--bot">
+												<p class="sc-who">あなたのbot</p>
+													<div class="sc-bubble sc-bubble--bot">カレンダーに追加しました。</div>
+												</div>
+											</div>
+										</li>
+										<li class="sc-row sc-row--b7">
+											<div>
+												<div class="sc-msg sc-msg--you">
+													<div class="sc-bubble"><span class="sc-mention">@bot</span> 友だちのメールにも招待送って</div>
+												</div>
+											</div>
+										</li>
+										<li class="sc-row sc-row--b9">
+											<div>
+												<div class="sc-msg sc-msg--bot">
+												<p class="sc-who">あなたのbot</p>
+													<div class="sc-bubble sc-bubble--bot">招待しました！</div>
+												</div>
+											</div>
+										</li>
 										</ol>
 									</div>
 
 									<div class="sc-composer">
-										<div class="sc-field">
-											<span class="sc-draft"><span class="sc-mention">@bot</span> 来週の飲み会、日程調整して</span>
-											<span class="sc-placeholder">メッセージを入力</span>
-										</div>
-										<span class="sc-send">送信<span class="sc-touch sc-touch--send"></span></span>
+										<span class="sc-field">メッセージを入力</span>
+										<span class="sc-send">送信</span>
 									</div>
 
-									<div class="sc-shade"></div>
-									<div class="sc-banner">
-										<div class="sc-banner-head">
-											<p class="sc-banner-title">送信の確認</p>
-											<span class="sc-banner-only">あなただけに表示</span>
+									<div class="sc-note sc-note--1">
+										<div class="sc-note-top">
+											<span class="sc-note-icon"></span>
+											<span class="sc-note-app">Grok Bot</span>
+											<span class="sc-note-time">いま</span>
 										</div>
-										<p class="sc-banner-body">あなたのbot が LINE に送信しようとしています。</p>
-										<blockquote class="sc-quote">来週の候補を3つ出しました。都合のいい日を選んでください。</blockquote>
-										<div class="sc-actions">
-											<span class="sc-btn">拒否</span>
-											<span class="sc-btn sc-btn--allow">
-												<span class="sc-roll"><span class="sc-roll-a">許可</span><span class="sc-roll-b">送信しました</span></span>
-												<span class="sc-touch sc-touch--allow"></span>
+										<p class="sc-note-title">LINE Bot連携 に送信しようとしています</p>
+										<p class="sc-note-body">候補です。1. 12/16（火）19:00 2. 12/18（木）19:00 3. 12/19（金）19:00</p>
+										<div class="sc-note-actions">
+											<span class="sc-note-btn">拒否</span>
+											<span class="sc-note-btn sc-note-btn--ok">
+												<span class="sc-roll"><span class="sc-roll-a">許可</span><span class="sc-roll-b">許可しました</span></span>
+												<span class="sc-touch"></span>
+											</span>
+										</div>
+									</div>
+									<div class="sc-note sc-note--2 sc-note--short">
+										<div class="sc-note-top">
+											<span class="sc-note-icon"></span>
+											<span class="sc-note-app">Grok Bot</span>
+											<span class="sc-note-time">いま</span>
+										</div>
+										<p class="sc-note-title">LINE Bot連携 に送信しようとしています</p>
+										<p class="sc-note-body">カレンダーに追加しました。</p>
+										<div class="sc-note-actions">
+											<span class="sc-note-btn">拒否</span>
+											<span class="sc-note-btn sc-note-btn--ok">
+												<span class="sc-roll"><span class="sc-roll-a">許可</span><span class="sc-roll-b">許可しました</span></span>
+												<span class="sc-touch"></span>
+											</span>
+										</div>
+									</div>
+									<div class="sc-note sc-note--3 sc-note--short">
+										<div class="sc-note-top">
+											<span class="sc-note-icon"></span>
+											<span class="sc-note-app">Grok Bot</span>
+											<span class="sc-note-time">いま</span>
+										</div>
+										<p class="sc-note-title">LINE Bot連携 に送信しようとしています</p>
+										<p class="sc-note-body">招待しました！</p>
+										<div class="sc-note-actions">
+											<span class="sc-note-btn">拒否</span>
+											<span class="sc-note-btn sc-note-btn--ok">
+												<span class="sc-roll"><span class="sc-roll-a">許可</span><span class="sc-roll-b">許可しました</span></span>
+												<span class="sc-touch"></span>
 											</span>
 										</div>
 									</div>
 								</div>
 							</div>
 						</div>
-						<figcaption class="visually-hidden">
-							グループトーク「飲み会の相談」で、あなたが「@bot 来週の飲み会、日程調整して」と送ります。次に、あなたの端末にだけ「送信の確認」が出て、「あなたのbot
-							が LINE
-							に送信しようとしています」という文面を確かめて「許可」を押します。許可すると、あなたのbotの返事がグループに届き、候補日として「12/16（火）19:00」「12/18（木）19:00」「12/19（金）19:00」の3つが並びます。「12/18（木）19:00」を選ぶと、そのボタンが選ばれた状態になり、友だちが「木曜で！」と返します。
-						</figcaption>
+						<figcaption class="visually-hidden">グループトーク「飲み会の相談」で、連携しているのはあなただけです。1. あなたが「@bot 来週の飲み会、日程調整して」と送ります。2. あなたのスマホに Grok Bot からの通知が降りてきて、「LINE Bot連携 に送信しようとしています」と確かめて「許可」を押します。3. あなたのbotがグループに「候補です。1. 12/16（火）19:00 2. 12/18（木）19:00 3. 12/19（金）19:00」と返します。4. 友だちが「@bot 1で！」と送ります。5. もう一度あなたに通知が届き、許可します。6. あなたのbotが「カレンダーに追加しました。」と返します。7. あなたが「@bot 友だちのメールにも招待送って」と送ります。8. 3度目の通知を許可します。9. あなたのbotが「招待しました！」と返します。送信のたびに、持ち主であるあなたの許可が必要です。</figcaption>
 					</figure>
 				</div>
 			</section>
