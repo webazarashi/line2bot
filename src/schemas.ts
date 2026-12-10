@@ -1,0 +1,46 @@
+import { z } from "zod";
+import {
+	parseBotName,
+	parseJobId,
+	parseJobRef,
+	parseLineGroupId,
+	parseLineMessageId,
+	parseLineUserId,
+	parseTokenRowId,
+	parseWebhookEventId,
+} from "./domain/ids.ts";
+import { ANSWER_BUTTONS_MAX, ANSWER_TEXT_MAX } from "./domain/types.ts";
+
+function branded<T>(parse: (s: string) => T | null, what: string) {
+	return z.string().transform((s, ctx) => {
+		const value = parse(s);
+		if (value !== null) return value;
+		ctx.addIssue({ code: "custom", message: `not a ${what}` });
+		return z.NEVER;
+	});
+}
+
+export const zLineUserId = branded(parseLineUserId, "LINE user id");
+export const zLineGroupId = branded(parseLineGroupId, "LINE group id");
+export const zJobId = branded(parseJobId, "job id");
+export const zJobRef = branded(parseJobRef, "job ref");
+export const zWebhookEventId = branded(parseWebhookEventId, "webhook event id");
+export const zLineMessageId = branded(parseLineMessageId, "LINE message id");
+export const zBotName = branded(parseBotName, "bot name");
+export const zTokenRowId = z.number().transform((n, ctx) => {
+	const value = parseTokenRowId(n);
+	if (value !== null) return value;
+	ctx.addIssue({ code: "custom", message: "not a token row id" });
+	return z.NEVER;
+});
+
+export const zAccess = z.enum(["none", "read", "readwrite"]);
+export const zAgentKind = z.enum(["grok", "muse"]);
+export const zConnectionFailure = z.enum(["agent_key_invalid", "agent_paused"]);
+export const zFailReason = z.enum(["wake_rejected", ...zConnectionFailure.options, "agent_busy", "dispatch_exhausted", "member_unknown", "no_answer", "owner_left", "owner_unlinked", "requester_left", "owner_blocked", "unsent"]);
+
+export const zAgentButton = z.object({ label: z.string().min(1).max(20), value: z.string().min(1).max(200) });
+export const zAgentAnswer = z.object({
+	text: z.string().min(1).max(ANSWER_TEXT_MAX),
+	buttons: z.array(zAgentButton).max(ANSWER_BUTTONS_MAX),
+});

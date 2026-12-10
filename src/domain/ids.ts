@@ -1,0 +1,103 @@
+export type Brand<T, B extends string> = T & { readonly __brand: B };
+
+export type LineUserId = Brand<string, "LineUserId">;
+export type LineGroupId = Brand<string, "LineGroupId">;
+export type ChatKey = Brand<`u:${string}` | `g:${string}`, "ChatKey">;
+export type JobId = Brand<string, "JobId">;
+export type JobRef = Brand<string, "JobRef">;
+export type WebhookEventId = Brand<string, "WebhookEventId">;
+export type LineMessageId = Brand<string, "LineMessageId">;
+export type TokenRowId = Brand<number, "TokenRowId">;
+export type ClaimedReplyToken = Brand<string, "ClaimedReplyToken">;
+export type BotName = Brand<string, "BotName">;
+
+const USER_ID = /^U[0-9a-f]{32}$/;
+const GROUP_ID = /^C[0-9a-f]{32}$/;
+const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+const REF = /^[a-z2-7]{26}$/;
+const RELAY_LOCAL = /^m-[a-z2-7]{16}$/;
+const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
+
+export const BOT_NAME_MAX = 14;
+
+export function parseLineUserId(s: string): LineUserId | null {
+	return USER_ID.test(s) ? (s as LineUserId) : null;
+}
+
+export function parseLineGroupId(s: string): LineGroupId | null {
+	return GROUP_ID.test(s) ? (s as LineGroupId) : null;
+}
+
+export function dmChatKey(userId: LineUserId): ChatKey {
+	return `u:${userId}` as ChatKey;
+}
+
+export function groupChatKey(groupId: LineGroupId): ChatKey {
+	return `g:${groupId}` as ChatKey;
+}
+
+export function parseChatKey(s: string): ChatKey | null {
+	const id = s.slice(2);
+	if (s.startsWith("u:") && parseLineUserId(id)) return s as ChatKey;
+	if (s.startsWith("g:") && parseLineGroupId(id)) return s as ChatKey;
+	return null;
+}
+
+export function parseJobId(s: string): JobId | null {
+	return ULID.test(s) ? (s as JobId) : null;
+}
+
+export function parseJobRef(s: string): JobRef | null {
+	return REF.test(s) ? (s as JobRef) : null;
+}
+
+export function parseWebhookEventId(s: string): WebhookEventId | null {
+	return s.length > 0 && s.length <= 64 ? (s as WebhookEventId) : null;
+}
+
+export function parseLineMessageId(s: string): LineMessageId | null {
+	return /^[0-9]{1,32}$/.test(s) ? (s as LineMessageId) : null;
+}
+
+export function parseTokenRowId(n: number): TokenRowId | null {
+	return Number.isSafeInteger(n) && n > 0 ? (n as TokenRowId) : null;
+}
+
+export function parseBotName(s: string): BotName | null {
+	const name = s.trim();
+	const length = [...name].length;
+	if (length < 1 || length > BOT_NAME_MAX) return null;
+	if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name)) return null;
+	if (name.normalize("NFKC").toUpperCase().includes("LINE")) return null;
+	return name as BotName;
+}
+
+function randomChars(alphabet: string, count: number): string {
+	const bytes = crypto.getRandomValues(new Uint8Array(count));
+	let out = "";
+	for (const b of bytes) out += alphabet[b & 31];
+	return out;
+}
+
+export function newJobId(now: number): JobId {
+	let time = "";
+	let t = now;
+	for (let i = 0; i < 10; i++) {
+		time = CROCKFORD[t % 32] + time;
+		t = Math.floor(t / 32);
+	}
+	return (time + randomChars(CROCKFORD, 16)) as JobId;
+}
+
+export function newJobRef(): JobRef {
+	return randomChars(BASE32, 26) as JobRef;
+}
+
+export function newThreadTag(): string {
+	return randomChars(BASE32, 8);
+}
+
+export function isRelayLocal(s: string): boolean {
+	return RELAY_LOCAL.test(s);
+}

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>line2bot Cloudflare 料金試算</title>
+<meta name="claude:search" content="LINE の bot を Cloudflare Workers で動かすときの月額費用を、利用者数から試算する計算ツール。利用者数、Muse を使う人の割合、1日のメンション数、Muse の起動方式を動かすと、月額、1人あたりの費用、項目ごとの内訳、利用者数と月額のグラフが変わる。白と黒にミントの色面を使った料金シミュレーター。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+JP:wght@400;700&display=swap">
+<style>
+/* VOICE work: a money tool the owner uses to set a price plan
+   IDEA a financial desk's cost sheet: one big monthly figure on a colour field, the curve beside it
+   PICTURE log-log curve of monthly cost against users with the current point marked, then the parts as bars
+   COLOUR white ground, black ink, one mint field (#b8f5d0) holding the figure
+   TYPE Space Grotesk 700 for figures and titles + Inter and Noto Sans JP for text
+   LAYOUT laptop: mint column (finding, figure, controls) left, chart and parts right; phone: finding, chart, controls, parts */
+:root{color-scheme:light;--bg:#fff;--ink:#0a0a0a;--muted:#555;--rule:#dcdcdc;--field:#b8f5d0;--fink:#0a0a0a;--accent:#0a0a0a;--quiet:#a8a8a8;--bar:#0a0a0a;--bar2:#9c9c9c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans JP","Hiragino Sans",system-ui,sans-serif;overflow-x:clip;word-break:auto-phrase}
+h1,h2,.num{font-family:"Space Grotesk","Noto Sans JP","Hiragino Sans",sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(28px,3.4vw,44px);margin:0 0 20px}
+h2{font-size:24px;margin:0 0 12px}
+a{color:inherit}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"head chart" "ctrl parts"}
+.head,.ctrl{background:var(--field);color:var(--fink);padding-left:max(5vw,16px);padding-right:clamp(20px,3vw,40px)}
+.head{grid-area:head;padding-top:clamp(28px,4vw,56px);padding-bottom:20px}
+.ctrl{grid-area:ctrl;padding-bottom:clamp(28px,4vw,48px)}
+.chartbox{grid-area:chart;padding:clamp(28px,4vw,56px) max(5vw,16px) 8px clamp(20px,3vw,40px)}
+.parts{grid-area:parts;padding:8px max(5vw,16px) clamp(28px,4vw,48px) clamp(20px,3vw,40px)}
+.big{font-size:clamp(56px,7vw,88px);margin:0}
+.figs{display:flex;flex-wrap:wrap;gap:6px 28px;margin:8px 0 14px}
+.figs b{font-family:"Space Grotesk",sans-serif;font-size:22px;white-space:nowrap}
+.figs span{display:block;font-size:13px}
+.insight{margin:0;font-size:15px;max-width:34em}
+.lead{font-size:15px;color:var(--muted);margin:0 0 6px}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:13px Inter,"Noto Sans JP",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.grid line{stroke:var(--rule)}
+.ln{fill:none;stroke-linejoin:round}
+.ln-cur{stroke:var(--accent);stroke-width:3}
+.ln-q{stroke:var(--quiet);stroke-width:1.5}
+.mark{stroke:var(--muted);stroke-dasharray:3 4}
+.dot{fill:var(--accent);stroke:var(--bg);stroke-width:2}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) max-content;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.track{height:14px;background:color-mix(in srgb,var(--rule) 45%,transparent)}
+.track i{display:block;height:100%;background:var(--bar)}
+.row.base .track i{background:var(--bar2)}
+.val{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.val small{color:var(--muted);margin-left:6px}
+.field{margin:18px 0 0}
+.field label,.lbl{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:600}
+.field output{font-family:"Space Grotesk",sans-serif;font-weight:700;white-space:nowrap}
+input[type=range]{width:100%;height:44px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;accent-color:var(--fink)}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--fink)}
+input[type=range]::-moz-range-track{height:4px;background:var(--fink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:var(--field);border:3px solid var(--fink)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--field);border:3px solid var(--fink)}
+input[type=number]{font:16px Inter,sans-serif;width:7.5em;padding:8px 10px;border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:0;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--fink);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--fink);margin-top:8px}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;font-size:14px;font-weight:600;cursor:pointer;text-align:center}
+.seg input{position:absolute;opacity:0}
+.seg input:checked+span{background:var(--fink);color:var(--field)}
+.seg label:has(input:checked){background:var(--fink);color:var(--field)}
+.seg input:focus-visible+span{outline:3px solid var(--fink);outline-offset:3px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+button{font:600 14px Inter,"Noto Sans JP",sans-serif;min-height:44px;padding:8px 14px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;border-radius:0}
+button:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+button[aria-pressed=true]{background:var(--fink);color:var(--field)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px);max-width:1340px}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--muted);font-size:13px}
+tfoot td{font-weight:700;border-bottom:0}
+.asm{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:4px 20px}
+.asm label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.asm input{width:6em}
+.note{font-size:14px;color:var(--muted)}
+ul{padding-left:1.2em;margin:8px 0}
+li{margin:4px 0}
+.bar{display:none}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "chart" "ctrl" "parts"}.chartbox,.parts{padding-left:max(5vw,16px)}.ctrl{padding-top:8px}.two{grid-template-columns:minmax(0,1fr)}.bar.on{display:flex;position:sticky;top:0;z-index:3;justify-content:space-between;gap:12px;padding:10px max(5vw,16px);background:var(--field);color:var(--fink);font-weight:700;font-size:15px}.row{grid-template-columns:minmax(0,9em) minmax(0,1fr) max-content;font-size:14px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--muted)}.stack tfoot td::before{content:""}}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .35s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="bar" id="bar" aria-hidden="true"><span id="barL">月 $88.1</span><span id="barR">1人 $0.088</span></div>
+<main>
+<section class="top">
+ <div class="head">
+  <h1 id="hl">利用者 1,000人（Muse 80%）なら月 $88.1。その 94% がメール送信代</h1>
+  <p class="num big" id="total">$88.1</p>
+  <div class="figs">
+   <div><b id="jpy">13,211円</b><span id="fxl">1ドル 150円で換算</span></div>
+   <div><b id="per">$0.088</b><span>1人あたり／月</span></div>
+   <div><b id="ment">30万回</b><span>メンション／月</span></div>
+  </div>
+  <p class="insight" id="ins">Muse の起動を定期タスク（5分ごと）にすると月 $13.8。代わりに返信が数分遅れる。</p>
+ </div>
+ <div class="chartbox">
+  <h2 id="ch">いまの構成では約 25人を超えると基本料 $5 を上回り、その先は人数にほぼ比例して増える</h2>
+  <p class="lead">月額（ドル）と利用者数。両軸とも対数目盛。縦の点線がいまの人数</p>
+  <div class="fig"><svg id="chart" role="img" aria-label="利用者数と月額のグラフ"></svg></div>
+ </div>
+ <form class="ctrl" id="f" autocomplete="off">
+  <div class="field">
+   <label for="usersR">利用者数 <output id="usersO">1,000人</output></label>
+   <input type="range" id="usersR" min="1" max="5" step="0.01" value="3">
+   <div class="lbl"><span>直接入力</span><input type="number" id="users" min="1" max="1000000" step="1" value="1000" aria-label="利用者数"></div>
+  </div>
+  <div class="field">
+   <label for="muse">Muse を使う人の割合 <output id="museO">80%</output></label>
+   <input type="range" id="muse" min="0" max="100" step="5" value="80">
+  </div>
+  <div class="field">
+   <label for="perDay">1人1日のメンション <output id="perDayO">10回</output></label>
+   <input type="range" id="perDay" min="1" max="50" step="1" value="10">
+  </div>
+  <div class="field">
+   <span class="lbl">Muse の起動方式</span>
+   <div class="seg" role="radiogroup" aria-label="Muse の起動方式">
+    <label><input type="radio" name="mode" id="modeMail" value="mail" checked><span>メール（すぐ届く）</span></label>
+    <label><input type="radio" name="mode" id="modePoll" value="poll"><span>定期タスク（数分遅れる）</span></label>
+   </div>
+  </div>
+  <div class="field">
+   <div class="lbl"><span>1ドル</span><span><input type="number" id="fx" min="1" max="1000" step="1" value="150" aria-label="1ドルあたりの円"> 円</span></div>
+  </div>
+  <div class="btns">
+   <button type="button" data-p="mix">Muse 8割（想定）</button>
+   <button type="button" data-p="grok">全員 Grok</button>
+   <button type="button" data-p="muse">全員 Muse</button>
+   <button type="button" id="reset">初期値に戻す</button>
+  </div>
+ </form>
+ <div class="parts">
+  <h2>内訳</h2>
+  <div id="rows"></div>
+ </div>
+</section>
+
+<section class="band two">
+ <div>
+  <h2>項目ごとの計算</h2>
+  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>項目</th><th>月の使用量</th><th>無料枠</th><th>単価</th><th>金額</th></tr></thead><tbody></tbody><tfoot><tr><td>合計</td><td></td><td></td><td></td><td id="tsum">$88.1</td></tr></tfoot></table></div>
+  <p class="note">無料枠は Workers Paid（月 $5）に含まれる分。超えた分だけが単価で課金される。</p>
+ </div>
+ <div>
+  <h2>見積もりの前提</h2>
+  <p class="note">メンション1回あたり。メール代は「Muse へのメンション1回でメール1通」というコードどおりの数。ほかはコードを読んで多めに見積もった値で、実測ではない。デプロイ後にダッシュボードの数字で置き換える。</p>
+  <div class="asm" id="asm">
+   <label>Workers リクエスト <input type="number" id="a_req" min="0" step="1" value="10"></label>
+   <label>CPU ミリ秒／リクエスト <input type="number" id="a_cpu" min="0" step="1" value="5"></label>
+   <label>Durable Objects リクエスト <input type="number" id="a_doReq" min="0" step="1" value="6"></label>
+   <label>Durable Objects 稼働秒 <input type="number" id="a_doSec" min="0" step="0.5" value="8"></label>
+   <label>Durable Objects 書き込み行 <input type="number" id="a_doRows" min="0" step="1" value="35"></label>
+   <label>D1 書き込み行 <input type="number" id="a_d1Rows" min="0" step="1" value="15"></label>
+   <label>定期タスクの間隔（分） <input type="number" id="a_pollMin" min="1" step="1" value="5"></label>
+   <label>定期タスク1回のリクエスト <input type="number" id="a_pollReq" min="0" step="1" value="4"></label>
+  </div>
+ </div>
+</section>
+
+<section class="band two">
+ <div>
+  <h2>計算に入れていないもの</h2>
+  <ul>
+   <li>LINE の送信料。返信はすべて無料の reply で、有料の push を使わない設計なので 0 円。</li>
+   <li>保存容量と行の読み取り。依頼データは24時間で消すので、無料枠（5GB、月250億行）に届かない。</li>
+   <li>Email Routing での受信（Muse の認証コード）。受信は無料。</li>
+   <li>ドメイン代、税、為替手数料。</li>
+  </ul>
+  <button type="button" id="copy">試算をテキストでコピー</button> <span class="note" id="copied" role="status"></span>
+ </div>
+ <div>
+  <h2>出典（Cloudflare 公式の料金表）</h2>
+  <ul class="note">
+   <li><a href="https://developers.cloudflare.com/workers/platform/pricing/">Workers</a>：月1,000万リクエスト、CPU 3,000万ミリ秒まで込み</li>
+   <li><a href="https://developers.cloudflare.com/durable-objects/platform/pricing/">Durable Objects</a>：100万リクエスト、40万GB秒、書き込み5,000万行まで込み。稼働時間は128MB分で課金</li>
+   <li><a href="https://developers.cloudflare.com/d1/platform/pricing/">D1</a>：書き込み5,000万行まで込み</li>
+   <li><a href="https://developers.cloudflare.com/email-service/platform/pricing/">Email Service</a>：送信は月3,000通まで込み、以降1,000通 $0.35（2026-11-24 更新版）</li>
+  </ul>
+  <p class="note">2026-12-10 に取得した料金で計算。1か月は30日で数えている。</p>
+  <p class="note"><a href="/">← LINE Bot連携のトップへ</a></p>
+ </div>
+</section>
+</main>
+<script>
+{
+const P={base:5,wReq:[10e6,0.30/1e6],cpu:[30e6,0.02/1e6],doReq:[1e6,0.15/1e6],gbs:[400e3,12.5/1e6],doRows:[50e6,1/1e6],d1Rows:[50e6,1/1e6],mail:[3000,0.35/1000]};
+const DEF={users:1000,muse:80,perDay:10,mode:"mail",fx:150,a:{req:10,cpu:5,doReq:6,doSec:8,doRows:35,d1Rows:15,pollMin:5,pollReq:4}};
+const KEY="l2b-cost-v1";
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=clone(DEF);
+try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v.users==="number")S={...clone(DEF),...v,a:{...DEF.a,...(v.a||{})}}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const usd=v=>v>=1000?"$"+Math.round(v).toLocaleString("en-US"):v>=100?"$"+Math.round(v):v>=10?"$"+v.toFixed(1):"$"+v.toFixed(2);
+const usdS=v=>v<1?"$"+v.toFixed(3):usd(v);
+const jn=v=>v>=1e8?(v/1e8).toFixed(1).replace(/\.0$/,"")+"億":v>=1e5?Math.round(v/1e4).toLocaleString("ja-JP")+"万":v>=1e4?(v/1e4).toFixed(1).replace(/\.0$/,"")+"万":Math.round(v).toLocaleString("ja-JP");
+const over=(u,[inc,rate])=>Math.max(0,u-inc)*rate;
+function calc(s){
+ const a=s.a,M=s.users*s.perDay*30,m=s.muse/100,museM=M*m;
+ const polls=s.mode==="poll"?s.users*m*30*24*60/Math.max(1,a.pollMin):0;
+ const req=M*a.req+polls*a.pollReq,cpu=req*a.cpu,emails=s.mode==="mail"?museM:0;
+ const items=[
+  {k:"base",name:"Workers Paid 基本料",short:"基本料",use:"",inc:"",rate:"月額",amt:P.base},
+  {k:"mail",name:"メール送信（Muse の起動）",short:"メール送信代",use:jn(emails)+"通",inc:"3,000通",rate:"$0.35／1,000通",amt:over(emails,P.mail)},
+  {k:"gbs",name:"Durable Objects 稼働時間",short:"Durable Objects の稼働時間",use:jn(M*a.doSec*0.125)+"GB秒",inc:"40万GB秒",rate:"$12.50／100万",amt:over(M*a.doSec*0.125,P.gbs)},
+  {k:"doRows",name:"Durable Objects 書き込み",short:"Durable Objects の書き込み",use:jn(M*a.doRows)+"行",inc:"5,000万行",rate:"$1.00／100万行",amt:over(M*a.doRows,P.doRows)},
+  {k:"d1Rows",name:"D1 書き込み",short:"D1 の書き込み",use:jn(M*a.d1Rows)+"行",inc:"5,000万行",rate:"$1.00／100万行",amt:over(M*a.d1Rows,P.d1Rows)},
+  {k:"wReq",name:"Workers リクエスト",short:"Workers のリクエスト",use:jn(req)+"回",inc:"1,000万回",rate:"$0.30／100万",amt:over(req,P.wReq)},
+  {k:"cpu",name:"Workers CPU 時間",short:"Workers の CPU 時間",use:jn(cpu)+"ミリ秒",inc:"3,000万ミリ秒",rate:"$0.02／100万",amt:over(cpu,P.cpu)},
+  {k:"doReq",name:"Durable Objects リクエスト",short:"Durable Objects のリクエスト",use:jn(M*a.doReq)+"回",inc:"100万回",rate:"$0.15／100万",amt:over(M*a.doReq,P.doReq)}
+ ];
+ return {M,items,total:items.reduce((t,i)=>t+i.amt,0)};
+}
+const totalAt=(s,users,muse)=>calc({...s,users,muse:muse??s.muse}).total;
+function crossing(s){for(let e=0;e<=6;e+=0.01){const n=Math.round(10**e);if(totalAt(s,n)>P.base+1)return n}return null}
+const niceN=n=>n<100?Math.round(n):n<1000?Math.round(n/10)*10:n<10000?Math.round(n/100)*100:Math.round(n/1000)*1000;
+const chart=$("chart");
+function draw(){
+ const W=chart.clientWidth,H=chart.clientHeight;if(!W||!H)return;
+ const narrow=W<520,L=narrow?44:56,R=narrow?84:118,T=12,B=30;
+ const curves=[{s:S.muse,cls:"ln-cur",label:"いまの構成"}];
+ if(S.muse<100)curves.push({s:100,cls:"ln-q",label:"全員 Muse"});
+ if(S.muse>0)curves.push({s:0,cls:"ln-q",label:"全員 Grok"});
+ const xs=[];for(let k=0;k<=80;k++)xs.push(10**(1+4*k/80));
+ for(const c of curves)c.ys=xs.map(n=>totalAt(S,n,c.s));
+ const yMax=Math.max(...curves.flatMap(c=>c.ys),totalAt(S,S.users))*1.25,lo=Math.log10(4),hi=Math.log10(Math.max(yMax,20));
+ const X=n=>L+(Math.log10(Math.min(Math.max(n,10),1e5))-1)/4*(W-L-R),Y=v=>T+(1-(Math.log10(Math.max(v,4))-lo)/(hi-lo))*(H-T-B);
+ let g='<g class="grid">';
+ const yt=[5,10,100,1000,1e4,1e5].filter(v=>Math.log10(v)<=hi);
+ for(const v of yt)g+=`<line x1="${L}" x2="${W-R+8}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">$${v.toLocaleString("en-US")}</text>`;
+ const xt=[[10,"10人"],[100,"100人"],[1000,"1,000人"],[1e4,"1万人"],[1e5,"10万人"]].filter((t,i)=>!narrow||i%2===0);
+ for(const [n,t] of xt)g+=`<text x="${X(n)}" y="${H-8}" text-anchor="middle">${t}</text>`;
+ g+="</g>";
+ for(const c of curves)g+=`<path class="ln ${c.cls}" d="${c.ys.map((v,i)=>(i?"L":"M")+X(xs[i]).toFixed(1)+","+Y(v).toFixed(1)).join("")}"/>`;
+ const ends=curves.map(c=>({c,y:Y(c.ys[c.ys.length-1])})).sort((p,q)=>p.y-q.y);
+ for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<17)ends[i].y=ends[i-1].y+17;
+ for(const e of ends)g+=`<text x="${W-R+12}" y="${e.y+4}"${e.c.cls==="ln-cur"?' style="font-weight:700"':""}>${esc(narrow?e.c.label.replace("いまの構成","いま"):e.c.label)}</text>`;
+ const cx=X(S.users),cy=Y(totalAt(S,S.users)),right=cx<(L+W-R)/2;
+ g+=`<line class="mark" x1="${cx}" x2="${cx}" y1="${T}" y2="${H-B}"/><circle class="dot" cx="${cx}" cy="${cy}" r="6"/>`;
+ g+=`<text x="${cx+(right?12:-12)}" y="${Math.max(cy-12,T+14)}" text-anchor="${right?"start":"end"}" style="font-weight:700">${esc(usd(totalAt(S,S.users)))}／月</text>`;
+ chart.innerHTML=g;
+}
+const chartRO=new ResizeObserver(draw);chartRO.observe(chart);
+function render(){
+ const r=calc(S),t=r.total,top=r.items.filter(i=>i.k!=="base").sort((p,q)=>q.amt-p.amt)[0];
+ const who=`利用者 ${S.users.toLocaleString("ja-JP")}人（Muse ${S.muse}%）`;
+ $("hl").textContent=t-P.base<1?`${who}なら、基本料の月 $5 でほぼ収まる`:`${who}なら月 ${usd(t)}。その ${Math.round(top.amt/t*100)}% が${top.short}`;
+ $("total").textContent=usd(t);
+ $("jpy").textContent=Math.round(t*S.fx).toLocaleString("ja-JP")+"円";
+ $("fxl").textContent=`1ドル ${S.fx}円で換算`;
+ $("per").textContent=usdS(t/S.users);
+ $("ment").textContent=jn(r.M)+"回";
+ const alt=calc({...S,mode:S.mode==="mail"?"poll":"mail"}).total;
+ $("ins").textContent=S.muse===0?"全員 Grok ならメールを送らないので、メール送信代はかからない。":S.mode==="mail"?`Muse の起動を定期タスク（${S.a.pollMin}分ごと）にすると月 ${usd(alt)}。代わりに返信が数分遅れる。`:`Muse をメールで起動すると月 ${usd(alt)}。返信の遅れはなくなる。`;
+ const n=crossing(S);
+ $("ch").textContent=n===null?"いまの構成なら100万人まで基本料 $5 に収まる":`いまの構成では約 ${niceN(n).toLocaleString("ja-JP")}人を超えると基本料 $5 を上回り、その先は人数にほぼ比例して増える`;
+ const sorted=[...r.items].sort((p,q)=>q.amt-p.amt),mx=Math.max(...sorted.map(i=>i.amt));
+ $("rows").innerHTML=sorted.map(i=>`<div class="row${i.k==="base"?" base":""}"><span>${esc(i.name)}</span><span class="track"><i style="width:${(i.amt/mx*100).toFixed(1)}%"></i></span><span class="val">${esc(usd(i.amt))}<small>${Math.round(i.amt/t*100)}%</small></span></div>`).join("");
+ $("tbl").tBodies[0].innerHTML=r.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.use||"—")}</td><td>${esc(i.inc||"—")}</td><td>${esc(i.rate)}</td><td>${esc(usd(i.amt))}</td></tr>`).join("");
+ $("tsum").textContent=usd(t);
+ $("barL").textContent="月 "+usd(t);$("barR").textContent="1人 "+usdS(t/S.users);
+ $("usersO").textContent=S.users.toLocaleString("ja-JP")+"人";$("museO").textContent=S.muse+"%";$("perDayO").textContent=S.perDay+"回";
+ for(const b of document.querySelectorAll("[data-p]"))b.setAttribute("aria-pressed",String((b.dataset.p==="grok"&&S.muse===0)||(b.dataset.p==="muse"&&S.muse===100)||(b.dataset.p==="mix"&&S.muse===80)));
+ draw();
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+function sync(){
+ $("users").value=S.users;$("usersR").value=Math.log10(S.users).toFixed(2);$("muse").value=S.muse;$("perDay").value=S.perDay;$("fx").value=S.fx;
+ $(S.mode==="poll"?"modePoll":"modeMail").checked=true;
+ for(const k in S.a)$("a_"+k).value=S.a[k];
+}
+const num=(el,min,max,fb)=>{const v=Number(el.value);return Number.isFinite(v)&&el.value!==""?Math.min(max,Math.max(min,v)):fb};
+$("usersR").addEventListener("input",e=>{S.users=Math.max(1,niceN(10**Number(e.target.value)));$("users").value=S.users;render()});
+$("users").addEventListener("input",e=>{S.users=Math.round(num(e.target,1,1e6,S.users));$("usersR").value=Math.log10(S.users).toFixed(2);render()});
+$("muse").addEventListener("input",e=>{S.muse=Number(e.target.value);render()});
+$("perDay").addEventListener("input",e=>{S.perDay=Number(e.target.value);render()});
+$("fx").addEventListener("input",e=>{S.fx=num(e.target,1,1000,S.fx);render()});
+for(const id of ["modeMail","modePoll"])$(id).addEventListener("change",e=>{S.mode=e.target.value;render()});
+for(const k in DEF.a)$("a_"+k).addEventListener("input",e=>{S.a[k]=num(e.target,k==="pollMin"?1:0,1e6,S.a[k]);render()});
+for(const b of document.querySelectorAll("[data-p]"))b.addEventListener("click",()=>{S.muse={mix:80,grok:0,muse:100}[b.dataset.p];sync();render()});
+$("reset").addEventListener("click",()=>{S=clone(DEF);sync();render()});
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("copy").addEventListener("click",async()=>{
+ const r=calc(S);
+ const txt=[`line2bot の Cloudflare 月額試算（2026-12-10 の料金表）`,`前提：利用者 ${S.users.toLocaleString("ja-JP")}人、Muse ${S.muse}%、1人1日 ${S.perDay}回、Muse の起動は${S.mode==="mail"?"メール":"定期タスク"}`,`月額 ${usd(r.total)}（約 ${Math.round(r.total*S.fx).toLocaleString("ja-JP")}円、1ドル ${S.fx}円）、1人あたり ${usdS(r.total/S.users)}`,...r.items.filter(i=>i.amt>0).sort((p,q)=>q.amt-p.amt).map(i=>`・${i.name} ${usd(i.amt)}`)].join("\n");
+ try{await navigator.clipboard.writeText(txt);$("copied").textContent="コピーしました"}catch(e){$("copied").textContent="コピーできませんでした"}
+});
+const headIO=new IntersectionObserver(es=>{for(const e of es)$("bar").classList.toggle("on",!e.isIntersecting)});headIO.observe($("total"));
+sync();render();
+}
+</script>
+</body>
+</html>

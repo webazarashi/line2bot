@@ -1,0 +1,876 @@
+@import "../design/tokens.css";
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	block-size: 100%;
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	min-block-size: 100%;
+	padding-block-end: max(34px, env(safe-area-inset-bottom));
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font-sans);
+	font-size: var(--fs-body);
+	font-weight: 400;
+	line-height: var(--lh-text);
+}
+
+@media (orientation: landscape) {
+	body {
+		padding-inline-start: max(44px, env(safe-area-inset-left));
+		padding-inline-end: max(44px, env(safe-area-inset-right));
+		padding-block-end: max(21px, env(safe-area-inset-bottom));
+	}
+}
+
+h1,
+h2,
+h3,
+p {
+	margin: 0;
+}
+
+:focus-visible {
+	outline: 2px solid var(--text);
+	outline-offset: 2px;
+}
+
+.sr-only {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+#app {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+}
+
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	max-inline-size: 34rem;
+	margin-inline: auto;
+	padding: 16px 16px 8px;
+}
+
+.page-center {
+	flex: 1;
+	justify-content: center;
+}
+
+.page h1 {
+	font-size: var(--fs-title);
+	font-weight: 800;
+	line-height: var(--lh-tight);
+	text-wrap: balance;
+}
+
+.page h1:focus-visible {
+	outline: none;
+}
+
+h2 {
+	font-size: var(--fs-head);
+	font-weight: 700;
+	line-height: var(--lh-tight);
+}
+
+h3 {
+	font-size: var(--fs-body);
+	font-weight: 700;
+	line-height: var(--lh-tight);
+}
+
+.lead {
+	color: var(--text-sub);
+}
+
+.progress {
+	appearance: none;
+	inline-size: 100%;
+	block-size: 4px;
+	border: none;
+	border-radius: 2px;
+	background: var(--divider);
+	overflow: hidden;
+}
+
+.progress::-webkit-progress-bar {
+	background: var(--divider);
+}
+
+.progress::-webkit-progress-value {
+	background: var(--text);
+	transition: inline-size var(--motion-fast) ease-out;
+}
+
+.progress::-moz-progress-bar {
+	background: var(--text);
+}
+
+.card,
+.steps > li,
+.group {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 16px;
+	border: 1px solid var(--divider);
+	border-radius: var(--radius-card);
+	background: var(--bg-sub);
+	box-shadow: var(--shadow-card);
+}
+
+.page > form,
+.stack,
+.links,
+.groups {
+	display: flex;
+	flex-direction: column;
+}
+
+.page > form {
+	gap: 20px;
+}
+
+.stack,
+.groups {
+	gap: 12px;
+}
+
+.links {
+	gap: 8px;
+}
+
+.facts {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding-inline-start: 1.2em;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+}
+
+.actions .btn-primary {
+	flex: 1 1 12rem;
+}
+
+.actions-hint {
+	flex-basis: 100%;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-block-size: var(--button-height);
+	min-inline-size: var(--tap-min);
+	padding-inline: 20px;
+	border: 1px solid transparent;
+	border-radius: var(--radius-button);
+	background: none;
+	font: inherit;
+	font-weight: 700;
+	line-height: var(--lh-tight);
+	cursor: pointer;
+	transition:
+		background-color var(--motion-fast) ease-out,
+		opacity var(--motion-fast) ease-out;
+}
+
+.btn:active,
+.copy-btn:active {
+	opacity: 0.7;
+}
+
+.btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.btn-primary {
+	background: var(--primary);
+	color: var(--on-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+	background: var(--primary-hover);
+}
+
+.btn-secondary {
+	border-color: var(--text-sub);
+	color: var(--text);
+}
+
+.btn-danger {
+	border-color: var(--error);
+	color: var(--error);
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-danger:hover:not(:disabled) {
+	background: var(--bg-sub);
+}
+
+.btn-quiet {
+	color: var(--text-sub);
+}
+
+.btn-quiet:hover:not(:disabled) {
+	color: var(--text);
+}
+
+.spinner {
+	inline-size: 30px;
+	block-size: 30px;
+	flex: none;
+	background: url("/icons/spinner-light.svg") center / 30px 30px no-repeat;
+}
+
+/* SMIL inside a background image cannot be slowed from CSS, so it stops instead. */
+@media (prefers-reduced-motion: reduce) {
+	.spinner {
+		background-image: none;
+		border: 2px solid var(--text-sub);
+		border-radius: 50%;
+	}
+}
+
+.loading {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	padding-block: 16px;
+	color: var(--text-sub);
+	font-size: var(--fs-sub);
+	text-align: center;
+}
+
+.busy-ring {
+	inline-size: 1.1em;
+	block-size: 1.1em;
+	border: 2px solid currentColor;
+	border-inline-end-color: transparent;
+	border-radius: 50%;
+	flex: none;
+	animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		rotate: 360deg;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.busy-ring {
+		animation-duration: 2.4s;
+	}
+}
+
+.error:empty,
+.field-error:empty {
+	display: none;
+}
+
+.error,
+.field-error {
+	color: var(--error);
+	font-size: var(--fs-sub);
+}
+
+.error-title {
+	color: var(--error);
+	font-weight: 700;
+}
+
+.ok {
+	color: var(--ok);
+	font-weight: 700;
+	font-size: var(--fs-sub);
+}
+
+.ok,
+.error,
+.field-error,
+.help {
+	overflow-wrap: anywhere;
+}
+
+.help,
+.help-inline,
+.counter,
+.prompt-value {
+	color: var(--text-sub);
+	font-size: var(--fs-sub);
+}
+
+.help-inline {
+	display: block;
+	font-weight: 400;
+}
+
+.counter {
+	font-variant-numeric: tabular-nums;
+}
+
+.note {
+	padding: 12px 14px;
+	border: 1px solid transparent;
+	border-radius: var(--radius-card);
+	background: var(--primary-pale);
+	font-size: var(--fs-sub);
+}
+
+.note-warn {
+	border-color: var(--warning);
+	background: var(--warning-pale);
+}
+
+.note-title {
+	font-weight: 700;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	border: none;
+	min-inline-size: 0;
+}
+
+.field > label:not(.radio-line),
+.field > legend {
+	padding: 0;
+	font-weight: 700;
+}
+
+input:not([type="radio"], [type="checkbox"]),
+textarea {
+	inline-size: 100%;
+	min-block-size: var(--tap-min);
+	padding: 12px 14px;
+	border: 1px solid var(--text-sub);
+	border-radius: var(--radius-field);
+	background: var(--bg);
+	color: inherit;
+	font: inherit;
+	/* 16px keeps iOS and the LINE WebView from zooming when the field takes focus. */
+	font-size: 16px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+	border-color: var(--primary);
+}
+
+input[aria-invalid="true"] {
+	border-color: var(--error);
+}
+
+textarea {
+	resize: vertical;
+	min-block-size: 6em;
+}
+
+.input-row {
+	position: relative;
+}
+
+.input-row input {
+	padding-inline-end: 4.5em;
+}
+
+.input-row .counter {
+	position: absolute;
+	inset-inline-end: 14px;
+	inset-block-start: 50%;
+	translate: 0 -50%;
+}
+
+.field-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+.field-foot .btn {
+	margin-inline-start: auto;
+}
+
+.choices {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	border: none;
+}
+
+.choice {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 16px;
+	border: 1px solid var(--text-sub);
+	border-radius: var(--radius-card);
+	background: var(--bg);
+	cursor: pointer;
+}
+
+.choice:has(input:checked) {
+	border-color: var(--primary);
+	box-shadow: inset 0 0 0 1px var(--primary);
+	background: var(--primary-pale);
+}
+
+.choice input,
+.radio-line input {
+	inline-size: 20px;
+	block-size: 20px;
+	flex: none;
+	accent-color: var(--primary);
+}
+
+.choice input {
+	margin-block-start: 2px;
+}
+
+.choice-body {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.choice-title {
+	font-weight: 700;
+}
+
+.choice-text {
+	color: var(--text-sub);
+	font-size: var(--fs-sub);
+}
+
+.radio-line {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	min-block-size: var(--tap-min);
+	padding-block: 6px;
+	font-weight: 400;
+	cursor: pointer;
+}
+
+.radio-line input {
+	margin-block-start: 4px;
+}
+
+.segment-row {
+	margin: 0;
+	padding: 0;
+	border: none;
+}
+
+.segment-row legend {
+	padding: 0;
+	margin-block-end: 6px;
+	font-weight: 700;
+}
+
+.segment {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid var(--text-sub);
+	border-radius: var(--radius-field);
+	background: var(--bg);
+}
+
+.segment label {
+	position: relative;
+	cursor: pointer;
+}
+
+.segment input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.segment span {
+	display: grid;
+	place-items: center;
+	min-block-size: var(--tap-min);
+	padding-inline: 4px;
+	border-radius: 6px;
+	color: var(--text-sub);
+	font-size: var(--fs-sub);
+	text-align: center;
+}
+
+.segment input:checked + span {
+	background: var(--primary);
+	color: var(--on-primary);
+	font-weight: 700;
+}
+
+.segment input:focus-visible + span {
+	outline: 2px solid var(--text);
+	outline-offset: 2px;
+}
+
+.preview {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+}
+
+.avatar {
+	border-radius: 50%;
+	flex: none;
+}
+
+.preview-body {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-inline-size: 0;
+}
+
+.preview-name {
+	color: var(--text-sub);
+	font-size: var(--fs-note);
+}
+
+.bubble {
+	align-self: flex-start;
+	padding: 10px 14px;
+	border: 1px solid var(--divider);
+	border-radius: 4px 12px 12px 12px;
+	background: var(--bg);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+
+.steps {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: step;
+}
+
+.steps > li {
+	counter-increment: step;
+}
+
+.steps > li > h2::before {
+	content: counter(step) ". " / "";
+}
+
+/* Numbered sub-steps inside one step, where the owner clicks through another app. */
+.plain-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0;
+	padding-inline-start: 1.3em;
+}
+
+.copy {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.copy-head {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.copy-label {
+	color: var(--text-sub);
+	font-size: var(--fs-sub);
+	font-weight: 700;
+}
+
+.copy-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-inline-size: 5.5rem;
+	min-block-size: var(--tap-min);
+	padding-inline: 14px;
+	border: 1px solid var(--text-sub);
+	border-radius: var(--radius-field);
+	background: var(--bg);
+	color: var(--text);
+	font: inherit;
+	font-size: var(--fs-sub);
+	font-weight: 700;
+	cursor: pointer;
+	transition: opacity var(--motion-fast) ease-out;
+}
+
+.copy-btn[data-state="copied"]::before {
+	content: "✓";
+	color: var(--ok);
+}
+
+.copy-value {
+	margin: 0;
+	padding: 12px 14px;
+	border: 1px solid var(--divider);
+	border-radius: var(--radius-field);
+	background: var(--bg);
+	font-family: ui-monospace, "SF Mono", Menlo, monospace;
+	font-size: var(--fs-sub);
+	line-height: var(--lh-text);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: all;
+}
+
+.copy-prose .copy-value {
+	font-family: inherit;
+	font-size: var(--fs-body);
+	user-select: text;
+}
+
+.copy-code .copy-value {
+	font-size: var(--fs-title);
+	font-weight: 700;
+	letter-spacing: 0.2em;
+	text-align: center;
+}
+
+.copy-secret .copy-value {
+	border-color: var(--warning);
+	background: var(--warning-pale);
+}
+
+.copy-status {
+	position: absolute;
+	inset-inline: 0 calc(5.5rem + 8px);
+	inset-block-start: 50%;
+	translate: 0 -50%;
+	inline-size: fit-content;
+	margin-inline-start: auto;
+	padding: 4px 10px;
+	border-radius: var(--radius-field);
+	background: var(--text);
+	color: var(--bg);
+	font-size: var(--fs-note);
+	text-align: end;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--motion-fast) ease-out;
+}
+
+.copy-status[data-state="copied"],
+.copy-status[data-state="failed"] {
+	opacity: 1;
+}
+
+.group-list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.group > .btn-danger {
+	align-self: flex-start;
+}
+
+.group-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.group-icon {
+	inline-size: 44px;
+	block-size: 44px;
+	border-radius: 50%;
+	flex: none;
+	object-fit: cover;
+}
+
+.group-icon-empty {
+	background: var(--bg);
+}
+
+.group-name {
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.prompt {
+	border-block: 1px solid var(--divider);
+	padding-block: 4px;
+}
+
+.prompt summary {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 2px;
+	min-block-size: var(--tap-min);
+	cursor: pointer;
+	list-style: none;
+}
+
+.prompt summary::-webkit-details-marker {
+	display: none;
+}
+
+.prompt-title {
+	font-weight: 700;
+}
+
+.prompt-title::after {
+	content: " ＋" / "";
+}
+
+.prompt[open] .prompt-title::after {
+	content: " −" / "";
+}
+
+.prompt-value {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.prompt[open] .prompt-value {
+	display: none;
+}
+
+.prompt .field {
+	margin-block-start: 8px;
+}
+
+.switch-label {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: var(--tap-min);
+	min-block-size: var(--tap-min);
+	flex: none;
+	cursor: pointer;
+}
+
+.switch {
+	appearance: none;
+	position: relative;
+	inline-size: 52px;
+	block-size: 32px;
+	margin: 0;
+	border: 1px solid var(--text-sub);
+	border-radius: 999px;
+	background: var(--bg);
+	cursor: pointer;
+	transition: background-color var(--motion-fast) ease-out;
+}
+
+.switch::after {
+	content: "";
+	position: absolute;
+	inset-block-start: 3px;
+	inset-inline-start: 3px;
+	inline-size: 24px;
+	block-size: 24px;
+	border-radius: 50%;
+	background: var(--text-sub);
+	transition: translate var(--motion-fast) ease-out;
+}
+
+.switch:checked {
+	background: var(--primary);
+}
+
+.switch:checked::after {
+	translate: 20px 0;
+	background: var(--on-primary);
+}
+
+.switch:disabled {
+	opacity: 0.45;
+}
+
+.empty {
+	padding: 16px;
+	border-radius: var(--radius-card);
+	background: var(--bg-sub);
+	color: var(--text-sub);
+	font-size: var(--fs-sub);
+}
+
+dialog.confirm {
+	max-inline-size: min(22rem, calc(100vw - 32px));
+	padding: 20px;
+	border: none;
+	border-radius: var(--radius-card);
+	background: var(--bg);
+	color: var(--text);
+}
+
+dialog.confirm[open] {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+dialog.confirm .actions .btn {
+	flex: 1;
+}
+
+dialog:modal {
+	overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+	background: rgb(0 0 0 / 0.45);
+	overflow: hidden;
+	overscroll-behavior: contain;
+}

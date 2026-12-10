@@ -1,0 +1,35 @@
+{
+	"name": "line2bot",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "cf dev",
+		"dev:fake": "node test/e2e/dev.ts",
+		"typecheck": "cf workers types && tsc && tsc -p app",
+		"test": "vitest run",
+		"db:migrate:local": "cf d1 migrations apply ${D1_DATABASE_ID:-00000000-0000-4000-8000-000000000000} --local",
+		"e2e": "node test/e2e/run.ts",
+		"e2e:selftest": "node --test test/e2e/selftest.ts"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "2.0.0-rc.8",
+		"@cloudflare/vitest-plugin": "1.10.2",
+		"@types/node": "24.19.4",
+		"cf": "1.0.0-rc.7",
+		"typescript": "7.0.2",
+		"vite": "8.4.1",
+		"vitest": "4.1.12"
+	},
+	"allowScripts": {
+		"workerd@1.20261127.1": true,
+		"workerd@1.20261129.1": true,
+		"esbuild@0.28.2": true
+	},
+	"dependencies": {
+		"@modelcontextprotocol/server": "2.4.0",
+		"agents": "0.34.1",
+		"postal-mime": "4.2.1",
+		"preact": "11.2.0",
+		"zod": "4.6.6"
+	}
+}

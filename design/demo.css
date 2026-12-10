@@ -1,0 +1,790 @@
+/* ファーストビューのデモ。すべて .stage の中に閉じる。
+   静止した状態（ここに書いてある状態）が「最後の1枚」で、JS が
+   data-demo="play" を付けたときだけ、[data-demo="play"] の中の
+   アニメーションがその1枚を組み立て直す。
+   色・角丸は design/tokens.css と design/lp.css の変数だけを使う。 */
+
+.stage {
+	--sc-w: 320px; /* 端末の外形。中の寸法はすべてこれを基準にした実寸 */
+	--sc-bezel: 10px;
+	--sc-pad: 14px;
+	--sc-gap: 14px;
+	--sc-scrim: color-mix(in oklab, #000000 34%, transparent);
+
+	position: relative;
+	overflow: clip;
+	inline-size: 100%;
+	max-inline-size: 26rem;
+	block-size: 567px;
+	margin-inline: auto;
+}
+
+/* 端末は 320px の実寸で描くので、それが入らない幅では、中の組み方を変えずに
+   そのまま縮める。字の大きさも余白も、見え方の比は変わらない。 */
+@media (max-width: 375px) {
+	.stage {
+		block-size: 446px;
+	}
+
+	.sc-phone {
+		scale: 0.78;
+		transform-origin: top center;
+	}
+}
+
+/* ---------- 端末 ---------- */
+
+.sc-phone {
+	position: absolute;
+	inset-block-start: 16px;
+	inset-inline-start: 50%;
+	translate: -50% 0;
+	inline-size: var(--sc-w);
+	block-size: 650px; /* 下 15% ほどを .stage が切る */
+	padding: var(--sc-bezel);
+	border: 1px solid var(--lp-edge);
+	border-radius: 40px;
+	background: var(--lp-bezel);
+	box-shadow: var(--lp-lift-strong);
+}
+
+/* 画面は「見える高さ＋少し」で組む。はみ出した下の帯は .stage が切るので、
+   入力欄は切られず、端末だけが下に続いて見える。 */
+.sc-screen {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	block-size: 560px;
+	border-radius: 30px;
+	background: var(--bg);
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+
+/* ---------- トークのヘッダー ---------- */
+
+.sc-head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	padding: 13px var(--sc-pad);
+	border-block-end: 1px solid var(--divider);
+}
+
+.sc-head-avatar {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 26px;
+	block-size: 26px;
+	border-radius: 50%;
+	background: color-mix(in oklab, var(--text) 14%, var(--bg));
+	color: var(--text-sub);
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.sc-head-title {
+	font-size: 14px;
+	font-weight: 700;
+}
+
+.sc-head-meta {
+	font-size: 11px;
+	color: var(--text-sub);
+}
+
+/* ---------- トークの本文 ---------- */
+
+/* 新しい発言は下にたまり、古い発言はヘッダーの下へ押し出されて薄れる。 */
+.sc-pane {
+	position: relative;
+	flex: 1;
+	min-block-size: 0;
+	overflow: hidden;
+	mask-image: linear-gradient(to bottom, transparent 0, #000 34px);
+}
+
+/* 下端に貼りつけて上へ積む。あふれた古い発言はヘッダーの下に隠れる。 */
+.sc-list {
+	position: absolute;
+	inset-inline: 0;
+	inset-block-end: 0;
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: var(--sc-pad);
+	list-style: none;
+}
+
+/* 1行ぶんの器。grid-template-rows を 0fr から 1fr にすると、
+   上の発言を押し上げながら高さが開く。 */
+.sc-row {
+	display: grid;
+	grid-template-rows: 1fr;
+}
+
+.sc-row > * {
+	overflow: hidden;
+	min-block-size: 0;
+}
+
+.sc-msg {
+	display: grid;
+	justify-items: start;
+	gap: 4px;
+	max-inline-size: 86%;
+	margin-block-start: var(--sc-gap);
+}
+
+.sc-row:first-child .sc-msg {
+	margin-block-start: 0;
+}
+
+.sc-msg--you {
+	justify-self: end;
+	justify-items: end;
+	margin-inline-start: auto;
+}
+
+.sc-who {
+	margin: 0;
+	font-size: 11px;
+	font-weight: 700;
+	color: var(--text-sub);
+}
+
+.sc-bubble {
+	padding: 9px 12px;
+	border-radius: var(--lp-radius-bubble);
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+
+.sc-bubble p {
+	margin: 0;
+}
+
+.sc-msg--you .sc-bubble {
+	border-end-end-radius: 5px;
+	background: var(--text);
+	color: var(--bg);
+}
+
+.sc-msg--them .sc-bubble {
+	border: 1px solid var(--divider);
+	border-end-start-radius: 5px;
+	background: var(--bg-sub);
+	color: var(--text);
+}
+
+.sc-msg--bot .sc-bubble {
+	border: 1px solid var(--lp-edge);
+	border-end-start-radius: 5px;
+	background: var(--primary-pale);
+	color: var(--text);
+}
+
+.sc-mention {
+	padding-inline: 3px;
+	border-radius: 4px;
+	background: color-mix(in oklab, currentColor 16%, transparent);
+	font-weight: 700;
+}
+
+/* 入力中の3点。静止した状態では場所を取らない。 */
+.sc-typing {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	overflow: hidden;
+	block-size: 0;
+	opacity: 0;
+}
+
+.sc-typing i {
+	inline-size: 6px;
+	block-size: 6px;
+	border-radius: 50%;
+	background: var(--text-sub);
+}
+
+.sc-bubble--bot {
+	position: relative;
+}
+
+/* 入力中から返事へ、同じ吹き出しのまま高さが開く。 */
+.sc-grow {
+	display: grid;
+	grid-template-rows: 1fr;
+}
+
+.sc-grow > div {
+	overflow: hidden;
+	min-block-size: 0;
+}
+
+.sc-opts {
+	display: grid;
+	gap: 6px;
+	margin: 10px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sc-opt {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	border: 1px solid var(--lp-edge);
+	border-radius: var(--radius-field);
+	background: var(--bg);
+	font-size: 12.5px;
+	font-weight: 700;
+}
+
+.sc-opt::before {
+	content: "";
+	flex: none;
+	inline-size: 12px;
+	block-size: 12px;
+	border: 1.5px solid var(--text-sub);
+	border-radius: 50%;
+}
+
+.sc-opt[data-picked] {
+	border-color: transparent;
+	background: var(--primary);
+	color: var(--on-primary);
+}
+
+.sc-opt[data-picked]::before {
+	border-color: var(--on-primary);
+	background: var(--on-primary);
+	box-shadow: inset 0 0 0 2.5px var(--primary);
+}
+
+/* 承認の跡。持ち主の端末にだけ残る1行。 */
+.sc-trace {
+	margin: 0;
+	font-size: 11px;
+	color: var(--text-sub);
+}
+
+/* ---------- 入力欄 ---------- */
+
+.sc-composer {
+	display: flex;
+	flex: none;
+	align-items: flex-end;
+	gap: 8px;
+	padding: 10px var(--sc-pad) 30px;
+	border-block-start: 1px solid var(--divider);
+}
+
+.sc-field {
+	position: relative;
+	display: grid;
+	flex: 1;
+	align-items: center;
+	min-block-size: 56px;
+	padding: 8px 12px;
+	border: 1px solid var(--lp-edge);
+	border-radius: 14px;
+	background: var(--bg-sub);
+	font-size: 12.5px;
+	line-height: 1.5;
+}
+
+.sc-draft {
+	grid-area: 1 / 1;
+	color: var(--text);
+	opacity: 0;
+}
+
+.sc-placeholder {
+	grid-area: 1 / 1;
+	color: var(--text-sub);
+}
+
+.sc-send {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	min-inline-size: 52px;
+	block-size: 38px;
+	border-radius: 999px;
+	background: var(--primary);
+	color: var(--on-primary);
+	font-size: 12.5px;
+	font-weight: 700;
+}
+
+/* ---------- 送信の確認（持ち主の端末だけに出る） ---------- */
+
+/* 確認が出ている間、後ろのトークは暗くなる。確認カードと吹き出しが
+   ぶつかって見えないように、後ろは「後ろ」だとはっきりさせる。 */
+.sc-shade {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: var(--sc-scrim);
+	opacity: 0;
+}
+
+.sc-banner {
+	position: absolute;
+	inset-block-start: 53px;
+	inset-inline: 10px;
+	z-index: 2;
+	display: grid;
+	gap: 8px;
+	padding: 14px;
+	border: 1px solid var(--lp-edge);
+	border-radius: var(--lp-radius-panel);
+	background: var(--bg);
+	box-shadow: var(--lp-lift-strong);
+	opacity: 0;
+	translate: 0 -120%;
+}
+
+.sc-banner-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.sc-banner-title {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 800;
+}
+
+.sc-banner-only {
+	flex: none;
+	font-size: 10.5px;
+	font-weight: 700;
+	color: var(--text-sub);
+}
+
+.sc-banner-body {
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--text-sub);
+}
+
+.sc-quote {
+	margin: 0;
+	padding: 9px 11px;
+	border-inline-start: 3px solid var(--primary);
+	border-radius: 4px var(--radius-field) var(--radius-field) 4px;
+	background: var(--bg-sub);
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--text-sub);
+}
+
+.sc-actions {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+	margin-block-start: 2px;
+}
+
+.sc-btn {
+	position: relative;
+	display: grid;
+	place-items: center;
+	block-size: 40px;
+	border: 1px solid var(--text-sub);
+	border-radius: var(--radius-button);
+	background: var(--bg);
+	color: var(--text);
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.sc-btn--allow {
+	border-color: transparent;
+	background: var(--primary);
+	color: var(--on-primary);
+}
+
+/* 「許可」は同じボタンのまま、文字だけが上に送られて入れ替わる。 */
+.sc-roll {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	inline-size: 100%;
+	block-size: 20px;
+}
+
+.sc-roll span {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+}
+
+.sc-roll-b {
+	opacity: 0;
+	translate: 0 100%;
+}
+
+/* ---------- 指 ---------- */
+
+/* 触れた瞬間だけ現れる、柔らかい丸。離すと消える。 */
+.sc-touch {
+	position: absolute;
+	inset-block-start: 58%;
+	inset-inline-start: 76%;
+	z-index: 3;
+	inline-size: 34px;
+	block-size: 34px;
+	margin: -17px 0 0 -17px;
+	border-radius: 50%;
+	background: color-mix(in oklab, var(--text) 16%, transparent);
+	opacity: 0;
+	scale: 0.7;
+}
+
+/* ===================================================================
+   ここから下は data-demo="play" のときだけ動く。
+   JS は .stage にこの属性を付けるだけで、動きはすべて CSS が持つ。
+   =================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+	/* 0.0s 開幕 → 1.2s 依頼が届く → 2.0s 入力中 → 2.9s 確認が出る
+	   → 4.7s 許可 → 5.9s 確認が消える → 6.5s 返事が開く
+	   → 8.7s 日程を選ぶ → 9.6s 友だちの返事 → 10.1s 以降は静止 */
+
+	.stage[data-demo="play"] .sc-row--sent {
+		animation: sc-open 0.42s cubic-bezier(0.45, 0, 0.1, 1) 1.2s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-row--sent .sc-msg {
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 1.2s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-row--bot {
+		animation: sc-open 0.4s cubic-bezier(0.45, 0, 0.1, 1) 2s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-row--bot .sc-msg {
+		animation: sc-rise 0.4s cubic-bezier(0.25, 0.8, 0.25, 1) 2s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-row--reply {
+		animation: sc-open 0.42s cubic-bezier(0.45, 0, 0.1, 1) 9.6s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-row--reply .sc-msg {
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 9.6s backwards;
+	}
+
+	/* 入力中の3点は、吹き出しが開くまでの間だけ場所を取る。
+	   先に薄くなってから場所を畳み、畳み終わりに返事が開き始める。 */
+	.stage[data-demo="play"] .sc-typing {
+		animation: sc-typing-slot 4.8s ease-out 2s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-typing i {
+		animation: sc-dot 1.1s ease-in-out 2.2s 5 backwards;
+	}
+
+	.stage[data-demo="play"] .sc-typing i:nth-child(2) {
+		animation-delay: 2.32s;
+	}
+
+	.stage[data-demo="play"] .sc-typing i:nth-child(3) {
+		animation-delay: 2.44s;
+	}
+
+	/* 入力中のあいだ、吹き出しは3点ぶんの幅しかない。返事と同じ速さで広がる。 */
+	.stage[data-demo="play"] .sc-bubble--bot {
+		animation: sc-widen 0.6s cubic-bezier(0.45, 0, 0.1, 1) 6.5s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-grow {
+		animation: sc-grow 0.6s cubic-bezier(0.45, 0, 0.1, 1) 6.5s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-shade {
+		animation: sc-shade 3.5s ease-out 2.9s backwards;
+	}
+
+	/* 返事は中身を持ったまま開く。高さが開ききる前に文も候補も入っている。 */
+	.stage[data-demo="play"] .sc-answer {
+		animation: sc-fade 0.3s ease-out 6.8s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-opt {
+		animation: sc-rise 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) 6.88s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-opt:nth-child(2) {
+		animation-delay: 6.95s;
+	}
+
+	.stage[data-demo="play"] .sc-opt:nth-child(3) {
+		animation-delay: 7.02s;
+	}
+
+	.stage[data-demo="play"] .sc-opt[data-picked] {
+		animation:
+			sc-rise 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) 6.95s backwards,
+			sc-pick 0.25s ease-out 8.86s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-opt[data-picked]::before {
+		animation: sc-pick-dot 0.25s ease-out 8.86s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-trace {
+		animation: sc-fade 0.35s ease-out 7.7s backwards;
+	}
+
+	/* 入力欄：下書きが消え、プレースホルダーに戻る */
+	.stage[data-demo="play"] .sc-draft {
+		animation: sc-draft 1.35s ease-out backwards;
+	}
+
+	.stage[data-demo="play"] .sc-placeholder {
+		animation: sc-fade 0.3s ease-out 1.3s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-send {
+		animation: sc-press 0.22s ease-out 1s backwards;
+	}
+
+	/* 確認カード */
+	.stage[data-demo="play"] .sc-banner {
+		animation: sc-banner 3.5s cubic-bezier(0.25, 0.8, 0.25, 1) 2.9s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-btn--allow {
+		animation: sc-press 0.22s ease-out 4.7s backwards;
+	}
+
+	/* 入れ替わった文字は、カードが引き上がるまで残る（both で終わりを保つ） */
+	.stage[data-demo="play"] .sc-roll-a {
+		animation: sc-roll-out 0.4s cubic-bezier(0.45, 0, 0.1, 1) 5s both;
+	}
+
+	.stage[data-demo="play"] .sc-roll-b {
+		animation: sc-roll-in 0.4s cubic-bezier(0.45, 0, 0.1, 1) 5s both;
+	}
+
+	/* 指 */
+	.stage[data-demo="play"] .sc-touch--send {
+		animation: sc-tap 1.05s ease-out 0.7s backwards;
+	}
+
+	/* 指は「許可」の2文字を隠さない位置で押し、文字が「送信しました」に
+	   変わりきる前に消える。 */
+	.stage[data-demo="play"] .sc-touch--allow {
+		animation: sc-tap 0.9s ease-out 4.4s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-touch--pick {
+		animation: sc-tap 1.05s ease-out 8.4s backwards;
+	}
+}
+
+@keyframes sc-open {
+	from {
+		grid-template-rows: 0fr;
+	}
+}
+
+@keyframes sc-rise {
+	from {
+		opacity: 0;
+		translate: 0 10px;
+	}
+}
+
+@keyframes sc-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes sc-grow {
+	from {
+		grid-template-rows: 0fr;
+	}
+}
+
+@keyframes sc-widen {
+	from {
+		max-inline-size: 54px;
+	}
+	to {
+		max-inline-size: 320px;
+	}
+}
+
+@keyframes sc-shade {
+	0% {
+		opacity: 0;
+	}
+	16%,
+	86% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes sc-typing-slot {
+	0%,
+	93.75% {
+		block-size: 20px;
+		opacity: 1;
+	}
+	100% {
+		block-size: 0;
+		opacity: 0;
+	}
+}
+
+@keyframes sc-dot {
+	0%,
+	60%,
+	100% {
+		opacity: 0.35;
+		translate: 0 0;
+	}
+	30% {
+		opacity: 1;
+		translate: 0 -3px;
+	}
+}
+
+@keyframes sc-draft {
+	0%,
+	81% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes sc-press {
+	0%,
+	100% {
+		scale: 1;
+	}
+	45% {
+		scale: 0.96;
+	}
+}
+
+@keyframes sc-pick {
+	from {
+		border-color: var(--lp-edge);
+		background: var(--bg);
+		color: var(--text);
+	}
+}
+
+@keyframes sc-pick-dot {
+	from {
+		border-color: var(--text-sub);
+		background: transparent;
+		box-shadow: inset 0 0 0 6px var(--bg);
+	}
+}
+
+@keyframes sc-banner {
+	0% {
+		opacity: 0;
+		translate: 0 -120%;
+	}
+	16% {
+		opacity: 1;
+		translate: 0 0;
+	}
+	86% {
+		opacity: 1;
+		translate: 0 0;
+	}
+	100% {
+		opacity: 0;
+		translate: 0 -120%;
+	}
+}
+
+@keyframes sc-roll-out {
+	from {
+		opacity: 1;
+		translate: 0 0;
+	}
+	to {
+		opacity: 0;
+		translate: 0 -100%;
+	}
+}
+
+@keyframes sc-roll-in {
+	from {
+		opacity: 0;
+		translate: 0 100%;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@keyframes sc-tap {
+	0% {
+		opacity: 0;
+		scale: 0.7;
+	}
+	26% {
+		opacity: 1;
+		scale: 1;
+	}
+	32%,
+	46% {
+		opacity: 1;
+		scale: 0.82;
+		background: color-mix(in oklab, var(--text) 26%, transparent);
+	}
+	72% {
+		opacity: 1;
+		scale: 1;
+	}
+	100% {
+		opacity: 0;
+		scale: 1;
+	}
+}
+
+/* ---------- 強制カラー ---------- */
+
+@media (forced-colors: active) {
+	.sc-phone,
+	.sc-banner,
+	.sc-bubble,
+	.sc-opt,
+	.sc-btn,
+	.sc-field {
+		border: 1px solid CanvasText;
+	}
+
+	.sc-touch {
+		display: none;
+	}
+}

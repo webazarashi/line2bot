@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="color-scheme" content="light" />
+		<meta name="theme-color" content="#ffffff" />
+		<title>LINE Bot連携｜LINE にあなたの bot を追加しよう</title>
+		<meta
+			name="description"
+			content="LINE の公式アカウントを友だち追加して、ミニアプリで Grok Bot か Muse をつなぐだけ。1対1のトークでもグループでも、あなたの bot が LINE の中で返事をします。完全無料。"
+		/>
+		<link rel="canonical" href="https://line2bot.com/" />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content="https://line2bot.com/" />
+		<meta property="og:site_name" content="LINE Bot連携" />
+		<meta property="og:title" content="LINE Bot連携｜LINE にあなたの bot を追加しよう" />
+		<meta
+			property="og:description"
+			content="LINE の公式アカウントを友だち追加して、ミニアプリで Grok Bot か Muse をつなぐだけ。1対1のトークでもグループでも、あなたの bot が LINE の中で返事をします。完全無料。"
+		/>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" />
+		<link rel="stylesheet" href="./design/tokens.css" />
+		<link rel="stylesheet" href="./design/lp.css" />
+		<link rel="stylesheet" href="./design/demo.css" />
+	</head>
+	<body>
+		<a class="skip-link" href="#main">本文へ移動</a>
+
+		<header class="site-head">
+			<div class="shell head-row">
+				<a class="brand" href="#top">LINE Bot連携</a>
+				<a class="btn btn-primary btn-compact head-cta" href="https://line.me/R/ti/p/@890cydpd">友だち追加</a>
+			</div>
+		</header>
+
+		<main id="main">
+			<section class="section hero" id="top">
+				<div class="shell hero-grid">
+					<div class="hero-text">
+						<h1>LINE にあなたの bot を追加しよう。</h1>
+						<p class="lead">
+							公式アカウントを友だち追加して、ミニアプリでつなぐだけ。1対1のトークでも、友だちとのグループでも、あなたの bot が LINE の中で返事をします。
+						</p>
+						<ul class="badges" role="list">
+							<li>Grok Bot・Muse に対応</li>
+							<li>完全無料</li>
+						</ul>
+						<div class="actions">
+							<a class="btn btn-primary" href="https://line.me/R/ti/p/@890cydpd">友だち追加する</a>
+							<a class="btn btn-outline" href="#how">使い方を見る</a>
+						</div>
+						<p class="note">公式アカウントの開設や Messaging API の設定は要りません。</p>
+						<div class="qr-row">
+							<img class="qr" src="/qr-line-friend.svg" alt="友だち追加の QR コード" width="112" height="112" decoding="async" />
+							<p>スマホのカメラで読み取ると、そのまま友だち追加できます。</p>
+						</div>
+					</div>
+
+					<figure class="hero-media">
+						<div class="stage" data-demo aria-hidden="true">
+							<div class="sc-phone">
+								<div class="sc-screen">
+									<div class="sc-head">
+										<span class="sc-head-avatar">飲</span>
+										<span class="sc-head-title">飲み会の相談</span>
+										<span class="sc-head-meta">4人</span>
+									</div>
+
+									<div class="sc-pane">
+										<ol class="sc-list">
+											<li class="sc-row">
+												<div>
+													<div class="sc-msg sc-msg--them">
+														<p class="sc-who">友だち</p>
+														<div class="sc-bubble">来週、飲みに行こう</div>
+													</div>
+												</div>
+											</li>
+											<li class="sc-row">
+												<div>
+													<div class="sc-msg sc-msg--you">
+														<div class="sc-bubble">いいね</div>
+													</div>
+												</div>
+											</li>
+											<li class="sc-row">
+												<div>
+													<div class="sc-msg sc-msg--them">
+														<p class="sc-who">友だち</p>
+														<div class="sc-bubble">日程どうする？</div>
+													</div>
+												</div>
+											</li>
+											<li class="sc-row sc-row--sent">
+												<div>
+													<div class="sc-msg sc-msg--you">
+														<div class="sc-bubble"><span class="sc-mention">@bot</span> 来週の飲み会、日程調整して</div>
+													</div>
+												</div>
+											</li>
+											<li class="sc-row sc-row--bot">
+												<div>
+													<div class="sc-msg sc-msg--bot">
+														<p class="sc-who">あなたのbot</p>
+														<div class="sc-bubble sc-bubble--bot">
+															<span class="sc-typing"><i></i><i></i><i></i></span>
+															<div class="sc-grow">
+																<div>
+																	<div class="sc-answer">
+																		<p>来週の候補を3つ出しました。都合のいい日を選んでください。</p>
+																		<ul class="sc-opts">
+																			<li class="sc-opt">12/16（火）19:00</li>
+																			<li class="sc-opt" data-picked>
+																				12/18（木）19:00
+																				<span class="sc-touch sc-touch--pick"></span>
+																			</li>
+																			<li class="sc-opt">12/19（金）19:00</li>
+																		</ul>
+																	</div>
+																</div>
+															</div>
+														</div>
+														<p class="sc-trace">あなたが許可しました</p>
+													</div>
+												</div>
+											</li>
+											<li class="sc-row sc-row--reply">
+												<div>
+													<div class="sc-msg sc-msg--them">
+														<p class="sc-who">友だち</p>
+														<div class="sc-bubble">木曜で！</div>
+													</div>
+												</div>
+											</li>
+										</ol>
+									</div>
+
+									<div class="sc-composer">
+										<div class="sc-field">
+											<span class="sc-draft"><span class="sc-mention">@bot</span> 来週の飲み会、日程調整して</span>
+											<span class="sc-placeholder">メッセージを入力</span>
+										</div>
+										<span class="sc-send">送信<span class="sc-touch sc-touch--send"></span></span>
+									</div>
+
+									<div class="sc-shade"></div>
+									<div class="sc-banner">
+										<div class="sc-banner-head">
+											<p class="sc-banner-title">送信の確認</p>
+											<span class="sc-banner-only">あなただけに表示</span>
+										</div>
+										<p class="sc-banner-body">あなたのbot が LINE に送信しようとしています。</p>
+										<blockquote class="sc-quote">来週の候補を3つ出しました。都合のいい日を選んでください。</blockquote>
+										<div class="sc-actions">
+											<span class="sc-btn">拒否</span>
+											<span class="sc-btn sc-btn--allow">
+												<span class="sc-roll"><span class="sc-roll-a">許可</span><span class="sc-roll-b">送信しました</span></span>
+												<span class="sc-touch sc-touch--allow"></span>
+											</span>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+						<figcaption class="visually-hidden">
+							グループトーク「飲み会の相談」で、あなたが「@bot 来週の飲み会、日程調整して」と送ります。次に、あなたの端末にだけ「送信の確認」が出て、「あなたのbot
+							が LINE
+							に送信しようとしています」という文面を確かめて「許可」を押します。許可すると、あなたのbotの返事がグループに届き、候補日として「12/16（火）19:00」「12/18（木）19:00」「12/19（金）19:00」の3つが並びます。「12/18（木）19:00」を選ぶと、そのボタンが選ばれた状態になり、友だちが「木曜で！」と返します。
+						</figcaption>
+					</figure>
+				</div>
+			</section>
+
+			<section class="section section--mist" id="points">
+				<div class="shell">
+					<h2>嬉しい3つのポイント！</h2>
+					<ul class="points" role="list">
+						<li class="point">
+							<h3>完全無料で利用可能！</h3>
+							<p class="point-claim"><a href="https://x.com/webazarashi">@webazarashi</a> がちょっとだけ費用を負担しています！</p>
+							<p>返信はすべて LINE の無料の応答メッセージで返していて、1通ごとに課金される push は使いません。かかっているのは Cloudflare の利用料とメールの送信代だけです。<a href="/cost/">費用の試算</a>も公開しています。</p>
+						</li>
+						<li class="point">
+							<h3>すぐに使える！</h3>
+							<p class="point-claim">自分で LINE 公式アカウントを作る必要がありません！</p>
+							<p>公式アカウントの開設、Messaging API の設定、サーバーの用意は、こちらで済んでいます。友だち追加して、ミニアプリで Grok Bot か Muse をつなぐだけで始められます。</p>
+						</li>
+						<li class="point">
+							<h3>セキュリティ重視！</h3>
+							<p class="point-claim">読み取るのはメンションされた文章だけ。24時間で自動削除されます。</p>
+							<p>グループで受け取るのは、@bot へのメンション、bot の発言への引用返信、bot が出したボタンの操作だけ。ほかの発言は保存せずに捨てます。1対1のトークでは、話した内容がそのままあなたのエージェントに届きます。</p>
+						</li>
+					</ul>
+				</div>
+			</section>
+
+			<section class="section section--pale" id="how">
+				<div class="shell">
+					<h2>使い方は3ステップ</h2>
+					<ol class="steps" role="list">
+						<li>
+							<h3>公式アカウントを追加</h3>
+							<p>友だち追加するだけです。ここまでは数秒で終わります。</p>
+						</li>
+						<li>
+							<h3>ミニアプリから設定</h3>
+							<p>ミニアプリを開き、Grok Bot か Muse の接続情報を登録します。</p>
+						</li>
+						<li>
+							<h3>グループトークに追加</h3>
+							<p>友だちとのグループに招待します。1対1のトークだけで使うこともできます。</p>
+						</li>
+					</ol>
+					<p class="steps-done">⇒ <strong>@bot</strong> でメンションするだけで使えます！</p>
+					<div class="actions actions--center">
+						<a class="btn btn-primary" href="https://line.me/R/ti/p/@890cydpd">友だち追加する</a>
+					</div>
+				</div>
+			</section>
+
+			<section class="section" id="trust">
+				<div class="shell trust-grid">
+					<div class="trust-intro">
+						<h2>安心して使えるしくみ</h2>
+						<p class="section-lead">
+							返信はすべて LINE の無料メッセージで返します。エージェントの答えが約1分で間に合わないときは「結果を見る」ボタンを返し、押したときの結果を出します。
+						</p>
+					</div>
+					<figure class="trust-media">
+						<div class="phone phone--sm">
+							<div class="phone-screen">
+								<div class="chat-head">
+									<span class="chat-avatar" aria-hidden="true">b</span>
+									<span class="chat-title">bot</span>
+								</div>
+								<ol class="chat" role="list">
+									<li class="msg msg--bot">
+										<div class="bubble">
+											<p>あなたのbotが返信を準備中です。</p>
+											<ul class="chips" role="list">
+												<li class="chip chip--wide">結果を見る</li>
+											</ul>
+										</div>
+									</li>
+								</ol>
+							</div>
+						</div>
+						<figcaption class="visually-hidden">1分で間に合わないときに返る「結果を見る」ボタンの例</figcaption>
+					</figure>
+
+					<ul class="facts" role="list">
+						<li>
+							<h3>完全無料！</h3>
+							<p>返信は LINE の無料の応答メッセージだけを使います。利用者に請求することはありません。</p>
+						</li>
+						<li>
+							<h3>24時間で自動削除</h3>
+							<p>トークの往復、受け取られなかった結果、グループとの紐付けは24時間で消えます。連携の設定（名前と接続情報）は、あなたが解除するまで残ります。</p>
+						</li>
+						<li>
+							<h3>自分宛て以外の発言は読まない</h3>
+							<p>グループで受け取るのは、@bot へのメンション、bot の発言への引用返信、bot が出したボタンの操作だけです。ほかの発言は保存せずに捨てます。</p>
+						</li>
+						<li>
+							<h3>ソースコード公開</h3>
+							<p>何をしているかは GitHub で読んで確かめられます。</p>
+						</li>
+						<li>
+							<h3>自分でもセルフホストできる</h3>
+							<p>自分の Cloudflare アカウントと LINE 公式アカウントを用意すれば、同じものを自分で動かせます。</p>
+						</li>
+					</ul>
+					<aside class="repo-card">
+						<a class="repo-card-name" href="https://github.com/webazarashi/line2bot"><svg class="repo-mark" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.66-.21-2.2.82a7.68 7.68 0 0 0-2-.27c-.68 0-1.36.09-2 .27-1.54-1.02-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.29.25-.54.73-.54 1.48 0 1.06.01 1.91.01 2.2 0 .21-.15.46-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" /></svg><span><span class="repo-owner">webazarashi/</span><strong>line2bot</strong></span></a>
+						<p class="repo-desc">LINE のトークから、自分の AI エージェントに話しかけるための通り道。Cloudflare Workers で動いています。</p>
+						<ul class="repo-meta" role="list">
+							<li class="repo-lang"><span class="repo-dot" aria-hidden="true"></span>TypeScript</li>
+							<li class="repo-badge">BSL 1.1</li>
+							<li class="repo-stars" data-repo-stars hidden><svg class="repo-star" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z" /></svg><span class="visually-hidden">Star</span><span data-repo-star-count></span></li>
+						</ul>
+						<div class="repo-actions">
+							<a class="btn btn-outline btn-compact" href="https://github.com/webazarashi/line2bot">GitHub で見る</a>
+							<a class="btn btn-outline btn-compact" href="https://github.com/webazarashi/line2bot">Star する</a>
+						</div>
+					</aside>
+				</div>
+			</section>
+
+			<section class="section section--mist" id="specs">
+				<div class="shell">
+					<h2>仕様</h2>
+					<dl class="specs">
+						<div class="spec">
+							<dt>対応エージェント</dt>
+							<dd>Grok Bot、Muse</dd>
+						</div>
+						<div class="spec">
+							<dt>料金</dt>
+							<dd>完全無料</dd>
+						</div>
+						<div class="spec">
+							<dt>1グループの上限</dt>
+							<dd>連携できるのは12人まで</dd>
+						</div>
+						<div class="spec">
+							<dt>返信の方法</dt>
+							<dd>LINE の応答メッセージ（無料）のみ。間に合わないときは「結果を見る」ボタン</dd>
+						</div>
+						<div class="spec">
+							<dt>接続情報の保管</dt>
+							<dd>暗号化して、ユーザーごとに分けて保管します。</dd>
+						</div>
+						<div class="spec">
+							<dt>ソースコード</dt>
+							<dd>
+								<p>公開しています。ライセンスは BSL 1.1 で、各版は4年後に Apache 2.0 に切り替わります。</p>
+								<p><a class="link-row" href="https://github.com/webazarashi/line2bot">GitHub のリポジトリを見る</a></p>
+							</dd>
+						</div>
+					</dl>
+				</div>
+			</section>
+
+			<section class="section" id="faq" aria-labelledby="faq-heading">
+				<div class="shell">
+					<h2 id="faq-heading">よくある質問</h2>
+					<div class="faq">
+						<details>
+							<summary>なぜ完全無料なの？</summary>
+							<p>
+								あなたの利用料金は、作者の <a href="https://x.com/webazarashi">@webazarashi</a>
+								が払っているからです。返信はすべて LINE の無料の応答メッセージで返していて、1通ごとに課金される push は使いません。かかっているのは Cloudflare
+								の利用料とメールの送信代だけで、<a href="/cost/">費用の試算</a>も公開しています。
+							</p>
+						</details>
+						<details>
+							<summary>使い始めるのに何が必要ですか？</summary>
+							<p>LINE のアカウントと、Grok Bot か Muse のどちらかです。公式アカウントの開設、Messaging API の設定、サーバーの用意は要りません。</p>
+						</details>
+						<details>
+							<summary>グループの他の人も連携が必要ですか？</summary>
+							<p>
+								必要ありません。連携した人が1人のグループでは、誰がメンションしても、その人の bot が答えます。2人以上いるグループでは、メンションのたびに「誰の
+								bot で答える？」を選びます。1つのグループで連携できるのは最大12人です。
+							</p>
+						</details>
+						<details>
+							<summary>メンションしていない発言も読まれますか？</summary>
+							<p>読みません。保存もしません。メンションした内容だけが、あなたがつないだエージェントに送られます。グループに関する情報は24時間で消えます。</p>
+						</details>
+						<details>
+							<summary>bot の送信を止めたいときは？</summary>
+							<p>
+								送信の前に毎回入る確認で拒否すると、LINE には何も出ません。確認は Grok Bot の Auto-review（毎回確認）や Muse
+								の承認で行います。ミニアプリからは、グループごとの無効化と連携の解除ができます。
+							</p>
+						</details>
+						<details>
+							<summary>Grok Bot と Muse 以外のエージェントは使えますか？</summary>
+							<p>いまは Grok Bot と Muse だけです。非公開 API やブラウザの自動操作による連携は行いません。</p>
+						</details>
+						<details>
+							<summary>信頼できない。自分で使いたい。</summary>
+							<p>
+								ソースコードは GitHub で公開しています。自分の Cloudflare アカウントと LINE
+								公式アカウントを用意すれば、同じものを自分で動かせます。<a class="link-row" href="https://github.com/webazarashi/line2bot">GitHub のリポジトリを見る</a>
+							</p>
+						</details>
+						<details>
+							<summary>作者は誰？</summary>
+							<p><a href="https://x.com/webazarashi">@webazarashi</a> です。</p>
+						</details>
+						<details>
+							<summary>問題があったときは？</summary>
+							<p><a href="https://x.com/webazarashi">@webazarashi</a> に DM をください。</p>
+						</details>
+					</div>
+				</div>
+			</section>
+
+			<section class="section section--pale" id="start">
+				<div class="shell cta">
+					<h2>まず友だち追加から</h2>
+					<p>友だち追加して、ミニアプリでエージェントをつなぐと、そのまま使えます。</p>
+					<div class="cta-row">
+						<a class="btn btn-primary" href="https://line.me/R/ti/p/@890cydpd">友だち追加する</a>
+						<div class="qr-row qr-row--cta">
+							<img class="qr" src="/qr-line-friend.svg" alt="友だち追加の QR コード" width="96" height="96" loading="lazy" decoding="async" />
+							<p>スマホで読み取る</p>
+						</div>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="site-foot">
+			<div class="shell foot-row">
+				<p class="foot-brand">LINE Bot連携 / line2bot.com</p>
+				<div class="repo-card repo-card--mini">
+					<a class="repo-card-name" href="https://github.com/webazarashi/line2bot"><svg class="repo-mark" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.66-.21-2.2.82a7.68 7.68 0 0 0-2-.27c-.68 0-1.36.09-2 .27-1.54-1.02-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.29.25-.54.73-.54 1.48 0 1.06.01 1.91.01 2.2 0 .21-.15.46-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" /></svg><span><span class="repo-owner">webazarashi/</span><strong>line2bot</strong></span></a>
+					<span class="repo-stars" data-repo-stars hidden><svg class="repo-star" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z" /></svg><span class="visually-hidden">Star</span><span data-repo-star-count></span></span>
+				</div>
+			</div>
+			<div class="shell">
+				<p class="foot-legal">LINE は LINEヤフー株式会社の商標です。本サービスは LINEヤフー株式会社、および各 AI エージェントの提供元とは関係ありません。</p>
+			</div>
+		</footer>
+
+		<script>
+			// ファーストビューのデモ。動きは design/demo.css が持っていて、
+			// ここは「いつ流すか」だけを決める。この script が動かなくても、
+			// 動きを止めている人にも、最後の1枚（返事が届いて日程が選ばれた状態）が見える。
+			(() => {
+				const stage = document.querySelector("[data-demo]");
+				if (!stage || !("IntersectionObserver" in window)) return;
+				const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+				let visible = false;
+				const apply = () => {
+					const want = visible && !still.matches ? "play" : "";
+					if (stage.dataset.demo !== want) stage.dataset.demo = want;
+				};
+				// 3分の1ほど見えたら流し、完全に画面から出たときだけ止める。
+				// 入り直すと頭から流し直す。途中で止まったり戻ったりはしない。
+				new IntersectionObserver(
+					([seen]) => {
+						if (seen.intersectionRatio >= 0.34) visible = true;
+						else if (seen.intersectionRatio === 0) visible = false;
+						apply();
+					},
+					{ threshold: [0, 0.34] },
+				).observe(stage);
+				still.addEventListener("change", apply);
+			})();
+
+			// GitHub の Star の数。公開 API を認証なしで1回読むだけ。
+			// 失敗・レート制限・リポジトリが無いときは、数を出さずにカードだけ見せる。
+			(() => {
+				const slots = document.querySelectorAll("[data-repo-stars]");
+				if (!slots.length) return;
+				fetch("https://api.github.com/repos/webazarashi/line2bot", { headers: { accept: "application/vnd.github+json" } })
+					.then((res) => (res.ok ? res.json() : null))
+					.then((data) => {
+						const stars = data && typeof data.stargazers_count === "number" ? data.stargazers_count : null;
+						if (stars === null) return;
+						for (const slot of slots) {
+							slot.querySelector("[data-repo-star-count]").textContent = stars.toLocaleString("ja-JP");
+							slot.hidden = false;
+						}
+					})
+					.catch(() => {});
+			})();
+		</script>
+	</body>
+</html>
