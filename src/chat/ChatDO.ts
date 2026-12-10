@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { type AgentThread, createRegistry } from "../agents/adapter.ts";
 import { type Config, parseConfig } from "../config.ts";
+import { type Audience, audienceOf } from "../domain/approval.ts";
 import {
 	type ChatKey,
 	dmChatKey,
@@ -117,11 +118,18 @@ export class ChatDO extends DurableObject<Env> {
 		await this.schedule();
 	}
 
-	async deliverAnswer(ref: JobRef, principal: LineUserId, answer: AgentAnswer): Promise<DeliverResult> {
+	/**
+	 * `audience` is the send tool the agent reached for. line2bot knows who actually
+	 * asked, so a request from anyone but the owner is turned away here rather than
+	 * trusted to the agent's own rules. Nothing is written before the check, so a
+	 * turned-away call leaves the job exactly as deliverable as it was.
+	 */
+	async deliverAnswer(ref: JobRef, principal: LineUserId, audience: Audience, answer: AgentAnswer): Promise<DeliverResult> {
 		this.ensureSchema();
 		const found = this.jobByRef(ref);
 		if (!found) return { status: "rejected", reason: "unknown_request" };
 		if (found.ownerId !== principal) return { status: "rejected", reason: "not_owner" };
+		if (audienceOf(found.requester) !== audience) return { status: "rejected", reason: "wrong_tool" };
 		const owner = await this.deps.store.getUser(principal);
 		const job = this.jobByRef(ref);
 		if (!job) return { status: "rejected", reason: "unknown_request" };

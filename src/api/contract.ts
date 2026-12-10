@@ -1,3 +1,4 @@
+import type { ApprovalMode } from "../domain/approval.ts";
 import type { AgentAnswer, AgentKind, ConnectionByKind, FailReason, JobState, Permissions, WakeFailure } from "../domain/types.ts";
 
 export type ApiErrorCode =
@@ -16,6 +17,7 @@ export type SessionView = { session: string; expiresAt: number };
 export type MeView = {
 	botName: string | null;
 	permissions: Permissions;
+	approval: ApprovalMode;
 	agent: AgentKind | null;
 	connected: boolean;
 	relayAddress?: string;
@@ -24,6 +26,8 @@ export type MeView = {
 };
 
 export type SettingsInput = { botName: string; permissions: Permissions };
+/** Its own call, so saving the name and the permissions cannot move it by accident. */
+export type ApprovalInput = { approval: ApprovalMode };
 export type ConnectionInput = Omit<ConnectionByKind["muse"], "relayLocal"> | ConnectionByKind["grok"];
 
 /**

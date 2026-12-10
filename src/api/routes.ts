@@ -2,13 +2,14 @@ import { z } from "zod";
 import { parseAgentConnection } from "../agents/adapter.ts";
 import { JSON_BODY_MAX, readBody } from "../body.ts";
 import { type Config, parseConfig } from "../config.ts";
+import { DEFAULT_APPROVAL } from "../domain/approval.ts";
 import { dmChatKey, type LineUserId, parseJobRef, parseLineGroupId } from "../domain/ids.ts";
 import type { AgentConnection, UserSettings, WakeFailure } from "../domain/types.ts";
 import { readRelayCode } from "../email/relay-inbox.ts";
 import { relayLocalFor } from "../crypto/seal.ts";
 import { createLineApi, type LineApi } from "../line/api.ts";
 import { issueMcpToken } from "../mcp/tokens.ts";
-import { zAccess, zAgentKind, zBotName } from "../schemas.ts";
+import { zAccess, zAgentKind, zApprovalMode, zBotName } from "../schemas.ts";
 import { D1Store } from "../store/d1.ts";
 import { type ApiErrorCode, DEFAULT_PERMISSIONS, GROUP_PROMPT_MAX, type GroupView, type HandoffView, type MeView } from "./contract.ts";
 import { openSession, sessionUser } from "./session.ts";
@@ -39,6 +40,7 @@ type Route = { method: string; path: RegExp; run: (call: Call) => Promise<Respon
 
 const sessionBody = z.object({ idToken: z.string().min(1).max(8192) });
 const settingsBody = z.object({ botName: zBotName, permissions: z.object({ calendar: zAccess, actions: zAccess }) });
+const approvalBody = z.object({ approval: zApprovalMode });
 const handoffBody = z.object({ kind: zAgentKind });
 const groupPatchBody = z
 	.object({
@@ -71,6 +73,7 @@ function meView(user: UserSettings | null, conn: AgentConnection | null, failure
 	const view: MeView = {
 		botName: user?.botName ?? null,
 		permissions: user?.permissions ?? DEFAULT_PERMISSIONS,
+		approval: user?.approval ?? DEFAULT_APPROVAL,
 		agent: user?.agent ?? null,
 		connected: conn !== null,
 		mcpUrl: `${config.publicBaseUrl}/mcp`,
@@ -111,9 +114,20 @@ async function putSettings(call: Call): Promise<Response> {
 	const { request, deps, me, now } = call;
 	const body = await parseBody(request, settingsBody);
 	const [user, stored, failure] = await Promise.all([deps.store.getUser(me), deps.store.getConnection(me), deps.store.wakeFailure(me)]);
-	const next: UserSettings = { userId: me, status: "active", agent: null, relayLocal: null, ...user, botName: body.botName, permissions: body.permissions };
+	const next: UserSettings = { userId: me, status: "active", agent: null, relayLocal: null, approval: DEFAULT_APPROVAL, ...user, botName: body.botName, permissions: body.permissions };
 	await deps.store.putUser(next, now);
 	return Response.json(meView(next, stored?.conn ?? null, failure, deps.config));
+}
+
+/** Its own route: the owner can revisit just this one, and PUT /api/me/settings
+ *  cannot widen it by sending a stale value back. */
+async function putApproval(call: Call): Promise<Response> {
+	const { deps, me, now } = call;
+	const user = await requireUser(call);
+	const { approval } = await parseBody(call.request, approvalBody);
+	await deps.store.setApproval(me, approval, now);
+	const [stored, failure] = await Promise.all([deps.store.getConnection(me), deps.store.wakeFailure(me)]);
+	return Response.json(meView({ ...user, approval }, stored?.conn ?? null, failure, deps.config));
 }
 
 async function putConnection(call: Call): Promise<Response> {
@@ -186,6 +200,7 @@ async function deleteGroup({ deps, me, arg }: Call): Promise<Response> {
 const ROUTES: Route[] = [
 	{ method: "GET", path: /^\/api\/me$/, run: getMe },
 	{ method: "PUT", path: /^\/api\/me\/settings$/, run: putSettings },
+	{ method: "PUT", path: /^\/api\/me\/approval$/, run: putApproval },
 	{ method: "PUT", path: /^\/api\/me\/connection$/, run: putConnection },
 	{ method: "POST", path: /^\/api\/me\/mcp-token$/, run: postMcpToken },
 	{ method: "GET", path: /^\/api\/me\/relay-inbox$/, run: getRelayInbox },

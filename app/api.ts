@@ -1,5 +1,6 @@
 import type {
 	ApiErrorBody,
+	ApprovalInput,
 	ConnectionInput,
 	GroupPatch,
 	GroupView,
@@ -55,6 +56,7 @@ export const api = {
 	session: (idToken: string) => json<SessionView>("POST", "/api/session", { idToken }),
 	me: () => json<MeView>("GET", "/api/me"),
 	saveSettings: (input: SettingsInput) => json<MeView>("PUT", "/api/me/settings", input),
+	saveApproval: (input: ApprovalInput) => json<MeView>("PUT", "/api/me/approval", input),
 	saveConnection: (input: ConnectionInput) => json<MeView>("PUT", "/api/me/connection", input),
 	issueHandoffKeys: (input: HandoffInput) => json<HandoffView>("POST", "/api/me/mcp-token", input),
 	relayCode: () => json<RelayCodeView>("GET", "/api/me/relay-inbox"),

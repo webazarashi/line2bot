@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import { SEND_TOOL } from "../../src/domain/approval.ts";
 import { callTool, FakeAgent, type AgentRun } from "./fake-agent.ts";
 import { BOT_MENTION, FakeLine, lineGroupId, lineUserId, type ReplyCall, type WebhookEvent } from "./fake-line.ts";
 import { AppClient, checkInvariants } from "./harness.ts";
@@ -138,6 +139,7 @@ describe("webhook signing", () => {
 });
 
 describe("fake agent", () => {
+	const PROMPT = `依頼。回答は ${SEND_TOOL.owner}（request_id: "${"R".repeat(26)}"）で送ってください。`;
 	let agent: FakeAgent;
 	let mcp: Listening;
 	const mcpBodies: any[] = [];
@@ -173,7 +175,7 @@ describe("fake agent", () => {
 			fetch(routine.url, {
 				method: "POST",
 				headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-				body: JSON.stringify({ type: "line2bot.request", v: 1, request_id: "R".repeat(26), prompt: "依頼" }),
+				body: JSON.stringify({ type: "line2bot.request", v: 1, request_id: "R".repeat(26), prompt: PROMPT }),
 			});
 		const rejected = await wake("crsr_wrong");
 		assert.equal(rejected.status, 401);
@@ -184,7 +186,7 @@ describe("fake agent", () => {
 		assert.equal(typeof ack.runUuid, "string");
 		const [run] = agent.runsOf(routine.id);
 		assert.equal(run.requestId, "R".repeat(26));
-		assert.equal(run.prompt, "依頼");
+		assert.equal(run.prompt, PROMPT);
 		await waitFor("the MCP call", () => run.mcp, 2000);
 		assert.equal(run.mcp?.status, "delivered");
 		assert.deepEqual(
@@ -192,11 +194,34 @@ describe("fake agent", () => {
 			["initialize", "notifications/initialized", "tools/call"],
 		);
 		assert.ok(mcpBodies.every((entry) => entry.auth === "Bearer l2c_test"));
-		assert.deepEqual(mcpBodies[2].message.params, { name: "reply_to_line", arguments: { request_id: "R".repeat(26), text: "json answer", buttons: [{ label: "はい", value: "yes" }] } });
+		assert.deepEqual(mcpBodies[2].message.params, {
+			name: SEND_TOOL.owner,
+			arguments: { request_id: "R".repeat(26), text: "json answer", buttons: [{ label: "はい", value: "yes" }] },
+		});
+	});
+
+	test("the send tool comes from the prompt, and a prompt naming none is an error", async () => {
+		const routine = agent.addRoutine("B");
+		agent.setMcpBearer(routine.id, "l2c_test");
+		agent.script(routine.id, { delayMs: 10, text: "guest answer" });
+		agent.script(routine.id, { delayMs: 10, text: "no tool answer" });
+		const wake = (prompt: string) =>
+			fetch(routine.url, {
+				method: "POST",
+				headers: { authorization: `Bearer ${routine.key}`, "content-type": "application/json" },
+				body: JSON.stringify({ type: "line2bot.request", v: 1, request_id: "S".repeat(26), prompt }),
+			});
+		await wake(`依頼。回答は ${SEND_TOOL.other} で送ってください。`);
+		await wake("依頼。送信ツールの名前は書いていません。");
+		await agent.settled();
+		const [guest, none] = agent.runsOf(routine.id);
+		assert.equal(guest.mcp?.status, "delivered");
+		assert.equal(mcpBodies.at(-1).message.params.name, SEND_TOOL.other);
+		assert.match(String(none.mcp?.error), /names no line2bot send tool/);
 	});
 
 	test("the MCP client reads an SSE response as well as JSON", async () => {
-		const outcome = await callTool(`${mcp.url}/mcp`, "l2c_test", "reply_to_line", { request_id: "R".repeat(26), text: "sse answer" });
+		const outcome = await callTool(`${mcp.url}/mcp`, "l2c_test", SEND_TOOL.owner, { request_id: "R".repeat(26), text: "sse answer" });
 		assert.deepEqual({ status: outcome.status, error: outcome.error }, { status: "delivered", error: null });
 	});
 });

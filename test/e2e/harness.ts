@@ -54,7 +54,7 @@ export class AppClient {
 	}
 }
 
-export type GrokUser = { userId: string; botName: string; session: string; routine: string };
+export type GrokUser = { userId: string; botName: string; session: string; routine: string; bearer: string };
 
 // Both follow the mini app's order: take the handoff keys for the prompt, then save
 // what the agent answered with.
@@ -67,7 +67,7 @@ export async function linkGrok(ctx: Ctx, userId: string, botName: string): Promi
 	await ctx.app.call(session, "PUT", "/api/me/connection", { kind: "grok", webhookUrl: routine.url, webhookKey: routine.key });
 	const me = await ctx.app.call(session, "GET", "/api/me");
 	check(me.connected === true && me.agent === "grok", `GET /api/me after linking ${botName}: ${JSON.stringify(me)}`);
-	return { userId, botName, session, routine: routine.id };
+	return { userId, botName, session, routine: routine.id, bearer: token };
 }
 
 export async function linkMuse(ctx: Ctx, userId: string, botName: string, museAddress: string): Promise<{ session: string; relayAddress: string; bearer: string }> {

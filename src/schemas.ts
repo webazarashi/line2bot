@@ -35,6 +35,7 @@ export const zTokenRowId = z.number().transform((n, ctx) => {
 });
 
 export const zAccess = z.enum(["none", "read", "readwrite"]);
+export const zApprovalMode = z.enum(["always", "others", "never"]);
 export const zAgentKind = z.enum(["muse", "grok"]);
 export const zConnectionFailure = z.enum(["agent_key_invalid", "agent_paused"]);
 export const zFailReason = z.enum(["wake_rejected", ...zConnectionFailure.options, "agent_busy", "dispatch_exhausted", "member_unknown", "no_answer", "owner_left", "owner_unlinked", "requester_left", "owner_blocked", "unsent"]);

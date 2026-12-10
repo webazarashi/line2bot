@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { GROUP_PROMPT_MAX, type GroupView, type MeView } from "../src/api/contract.ts";
 import { api } from "./api.ts";
-import { AGENT_NAME, SERVICE_NAME } from "./handoff.ts";
+import { AGENT_NAME, APPROVAL_CHOICE, SERVICE_NAME } from "./handoff.ts";
 import { WAKE_FAILURE } from "./texts.ts";
 import { BotPreview, Button, ErrorText, Loading, Note, Page, useAction } from "./ui.tsx";
 
-export type HomeLinks = { profile: () => void; connection: () => void; test: () => void };
+export type HomeLinks = { profile: () => void; approval: () => void; connection: () => void; test: () => void };
 
 function PromptEditor({ group, onSaved }: { group: GroupView; onSaved: (prompt: string | null) => void }) {
 	const id = useId();
@@ -197,6 +197,9 @@ export function Home({ me, links }: { me: MeView; links: HomeLinks }) {
 					<Button kind="secondary" onClick={links.profile}>
 						あなたの名前と権限
 					</Button>
+					<Button kind="secondary" onClick={links.approval}>
+						返信する前の確認
+					</Button>
 					<Button kind="secondary" onClick={links.connection}>
 						連携をやり直す
 					</Button>
@@ -204,6 +207,7 @@ export function Home({ me, links }: { me: MeView; links: HomeLinks }) {
 						テスト送信
 					</Button>
 				</div>
+				<p class="help">返信する前の確認: {APPROVAL_CHOICE[me.approval].title}</p>
 			</section>
 			<Groups />
 		</Page>

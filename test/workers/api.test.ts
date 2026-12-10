@@ -95,12 +95,34 @@ describe("/api/me", () => {
 		expect((await api("GET", "/api/me", { session })).json).toEqual({
 			botName: null,
 			permissions: { calendar: "none", actions: "none" },
+			approval: "others",
 			agent: null,
 			connected: false,
 			mcpUrl: "https://line2bot.test/mcp",
 		});
 		expect((await api("PUT", "/api/me/settings", { session, body: SETTINGS })).status).toBe(200);
 		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ ...SETTINGS, agent: null, connected: false });
+	});
+
+	it("saves the approval choice on its own, and keeps it when the name and permissions are saved", async () => {
+		fakeNetwork();
+		const session = await onboard(userId(0xb9));
+		expect((await api("PUT", "/api/me/approval", { session, body: { approval: "always" } })).json).toMatchObject({ approval: "always" });
+		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ approval: "always" });
+
+		// Saving the name must not widen what the owner agreed to send unconfirmed.
+		expect((await api("PUT", "/api/me/settings", { session, body: { ...SETTINGS, botName: "たくや2" } })).json).toMatchObject({ botName: "たくや2", approval: "always" });
+		expect((await api("PUT", "/api/me/approval", { session, body: { approval: "never" } })).json).toMatchObject({ approval: "never" });
+		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ approval: "never" });
+	});
+
+	it("refuses an approval value it does not know, and one sent before any settings exist", async () => {
+		fakeNetwork();
+		const session = await onboard(userId(0xba));
+		expect(await api("PUT", "/api/me/approval", { session, body: { approval: "sometimes" } })).toEqual({ status: 400, json: { error: "invalid_body", field: "approval" } });
+		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ approval: "others" });
+		const fresh = await login(userId(0xbb));
+		expect(await api("PUT", "/api/me/approval", { session: fresh, body: { approval: "never" } })).toEqual({ status: 400, json: { error: "settings_required" } });
 	});
 
 	it("keeps a user who unfollowed before saving settings blocked", async () => {
@@ -244,7 +266,7 @@ describe("test send", () => {
 		expect((await api("GET", "/api/me/test/not-a-ref", { session })).status).toBe(404);
 
 		const answer = { text: "テスト成功", buttons: [] };
-		expect(await chat(`u:${user}`).deliverAnswer(ref, user, answer)).toEqual({ status: "queued_for_pickup" });
+		expect(await chat(`u:${user}`).deliverAnswer(ref, user, "owner", answer)).toEqual({ status: "queued_for_pickup" });
 		expect((await api("GET", `/api/me/test/${ref}`, { session })).json).toEqual({ state: "delivered", answer });
 		expect(net.replies()).toEqual([]);
 	});

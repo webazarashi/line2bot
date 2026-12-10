@@ -79,7 +79,7 @@ describe("ChatDO 1:1", () => {
 		await runAlarm(`u:${a}`);
 		const ref = refOf(net.wakes()[0]?.request_id);
 
-		expect(await chat(`u:${a}`).deliverAnswer(ref, a, ANSWER)).toEqual({ status: "delivered" });
+		expect(await chat(`u:${a}`).deliverAnswer(ref, a, "owner", ANSWER)).toEqual({ status: "delivered" });
 		expect(net.replies()).toEqual([
 			{
 				replyToken: "rt-a2",
@@ -97,7 +97,7 @@ describe("ChatDO 1:1", () => {
 		vi.setSystemTime(base + config.replyWindowMs + 1_000);
 		await runAlarm(`u:${a}`);
 		expect(net.replies()).toHaveLength(1);
-		expect(await chat(`u:${a}`).deliverAnswer(ref, a, { text: "again", buttons: [] })).toEqual({ status: "duplicate" });
+		expect(await chat(`u:${a}`).deliverAnswer(ref, a, "owner", { text: "again", buttons: [] })).toEqual({ status: "duplicate" });
 		const job = await runInDurableObject(chat(`u:${a}`), (_i, state) => JSON.parse(String(state.storage.sql.exec("SELECT body FROM jobs").one().body)));
 		expect(job).toMatchObject({ state: { s: "delivered" }, runRef: expect.stringMatching(/^run-\d+$/) });
 	});
@@ -118,7 +118,7 @@ describe("ChatDO 1:1", () => {
 		const [pk] = postbackData(pending?.messages[0]);
 		expect(pk && decodePostback(pk)?.k).toBe("pk");
 
-		expect(await chat(`u:${a}`).deliverAnswer(ref, a, ANSWER)).toEqual({ status: "queued_for_pickup" });
+		expect(await chat(`u:${a}`).deliverAnswer(ref, a, "owner", ANSWER)).toEqual({ status: "queued_for_pickup" });
 		expect(net.replies()).toHaveLength(1);
 
 		await postWebhook(postback({ type: "user", userId: a }, pk ?? "", "rt-a3-pk"));
@@ -163,7 +163,7 @@ describe("ChatDO 1:1", () => {
 		const jobs = await runInDurableObject(chat(`u:${a}`), (_i, state) => state.storage.sql.exec("SELECT id FROM jobs").toArray());
 		expect(jobs).toHaveLength(1);
 
-		await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[0]?.request_id), a, ANSWER);
+		await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[0]?.request_id), a, "owner", ANSWER);
 		await postWebhook(message);
 		await runAlarm(`u:${a}`);
 		expect(net.replies()).toHaveLength(1);
@@ -182,12 +182,12 @@ describe("ChatDO 1:1", () => {
 		await postWebhook(dmText(a, "一つ目", "rt-o1"));
 		await runAlarm(`u:${a}`);
 		net.setReplyStatus(failure);
-		expect(await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[0]?.request_id), a, ANSWER)).toEqual({ status: "queued_for_pickup" });
+		expect(await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[0]?.request_id), a, "owner", ANSWER)).toEqual({ status: "queued_for_pickup" });
 		net.setReplyStatus(200);
 
 		await postWebhook(dmText(a, "二つ目", "rt-o2"));
 		await runAlarm(`u:${a}`);
-		await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[1]?.request_id), a, { text: "二つ目の答え", buttons: [] });
+		await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[1]?.request_id), a, "owner", { text: "二つ目の答え", buttons: [] });
 		const second = net.replies().at(-1);
 		expect(second?.replyToken).toBe("rt-o2");
 		expect(second?.messages.map((m) => m.text ?? m.altText)).toEqual(["二つ目の答え", "たくやさんのbotの回答が届いています"]);
@@ -233,10 +233,10 @@ describe("ChatDO 1:1", () => {
 		await runAlarm(`u:${a}`);
 		expect(net.replies()).toEqual([]);
 
-		expect(await chat(`u:${a}`).deliverAnswer(ref, a, ANSWER)).toEqual({ status: "queued_for_pickup" });
+		expect(await chat(`u:${a}`).deliverAnswer(ref, a, "owner", ANSWER)).toEqual({ status: "queued_for_pickup" });
 		await postWebhook(dmText(a, "二つ目", "rt-t3"));
 		await runAlarm(`u:${a}`);
-		await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[1]?.request_id), a, { text: "二つ目の答え", buttons: [] });
+		await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[1]?.request_id), a, "owner", { text: "二つ目の答え", buttons: [] });
 		expect(net.replies().map((r) => [r.replyToken, r.messages.map((m) => m.text ?? m.altText)])).toEqual([["rt-t3", ["二つ目の答え", "たくやさんのbotの回答が届いています"]]]);
 	});
 
@@ -247,7 +247,7 @@ describe("ChatDO 1:1", () => {
 		await postWebhook(dmText(a, "x", "rt-a5"));
 		await runAlarm(`u:${a}`);
 		const ref = refOf(net.wakes()[0]?.request_id);
-		expect(await chat(`u:${a}`).deliverAnswer(ref, userId(0xbad), ANSWER)).toEqual({ status: "rejected", reason: "not_owner" });
+		expect(await chat(`u:${a}`).deliverAnswer(ref, userId(0xbad), "owner", ANSWER)).toEqual({ status: "rejected", reason: "not_owner" });
 		expect(net.replies()).toHaveLength(0);
 	});
 });
@@ -343,7 +343,7 @@ describe("ChatDO group", () => {
 		const selectA = buttonFor(net.replies()[0]?.messages[0], "Aさんのbot");
 		await postWebhook(postback({ type: "group", groupId: g, userId: a }, selectA, "rt-q2"));
 		await runAlarm(`g:${g}`);
-		await chat(`g:${g}`).deliverAnswer(refOf(net.wakes()[0]?.request_id), a, { text: "金曜か土曜はどうですか", buttons: [] });
+		await chat(`g:${g}`).deliverAnswer(refOf(net.wakes()[0]?.request_id), a, "owner", { text: "金曜か土曜はどうですか", buttons: [] });
 		const answerId = net.sentIds.at(-1)?.[0] ?? "";
 
 		await postWebhook(groupQuote(g, c, "金曜は無理", "rt-q3", answerId));
@@ -444,7 +444,7 @@ describe("ChatDO group", () => {
 
 		await postWebhook(memberLeft(g, b));
 		await runAlarm(`g:${g}`);
-		expect(await chat(`g:${g}`).deliverAnswer(ref, a, ANSWER)).toEqual({ status: "rejected", reason: "requester_left" });
+		expect(await chat(`g:${g}`).deliverAnswer(ref, a, "other", ANSWER)).toEqual({ status: "rejected", reason: "requester_left" });
 	});
 
 	it("drops a group answer waiting for pickup once its owner leaves", async () => {
@@ -459,7 +459,7 @@ describe("ChatDO group", () => {
 		await runAlarm(`g:${g}`);
 		const [pk] = postbackData(net.replies()[0]?.messages[0]);
 		vi.setSystemTime(base + 61_000);
-		expect(await chat(`g:${g}`).deliverAnswer(ref, a, ANSWER)).toEqual({ status: "queued_for_pickup" });
+		expect(await chat(`g:${g}`).deliverAnswer(ref, a, "owner", ANSWER)).toEqual({ status: "queued_for_pickup" });
 
 		await postWebhook(memberLeft(g, a));
 		await runAlarm(`g:${g}`);
@@ -527,7 +527,7 @@ describe("recent exchanges in the prompt", () => {
 		const asked = [];
 		for (const i of [1, 2, 3, 4]) {
 			asked.push(await ask(`質問${i}`, `rt-x${i}`));
-			await chat(`u:${a}`).deliverAnswer(refOf(net.wakes().at(-1)?.request_id), a, { text: `答え${i}`, buttons: [] });
+			await chat(`u:${a}`).deliverAnswer(refOf(net.wakes().at(-1)?.request_id), a, "owner", { text: `答え${i}`, buttons: [] });
 			vi.setSystemTime(Date.now() + 1_000);
 		}
 
@@ -566,8 +566,8 @@ describe("recent exchanges in the prompt", () => {
 			return refOf(net.wakes().at(-1)?.request_id);
 		};
 
-		await chat(`g:${g}`).deliverAnswer(await pick("Bさんのbot", "Bに質問", 1), b, { text: "Bの答え", buttons: [] });
-		await chat(`g:${g}`).deliverAnswer(await pick("Aさんのbot", "Aに質問", 2), a, { text: "Aの答え", buttons: [] });
+		await chat(`g:${g}`).deliverAnswer(await pick("Bさんのbot", "Bに質問", 1), b, "other", { text: "Bの答え", buttons: [] });
+		await chat(`g:${g}`).deliverAnswer(await pick("Aさんのbot", "Aに質問", 2), a, "owner", { text: "Aの答え", buttons: [] });
 		vi.setSystemTime(Date.now() + 1_000);
 		await pick("Aさんのbot", "Aにもう一度", 3);
 		const prompt = net.wakes().at(-1)?.prompt;
@@ -589,7 +589,7 @@ describe("ChatDO housekeeping", () => {
 		await postWebhook(dmText(a, "x", "rt-e1"));
 		await runAlarm(`u:${a}`);
 		const ref = refOf(net.wakes()[0]?.request_id);
-		await chat(`u:${a}`).deliverAnswer(ref, a, ANSWER);
+		await chat(`u:${a}`).deliverAnswer(ref, a, "owner", ANSWER);
 		for (const hours of [1, 23, 24, 25]) {
 			vi.setSystemTime(base + hours * 60 * 60 * 1000 + 1_000);
 			await runAlarm(`u:${a}`);

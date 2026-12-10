@@ -1,3 +1,4 @@
+import type { ApprovalMode } from "./approval.ts";
 import type { BotName, JobId, JobRef, LineGroupId, LineMessageId, LineUserId, TokenRowId } from "./ids.ts";
 
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
@@ -13,6 +14,8 @@ export type UserSettings = {
 	userId: LineUserId;
 	botName: BotName;
 	permissions: Permissions;
+	/** Which replies the owner wants to confirm in their agent before they are sent. */
+	approval: ApprovalMode;
 	status: "active" | "blocked";
 	agent: AgentKind | null;
 	/** Local part of the owner's relay address, set the first time a Muse handoff is prepared. */

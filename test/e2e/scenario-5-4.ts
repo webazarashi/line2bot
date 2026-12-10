@@ -1,3 +1,5 @@
+import { SEND_TOOL } from "../../src/domain/approval.ts";
+import { callTool } from "./fake-agent.ts";
 import { BOT_MENTION, lineGroupId, lineUserId, type Source, type WebhookEvent } from "./fake-line.ts";
 import { button, check, linkGrok, mentions, PICKUP_LABEL, type Ctx } from "./harness.ts";
 import { sleep, waitFor } from "./http.ts";
@@ -35,6 +37,7 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	await line.send([ask]);
 	const proposal = await replyTo(ask, "A's bot to answer A's mention");
 	check(mentions(proposal, "[A1]"), `A's mention got ${JSON.stringify(proposal.messages)}, want the [A1] answer`);
+	check(agent.runsOf(a.routine)[0]?.prompt?.includes(SEND_TOOL.owner), `A asked, so the prompt must name ${SEND_TOOL.owner}`);
 	const friday = button(proposal, "12/18(金)");
 
 	agent.script(a.routine, { delayMs: 300, text: "[A2] 金曜に1票入りました" });
@@ -80,8 +83,22 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 		check(line.calls.some((call) => call.path === path), `no membership check ${path} before waking A's bot`);
 	}
 
-	const late = await waitFor("A's bot to call reply_to_line", () => agent.runsOf(a.routine)[3]?.mcp, 15_000);
-	check(late.status === "queued_for_pickup", `reply_to_line after the window returned ${JSON.stringify(late)}, want queued_for_pickup`);
+	// B asked, so this one is only answerable through the tool meant for someone else's
+	// request. The owner-only tool is the path an owner may leave unconfirmed, so the
+	// server has to turn it away here even though A's own bearer is calling it.
+	const chosen = agent.runsOf(a.routine)[3];
+	check(chosen?.requestId, "no request_id for the request B chose A's bot for");
+	check(chosen.prompt?.includes(SEND_TOOL.other), `B asked, so the prompt must name ${SEND_TOOL.other}`);
+	check(ctx.agent.mcpUrl, "no MCP url for the fake agent");
+	const dodge = await callTool(ctx.agent.mcpUrl, a.bearer, SEND_TOOL.owner, { request_id: chosen.requestId, text: "[A5] 確認を通さずに送ります" });
+	check(
+		dodge.status === null && dodge.error !== null && dodge.error.includes(SEND_TOOL.other),
+		`${SEND_TOOL.owner} took someone else's request instead of pointing at ${SEND_TOOL.other}: ${JSON.stringify(dodge)}`,
+	);
+
+	// Being turned away costs nothing: the scripted answer still goes through.
+	const late = await waitFor(`A's bot to call ${SEND_TOOL.other}`, () => agent.runsOf(a.routine)[3]?.mcp, 15_000);
+	check(late.status === "queued_for_pickup", `${SEND_TOOL.other} after the window returned ${JSON.stringify(late)}, want queued_for_pickup`);
 
 	const press = line.postback(inG(C), pickup.data);
 	await line.send([press]);
@@ -90,6 +107,8 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	const again = line.postback(inG(A), pickup.data);
 	await line.send([again]);
 	check(mentions(await replyTo(again, "the answer shown again"), "[A4]"), "a second [結果を見る] press did not show the answer again");
+
+	check(!line.replies.some((call) => mentions(call, "[A5]")), "the answer sent through the owner-only tool reached the group");
 
 	const replies = line.replies.length;
 	const runs = agent.runs.length;

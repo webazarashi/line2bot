@@ -2,7 +2,9 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { bearer, listen, sendJson, sleep, type Listening } from "./http.ts";
 
 export type Button = { label: string; value: string };
-export type Script = { delayMs: number; text: string; buttons?: Button[] };
+/** `tool` forces a send tool; left out, the fake reads the one the prompt names,
+ *  which is how a real agent is told which of the two a request needs. */
+export type Script = { delayMs: number; text: string; buttons?: Button[]; tool?: string };
 export type McpOutcome = { status: string | null; result: unknown; error: string | null };
 export type AgentRun = {
 	at: number;
@@ -18,6 +20,7 @@ export type AgentRun = {
 type Routine = { botName: string; key: string; mcpBearer: string | null; scripts: Script[] };
 
 const MCP_PROTOCOL_VERSION = "2025-06-18";
+const SEND_TOOL_IN_PROMPT = /reply_to_line_asked_by_\w+/;
 
 export class FakeAgent {
 	readonly runs: AgentRun[] = [];
@@ -90,7 +93,12 @@ export class FakeAgent {
 			run.mcp = { status: null, result: null, error: "no MCP url, bearer or request_id" };
 			return;
 		}
-		run.mcp = await callTool(this.mcpUrl, routine.mcpBearer, "reply_to_line", {
+		const tool = script.tool ?? SEND_TOOL_IN_PROMPT.exec(run.prompt ?? "")?.[0];
+		if (!tool) {
+			run.mcp = { status: null, result: null, error: "the prompt names no line2bot send tool" };
+			return;
+		}
+		run.mcp = await callTool(this.mcpUrl, routine.mcpBearer, tool, {
 			request_id: run.requestId,
 			text: script.text,
 			...(script.buttons && { buttons: script.buttons }),

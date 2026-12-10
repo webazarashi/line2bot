@@ -2,20 +2,39 @@ import { useEffect, useState } from "preact/hooks";
 import { type MeView, RELAY_CODE_TTL_MS, type RelayCodeView } from "../src/api/contract.ts";
 import type { AgentKind } from "../src/domain/types.ts";
 import { ApiFailure, api, errorText } from "./api.ts";
-import { AGENT_NAME, CONNECTOR_NAME, GROK_ASK_FIRST_RULE, type Handoff, grokPrompt, maskKey, musePrompt, readGrokHandback, readMuseHandback } from "./handoff.ts";
+import type { Audience } from "../src/domain/approval.ts";
+import { heldForApproval } from "../src/domain/approval.ts";
+import {
+	AGENT_NAME,
+	APPROVAL_CHOICE,
+	CONNECTOR_NAME,
+	grokAskFirstRule,
+	grokPrompt,
+	type Handoff,
+	maskKey,
+	MUSE_PERMISSION_CHECK,
+	musePrompt,
+	readGrokHandback,
+	readMuseHandback,
+} from "./handoff.ts";
 import type { Nav } from "./onboarding.tsx";
 import { Button, CopyField, ErrorText, Loading, Note, Page, useAction } from "./ui.tsx";
 
 type ConnectProps = { nav: Nav; me: MeView; onMe: (me: MeView) => void };
 
-const APPROVAL_LEAD = "誰があなたの bot を呼んでも、LINE に返信が送られる前に、毎回あなたに確認が届きます。許可したときだけ送られます。そのための設定です。";
+const AUDIENCE_LABEL: Record<Audience, string> = { owner: "あなた自身の依頼", other: "ほかの人の依頼" };
+
+/** Step 4's heading and lead follow the choice made on the approval screen. */
+function ApprovalHeading({ approval }: { approval: MeView["approval"] }) {
+	return <h2>{approval === "never" ? "確認なしで返信する設定です" : approval === "always" ? "返信の前に毎回あなたに確認する" : "ほかの人の依頼だけ、返信の前に確認する"}</h2>;
+}
 
 /** Step 1. One call mints the key and the relay address, so one prompt covers everything. */
 function PromptStep({ kind, me, onPrompt }: { kind: AgentKind; me: MeView; onPrompt: () => void }) {
 	const [prompt, setPrompt] = useState<string | null>(null);
 	const make = useAction(async () => {
 		const keys = await api.issueHandoffKeys({ kind });
-		const handoff: Handoff = { mcpUrl: me.mcpUrl, token: keys.token, relayAddress: keys.relayAddress ?? me.relayAddress };
+		const handoff: Handoff = { mcpUrl: me.mcpUrl, token: keys.token, approval: me.approval, relayAddress: keys.relayAddress ?? me.relayAddress };
 		setPrompt(kind === "muse" ? musePrompt(handoff) : grokPrompt(handoff));
 		onPrompt();
 	});
@@ -85,6 +104,7 @@ export function GrokConnect({ nav, me, onMe }: ConnectProps) {
 	const found = readGrokHandback(pasted);
 	const ready = found.url !== null && found.key !== null ? { url: found.url, key: found.key } : null;
 	const saved = me.connected && me.agent === "grok";
+	const held = heldForApproval(me.approval);
 	const save = useAction(async () => {
 		if (ready) onMe(await api.saveConnection({ kind: "grok", webhookUrl: ready.url, webhookKey: ready.key }));
 	});
@@ -129,19 +149,30 @@ export function GrokConnect({ nav, me, onMe }: ConnectProps) {
 					</form>
 				</li>
 				<li>
-					<h2>返信の前に毎回あなたに確認する</h2>
-					<p>{APPROVAL_LEAD}</p>
-					<p>Grok Bot で Settings → General → Bot → Auto-review → Custom rules を開いて、ルールを1つ足します。</p>
-					<ol class="plain-steps">
-						<li>
-							「When Grok Bot wants to」に次の文を貼ります。
-							<CopyField label="貼り付ける文" value={GROK_ASK_FIRST_RULE} prose />
-						</li>
-						<li>「It should」で「Ask first」を選びます。</li>
-					</ol>
-					<Note tone="warn" title="承認は30分で期限が切れます">
-						期限が切れると、その回答は LINE に届きません。依頼が来たら早めに承認してください。
-					</Note>
+					<ApprovalHeading approval={me.approval} />
+					<p>{APPROVAL_CHOICE[me.approval].detail}</p>
+					{held.length === 0 ? (
+						<Note tone="warn" title="Grok Bot には確認のルールを入れません">
+							Auto-review の Custom rules に {CONNECTOR_NAME} の送信ツールのルールが残っていたら、消してください。確認を入れ直すときは、ホームの「返信する前の確認」で選び直してください。
+						</Note>
+					) : (
+						<>
+							<p>
+								Grok Bot で Settings → General → Bot → Auto-review → Custom rules を開いて、ルールを{held.length}つ足します。1つのルールに1つの操作を書きます。
+							</p>
+							<ol class="plain-steps">
+								{held.map((audience) => (
+									<li key={audience}>
+										「When Grok Bot wants to」に次の文を貼り、「It should」で「Ask first」を選びます。
+										<CopyField label={`貼り付ける文（${AUDIENCE_LABEL[audience]}）`} value={grokAskFirstRule(audience)} prose />
+									</li>
+								))}
+							</ol>
+							<Note tone="warn" title="承認は30分で期限が切れます">
+								期限が切れると、その回答は LINE に届きません。依頼が来たら早めに承認してください。
+							</Note>
+						</>
+					)}
 				</li>
 			</ol>
 			<Footer nav={nav} ready={saved} hint={copied ? "Grok Bot の返事を貼り付けて保存してください。" : "プロンプトを作ってコピーしてください。"} />
@@ -270,12 +301,16 @@ export function MuseConnect({ nav, me, onMe }: ConnectProps) {
 					</form>
 				</li>
 				<li>
-					<h2>返信の前に毎回あなたに確認する</h2>
-					<p>{APPROVAL_LEAD}</p>
+					<ApprovalHeading approval={me.approval} />
+					<p>{APPROVAL_CHOICE[me.approval].detail}</p>
 					<p>
-						プロンプトで Muse にも頼んでいますが、できていないことがあります。Muse で 設定 → コネクタ → {CONNECTOR_NAME} を開いて、書き込みの権限が「Ask」になっているか確かめてください。
+						プロンプトで Muse にも頼んでいますが、できていないことがあります。Muse で 設定 → コネクタ → {CONNECTOR_NAME} を開いて、{MUSE_PERMISSION_CHECK[me.approval]}
 					</p>
-					<p class="help">LINE に送信する reply_to_line が書き込みです。読み取りは許可のままでかまいません。</p>
+					{me.approval === "others" && (
+						<Note title="ツールごとに選べないときは">
+							書き込みをすべて「Ask」にすると、あなた自身の依頼でも確認が届きます。「毎回確認する」と同じ動きです。それが嫌なら、ホームの「返信する前の確認」で選び直してください。
+						</Note>
+					)}
 				</li>
 			</ol>
 			<Footer nav={nav} ready={saved} hint={copied ? "Muse の返事を貼り付けて保存してください。" : "プロンプトを作ってコピーしてください。"} />

@@ -42,15 +42,15 @@ npm run e2e -- muse leave   # ファイル名に muse か leave を含むシナ�
 ## 偽物がすること
 
 - **偽の LINE（`fake-line.ts`）**: 返信トークンは自分が発行したものだけを1回だけ受け付け、`FAKE_TOKEN_TTL_MS`（既定60秒）を過ぎると `400 {"message":"Invalid reply token"}` を返す。`sentMessages` の ID と `quoteToken` を返す。`sender.name` が20文字を超えるか「LINE」を含むときと、postback の `data` が300文字を超えるときは 400。ローディングはユーザー宛てだけ 202、グループ宛ては 400。在籍確認とグループ概要は、シナリオが決めた名簿に従って 200 か 404。webhook は本文の生のバイト列に HMAC-SHA256 をかけ、Base64 にして `x-line-signature` に入れて送る。
-- **偽の Grok（`fake-agent.ts`）**: ルーティンの URL ごとに `Authorization: Bearer <crsr_キー>` を確かめ、`200 {"success":true,"runUuid":...}` を返す。決めた遅延の後、ユーザーの MCP Bearer で `/mcp` に `initialize` と `tools/call reply_to_line` を送る。応答は JSON でも SSE でも読む。
+- **偽の Grok（`fake-agent.ts`）**: ルーティンの URL ごとに `Authorization: Bearer <crsr_キー>` を確かめ、`200 {"success":true,"runUuid":...}` を返す。決めた遅延の後、ユーザーの MCP Bearer で `/mcp` に `initialize` と `tools/call` を送る。呼ぶ送信ツールは、受け取ったプロンプトが名前で指定しているものを使う（名前が無ければ error にする）。応答は JSON でも SSE でも読む。
 
 ## シナリオ
 
 | ファイル | 確かめること |
 |---|---|
-| `scenario-5-4.ts` | 仕様 5.4（設計 8 節）をそのまま流す。署名違いの webhook は 4xx。A と B がミニアプリ API で連携 → A のメンションに「Aさんのbot」が投票ボタン付きで答える → B がボタンを押すと A の bot へ → C が引用すると A の bot へ（選択なし、前回の回答がプロンプトに入る）→ B のメンションで B が自動登録され「誰のbotで答える？」に A と B → C が押しても無視 → B が A を選ぶ → 起動前に A と B の在籍確認 → エージェントが5秒かかり「準備中」と [結果を見る] → `reply_to_line` は `queued_for_pickup` → 押すと回答、もう一度押すと再表示 → 再送されたイベントで返信も起動も増えない |
-| `scenario-muse.ts` | Muse をメールで起こし、MCP で答えさせる。中継アドレス宛ての `@muse.ai` からの認証メール（件名「Museメール認証コードは******です」、本文に 482913）は受け付け、ミニアプリには `{code, receivedAt}` だけが出る。`dmarc=fail` の認証メールも受け付けるが保存しない → 1対1の依頼でローディングと Muse 宛てのメール（From は中継アドレス、Reply-To なし、件名 `[line2bot:<tag>] LINE からの依頼`（依頼文は入らない）、`In-Reply-To` なし、生 ID なし）→ 偽の Muse（シナリオ自身）が自分の Bearer で `reply_to_line` を呼び、回答が「Mさんのbot」で出る → Muse が中継アドレスにメールで返信しても受け付けるだけで、LINE にも受信箱にも出ない → 同じトークの2つ目の依頼は同じ件名で、`In-Reply-To` と `References` が1通目の Message-ID になり、本文に1つ目の往復が入る。メールの出し入れは Local Explorer の `/email/routing/send` と `/email/sending` を使う |
-| `scenario-leave.ts` | `memberLeft` で B の紐付けだけが消え、次のメンションは選択なしで A の bot が答える。`leave` の後に届いた `reply_to_line` は `rejected` で、グループには何も出ない |
+| `scenario-5-4.ts` | 仕様 5.4（設計 8 節）をそのまま流す。署名違いの webhook は 4xx。A と B がミニアプリ API で連携 → A のメンションに「Aさんのbot」が投票ボタン付きで答える → B がボタンを押すと A の bot へ → C が引用すると A の bot へ（選択なし、前回の回答がプロンプトに入る）→ B のメンションで B が自動登録され「誰のbotで答える？」に A と B → C が押しても無視 → B が A を選ぶ → 起動前に A と B の在籍確認 → エージェントが5秒かかり「準備中」と [結果を見る] → B の依頼を `reply_to_line_asked_by_owner` に渡すとサーバーが拒否し、文面がもう一方のツール名を示す → `reply_to_line_asked_by_someone_else` は `queued_for_pickup` → 押すと回答、もう一度押すと再表示 → 再送されたイベントで返信も起動も増えない |
+| `scenario-muse.ts` | Muse をメールで起こし、MCP で答えさせる。中継アドレス宛ての `@muse.ai` からの認証メール（件名「Museメール認証コードは******です」、本文に 482913）は受け付け、ミニアプリには `{code, receivedAt}` だけが出る。`dmarc=fail` の認証メールも受け付けるが保存しない → 1対1の依頼でローディングと Muse 宛てのメール（From は中継アドレス、Reply-To なし、件名 `[line2bot:<tag>] LINE からの依頼`（依頼文は入らない）、`In-Reply-To` なし、生 ID なし）→ 偽の Muse（シナリオ自身）が、メールが名指しした `reply_to_line_asked_by_owner` を自分の Bearer で呼び、回答が「Mさんのbot」で出る → Muse が中継アドレスにメールで返信しても受け付けるだけで、LINE にも受信箱にも出ない → 同じトークの2つ目の依頼は同じ件名で、`In-Reply-To` と `References` が1通目の Message-ID になり、本文に1つ目の往復が入る。メールの出し入れは Local Explorer の `/email/routing/send` と `/email/sending` を使う |
+| `scenario-leave.ts` | `memberLeft` で B の紐付けだけが消え、次のメンションは選択なしで A の bot が答える。`leave` の後に届いた送信は `rejected` で、グループには何も出ない |
 
 ## 共通の不変条件
 
@@ -58,7 +58,7 @@ npm run e2e -- muse leave   # ファイル名に muse か leave を含むシナ�
 
 - どの返信トークンも1回しか使われていない。偽の LINE への返信はすべて成功している。
 - `sender.name` が付いた吹き出しは「<名前>さんのbot」。エージェントの回答は、その持ち主の名前で出ている。
-- `reply_to_line` が `delivered` なら回答がトークに出ている。`queued_for_pickup` なら回答か [結果を見る] がトークに出ている。
+- 送信ツールが `delivered` を返したら回答がトークに出ている。`queued_for_pickup` なら回答か [結果を見る] がトークに出ている。
 - 偽の Grok が受け取った本文に `[UCR][0-9a-f]{32}`（生の LINE ID）が無い。
 - push・multicast・broadcast・narrowcast を呼んでいない。ローディングをグループ宛てに呼んでいない。
 

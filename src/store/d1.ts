@@ -4,7 +4,8 @@ import { groupExpiry, type RetentionMode } from "../domain/retention.ts";
 import { parseAgentConnection } from "../agents/adapter.ts";
 import { open, seal } from "../crypto/seal.ts";
 import type { ActiveLink, AgentConnection, GroupLink, UserSettings, WakeFailure } from "../domain/types.ts";
-import { zAccess, zAgentKind, zBotName, zConnectionFailure, zLineGroupId, zLineUserId } from "../schemas.ts";
+import type { ApprovalMode } from "../domain/approval.ts";
+import { zAccess, zAgentKind, zApprovalMode, zBotName, zConnectionFailure, zLineGroupId, zLineUserId } from "../schemas.ts";
 
 export const GROUP_LINK_CAP = 12;
 
@@ -14,6 +15,7 @@ const userRow = z
 		bot_name: zBotName,
 		perm_calendar: zAccess,
 		perm_actions: zAccess,
+		approval: zApprovalMode,
 		status: z.enum(["active", "blocked"]),
 		agent: zAgentKind.nullable(),
 		relay_local: z.string().nullable(),
@@ -23,6 +25,7 @@ const userRow = z
 			userId: r.user_id,
 			botName: r.bot_name,
 			permissions: { calendar: r.perm_calendar, actions: r.perm_actions },
+			approval: r.approval,
 			status: r.status,
 			agent: r.agent,
 			relayLocal: r.relay_local,
@@ -98,7 +101,9 @@ export class D1Store {
 		return row ? userRow.parse(row) : null;
 	}
 
-	async putUser(user: Omit<UserSettings, "status">, now: number): Promise<void> {
+	/** Leaves `approval` alone: only setApproval writes it, so saving the name and the
+	 *  permissions can never quietly widen what the owner agreed to send unconfirmed. */
+	async putUser(user: Omit<UserSettings, "status" | "approval">, now: number): Promise<void> {
 		await this.db
 			.prepare(
 				`INSERT INTO users (user_id, bot_name, icon, perm_calendar, perm_actions, agent, updated_at)
@@ -109,6 +114,11 @@ export class D1Store {
 			)
 			.bind(user.userId, user.botName, UNUSED_ICON, user.permissions.calendar, user.permissions.actions, user.agent, now)
 			.run();
+	}
+
+	async setApproval(userId: LineUserId, approval: ApprovalMode, now: number): Promise<boolean> {
+		const { meta } = await this.db.prepare("UPDATE users SET approval = ?, updated_at = ? WHERE user_id = ?").bind(approval, now, userId).run();
+		return meta.changes > 0;
 	}
 
 	async setUserStatus(userId: LineUserId, status: UserSettings["status"], now: number): Promise<void> {

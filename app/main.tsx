@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { MeView } from "../src/api/contract.ts";
 import { AGENT_KINDS, type AgentKind } from "../src/domain/types.ts";
 import { api, errorText, startSession } from "./api.ts";
+import { Approval } from "./approval.tsx";
 import { GrokConnect, MuseConnect } from "./connect.tsx";
 import { Home } from "./home.tsx";
 import { devIdToken, devUserId, LIFF_ID, liffIdToken } from "./login.ts";
@@ -11,16 +12,19 @@ import "./style.css";
 import { TestSend } from "./test.tsx";
 import { Button, ErrorText, Loading, Page, useAction } from "./ui.tsx";
 
-type Step = "intro" | "agent" | "profile" | "connect" | "test" | "home";
+type Step = "intro" | "agent" | "profile" | "approval" | "connect" | "test" | "home";
 type Route = { next: Step; back?: Step; label: string };
 
-const ONBOARDING: Step[] = ["intro", "agent", "profile", "connect", "test"];
+const ONBOARDING: Step[] = ["intro", "agent", "profile", "approval", "connect", "test"];
 
+// The approval choice comes before connect, because step 4 of connect and the prompt in
+// step 1 both spell out what the owner picked here.
 const FIRST_RUN: Record<Step, Route> = {
 	intro: { next: "agent", label: "はじめる" },
 	agent: { next: "profile", back: "intro", label: "次へ" },
-	profile: { next: "connect", back: "agent", label: "保存して次へ" },
-	connect: { next: "test", back: "profile", label: "テスト送信へ" },
+	profile: { next: "approval", back: "agent", label: "保存して次へ" },
+	approval: { next: "connect", back: "profile", label: "保存して次へ" },
+	connect: { next: "test", back: "approval", label: "テスト送信へ" },
 	test: { next: "home", back: "connect", label: "完了" },
 	home: { next: "home", label: "" },
 };
@@ -29,6 +33,7 @@ const FROM_HOME: Record<Step, Route> = {
 	...FIRST_RUN,
 	agent: { next: "connect", back: "home", label: "次へ" },
 	profile: { next: "home", back: "home", label: "保存する" },
+	approval: { next: "home", back: "home", label: "保存する" },
 	connect: { next: "test", back: "agent", label: "テスト送信へ" },
 	test: { next: "home", back: "home", label: "完了" },
 };
@@ -60,12 +65,14 @@ function Flow({ initial }: { initial: MeView }) {
 			return <AgentPick nav={nav} agent={agent} onPick={setAgent} />;
 		case "profile":
 			return <Profile nav={nav} me={me} onSaved={setMe} />;
+		case "approval":
+			return <Approval nav={nav} me={me} onMe={setMe} />;
 		case "connect":
 			return agent === "muse" ? <MuseConnect nav={nav} me={me} onMe={setMe} /> : <GrokConnect nav={nav} me={me} onMe={setMe} />;
 		case "test":
 			return <TestSend nav={nav} me={me} />;
 		case "home":
-			return <Home me={me} links={{ profile: () => go("profile"), connection: () => go("agent"), test: () => go("test") }} />;
+			return <Home me={me} links={{ profile: () => go("profile"), approval: () => go("approval"), connection: () => go("agent"), test: () => go("test") }} />;
 	}
 }
 
