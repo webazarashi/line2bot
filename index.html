@@ -8,7 +8,7 @@
 		<title>LINE Bot連携｜LINE にあなたの bot を追加しよう</title>
 		<meta
 			name="description"
-			content="LINE の公式アカウントを友だち追加して、ミニアプリで Grok Bot か Muse をつなぐだけ。1対1のトークでもグループでも、あなたの bot が LINE の中で返事をします。完全無料。"
+			content="LINE の公式アカウントを友だち追加して、ミニアプリで Muse か Grok Bot をつなぐだけ。1対1のトークでもグループでも、あなたの bot が LINE の中で返事をします。完全無料。"
 		/>
 		<link rel="canonical" href="https://line2bot.com/" />
 		<meta property="og:type" content="website" />
@@ -17,7 +17,7 @@
 		<meta property="og:title" content="LINE Bot連携｜LINE にあなたの bot を追加しよう" />
 		<meta
 			property="og:description"
-			content="LINE の公式アカウントを友だち追加して、ミニアプリで Grok Bot か Muse をつなぐだけ。1対1のトークでもグループでも、あなたの bot が LINE の中で返事をします。完全無料。"
+			content="LINE の公式アカウントを友だち追加して、ミニアプリで Muse か Grok Bot をつなぐだけ。1対1のトークでもグループでも、あなたの bot が LINE の中で返事をします。完全無料。"
 		/>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,7 +32,10 @@
 		<header class="site-head">
 			<div class="shell head-row">
 				<a class="brand" href="#top">LINE Bot連携</a>
-				<a class="btn btn-primary btn-compact head-cta" href="https://line.me/R/ti/p/@890cydpd">友だち追加</a>
+				<div class="head-right">
+					<a class="head-gh" href="https://github.com/webazarashi/line2bot" aria-label="GitHub のリポジトリを見る"><svg class="repo-mark" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.66-.21-2.2.82a7.68 7.68 0 0 0-2-.27c-.68 0-1.36.09-2 .27-1.54-1.02-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.29.25-.54.73-.54 1.48 0 1.06.01 1.91.01 2.2 0 .21-.15.46-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" /></svg></a>
+					<a class="btn btn-primary btn-compact head-cta" href="https://line.me/R/ti/p/@890cydpd">友だち追加（無料）</a>
+				</div>
 			</div>
 		</header>
 
@@ -40,21 +43,22 @@
 			<section class="section hero" id="top">
 				<div class="shell hero-grid">
 					<div class="hero-text">
-						<h1><span>LINE に</span><span>あなたの bot を追加しよう</span></h1>
+						<h1><span>LINE に</span><span>bot を連携</span></h1>
+						<p class="hero-price">完全無料</p>
+						<p class="hero-for">
+							<span class="hero-for-lead">for</span>
+							<span class="for-chip"><img src="/brand/muse.svg" alt="" width="30" height="30" decoding="async" />Muse</span>
+							<span class="for-chip"><img src="/brand/grok.webp" alt="" width="30" height="30" decoding="async" />Grok Bot</span>
+						</p>
 						<p class="lead">
 							公式アカウントを友だち追加して、ミニアプリでつなぐだけ。1対1のトークでも、友だちとのグループでも、あなたの bot が LINE の中で返事をします。
 						</p>
-						<ul class="badges" role="list">
-							<li>Grok Bot・Muse に対応</li>
-							<li>完全無料</li>
-						</ul>
 						<div class="actions">
-							<a class="btn btn-primary" href="https://line.me/R/ti/p/@890cydpd">友だち追加する</a>
-							<a class="btn btn-outline" href="#how">使い方を見る</a>
+							<a class="btn btn-primary btn-xl" href="https://line.me/R/ti/p/@890cydpd">「LINE Bot連携」を友だち追加</a>
 						</div>
 						<p class="note">公式アカウントの開設や Messaging API の設定は要りません。</p>
-						<div class="qr-row">
-							<img class="qr" src="/qr-line-friend.svg" alt="友だち追加の QR コード" width="112" height="112" decoding="async" />
+						<div class="qr-row qr-row--lg">
+							<img class="qr" src="/qr-line-friend.svg" alt="友だち追加の QR コード" width="140" height="140" decoding="async" />
 							<p>スマホのカメラで読み取ると、そのまま友だち追加できます。</p>
 						</div>
 					</div>
@@ -170,46 +174,14 @@
 										<span class="sc-send">送信</span>
 									</div>
 
-									<div class="sc-note sc-note--1">
+									<div class="sc-note sc-note--2">
 										<div class="sc-note-top">
 											<span class="sc-note-icon"></span>
 											<span class="sc-note-app">Grok Bot</span>
 											<span class="sc-note-time">いま</span>
 										</div>
-										<p class="sc-note-title">LINE Bot連携 に送信しようとしています</p>
-										<p class="sc-note-body">候補です。1. 12/16（火）19:00 2. 12/18（木）19:00 3. 12/19（金）19:00</p>
-										<div class="sc-note-actions">
-											<span class="sc-note-btn">拒否</span>
-											<span class="sc-note-btn sc-note-btn--ok">
-												<span class="sc-roll"><span class="sc-roll-a">許可</span><span class="sc-roll-b">許可しました</span></span>
-												<span class="sc-touch"></span>
-											</span>
-										</div>
-									</div>
-									<div class="sc-note sc-note--2 sc-note--short">
-										<div class="sc-note-top">
-											<span class="sc-note-icon"></span>
-											<span class="sc-note-app">Grok Bot</span>
-											<span class="sc-note-time">いま</span>
-										</div>
-										<p class="sc-note-title">LINE Bot連携 に送信しようとしています</p>
+										<p class="sc-note-title">友だちの依頼への返信を LINE に送ろうとしています</p>
 										<p class="sc-note-body">カレンダーに追加しました。</p>
-										<div class="sc-note-actions">
-											<span class="sc-note-btn">拒否</span>
-											<span class="sc-note-btn sc-note-btn--ok">
-												<span class="sc-roll"><span class="sc-roll-a">許可</span><span class="sc-roll-b">許可しました</span></span>
-												<span class="sc-touch"></span>
-											</span>
-										</div>
-									</div>
-									<div class="sc-note sc-note--3 sc-note--short">
-										<div class="sc-note-top">
-											<span class="sc-note-icon"></span>
-											<span class="sc-note-app">Grok Bot</span>
-											<span class="sc-note-time">いま</span>
-										</div>
-										<p class="sc-note-title">LINE Bot連携 に送信しようとしています</p>
-										<p class="sc-note-body">招待しました！</p>
 										<div class="sc-note-actions">
 											<span class="sc-note-btn">拒否</span>
 											<span class="sc-note-btn sc-note-btn--ok">
@@ -221,24 +193,48 @@
 								</div>
 							</div>
 						</div>
-						<figcaption class="visually-hidden">グループトーク「飲み会の相談」で、連携しているのはあなただけです。1. あなたが「@bot 来週の飲み会、日程調整して」と送ります。2. あなたのスマホに Grok Bot からの通知が降りてきて、「LINE Bot連携 に送信しようとしています」と確かめて「許可」を押します。3. あなたのbotがグループに「候補です。1. 12/16（火）19:00 2. 12/18（木）19:00 3. 12/19（金）19:00」と返します。4. 友だちが「@bot 1で！」と送ります。5. もう一度あなたに通知が届き、許可します。6. あなたのbotが「カレンダーに追加しました。」と返します。7. あなたが「@bot 友だちのメールにも招待送って」と送ります。8. 3度目の通知を許可します。9. あなたのbotが「招待しました！」と返します。10. 友だちが「そんなのできるの？有難う！」と返します。送信のたびに、持ち主であるあなたの許可が必要です。</figcaption>
+						<figcaption class="visually-hidden">グループトーク「飲み会の相談」で、連携しているのはあなただけです。既定では、あなた自身の依頼はそのまま返し、ほかの人の依頼だけ、送る前にあなたのスマホに確認が届きます。1. あなたが「@bot 来週の飲み会、日程調整して」と送ります。2. あなたのbotがそのままグループに「候補です。1. 12/16（火）19:00 2. 12/18（木）19:00 3. 12/19（金）19:00」と返します。3. 友だちが「@bot 1で！」と送ります。4. 友だちの依頼なので、あなたのスマホに Grok Bot からの通知が降りてきて、「友だちの依頼への返信を LINE に送ろうとしています」と確かめて「許可」を押します。5. あなたのbotが「カレンダーに追加しました。」と返します。6. あなたが「@bot 友だちのメールにも招待送って」と送ります。7. あなたのbotがそのまま「招待しました！」と返します。8. 友だちが「そんなのできるの？有難う！」と返します。</figcaption>
 					</figure>
 				</div>
 			</section>
 
-			<section class="section section--mist" id="points">
+			<section class="section section--mist" id="how">
+				<div class="shell">
+					<h2>使い方は3ステップ</h2>
+					<ol class="steps" role="list">
+						<li>
+							<h3>公式アカウントを追加</h3>
+							<p>友だち追加するだけです。ここまでは数秒で終わります。</p>
+						</li>
+						<li>
+							<h3>ミニアプリから設定</h3>
+							<p>ミニアプリを開き、Muse か Grok Bot の接続情報を登録します。</p>
+						</li>
+						<li>
+							<h3>グループトークに追加</h3>
+							<p>友だちとのグループに招待します。1対1のトークだけで使うこともできます。</p>
+						</li>
+					</ol>
+					<p class="steps-done">あとはトークで <strong>「@bot 来週の飲み会、日程調整して」</strong> のように話しかけるだけ。</p>
+					<div class="actions actions--center">
+						<a class="btn btn-primary" href="https://line.me/R/ti/p/@890cydpd">友だち追加する</a>
+					</div>
+				</div>
+			</section>
+
+			<section class="section section--pale" id="points">
 				<div class="shell">
 					<h2>嬉しい3つのポイント！</h2>
 					<ul class="points" role="list">
 						<li class="point">
 							<h3>完全無料で利用可能！</h3>
-							<p class="point-claim"><a href="https://x.com/webazarashi">@webazarashi</a> がちょっとだけ費用を負担しています！</p>
+							<p class="point-claim"><a class="xchip" href="https://x.com/webazarashi" aria-label="X で @webazarashi を見る"><img src="/brand/x.webp" alt="" width="14" height="14" decoding="async" /><span class="xchip-name">@webazarashi</span><span class="xchip-tip" aria-hidden="true">X で @webazarashi を見る</span></a> がちょっとだけ費用を負担しています！</p>
 							<p>返信はすべて LINE の無料の応答メッセージで返していて、1通ごとに課金される push は使いません。かかっているのは Cloudflare の利用料とメールの送信代だけです。<a href="/cost/">費用の試算</a>も公開しています。</p>
 						</li>
 						<li class="point">
 							<h3>すぐに使える！</h3>
 							<p class="point-claim">自分で LINE 公式アカウントを作る必要がありません！</p>
-							<p>公式アカウントの開設、Messaging API の設定、サーバーの用意は、こちらで済んでいます。友だち追加して、ミニアプリで Grok Bot か Muse をつなぐだけで始められます。</p>
+							<p>公式アカウントの開設、Messaging API の設定、サーバーの用意は、こちらで済んでいます。友だち追加して、ミニアプリで Muse か Grok Bot をつなぐだけで始められます。</p>
 						</li>
 						<li class="point">
 							<h3>セキュリティ重視！</h3>
@@ -249,64 +245,19 @@
 				</div>
 			</section>
 
-			<section class="section section--pale" id="how">
-				<div class="shell">
-					<h2>使い方は3ステップ</h2>
-					<ol class="steps" role="list">
-						<li>
-							<h3>公式アカウントを追加</h3>
-							<p>友だち追加するだけです。ここまでは数秒で終わります。</p>
-						</li>
-						<li>
-							<h3>ミニアプリから設定</h3>
-							<p>ミニアプリを開き、Grok Bot か Muse の接続情報を登録します。</p>
-						</li>
-						<li>
-							<h3>グループトークに追加</h3>
-							<p>友だちとのグループに招待します。1対1のトークだけで使うこともできます。</p>
-						</li>
-					</ol>
-					<p class="steps-done">⇒ <strong>@bot</strong> でメンションするだけで使えます！</p>
-					<div class="actions actions--center">
-						<a class="btn btn-primary" href="https://line.me/R/ti/p/@890cydpd">友だち追加する</a>
-					</div>
-				</div>
-			</section>
-
 			<section class="section" id="trust">
 				<div class="shell trust-grid">
 					<div class="trust-intro">
-						<h2>安心して使えるしくみ</h2>
-						<p class="section-lead">
-							返信はすべて LINE の無料メッセージで返します。エージェントの答えが約1分で間に合わないときは「結果を見る」ボタンを返し、押したときの結果を出します。
-						</p>
+						<h2>安心して使ってもらえるための4つの取り組み</h2>
 					</div>
 					<figure class="trust-media">
-						<div class="phone phone--sm">
-							<div class="phone-screen">
-								<div class="chat-head">
-									<span class="chat-avatar" aria-hidden="true">b</span>
-									<span class="chat-title">bot</span>
-								</div>
-								<ol class="chat" role="list">
-									<li class="msg msg--bot">
-										<div class="bubble">
-											<p>あなたのbotが返信を準備中です。</p>
-											<ul class="chips" role="list">
-												<li class="chip chip--wide">結果を見る</li>
-											</ul>
-										</div>
-									</li>
-								</ol>
-							</div>
-						</div>
-						<figcaption class="visually-hidden">1分で間に合わないときに返る「結果を見る」ボタンの例</figcaption>
+						<img class="trust-figure" src="/trust.webp" alt="図解。左は流れで、LINE のグループで「@bot 来週の飲み会、日程調整して」と送ると、Cloudflare 上で動く中継「LINE Bot連携」を通ってあなたのエージェント（Muse / Grok Bot）に渡り、LINE に返信が戻ります。右は4つの取り組みです。1 セルフホストできる：自分の Cloudflare と LINE 公式アカウントで動かせます。2 24時間で自動削除：トークの往復、受け取られなかった結果、グループとの紐付けを消します。3 自分宛て以外は読まない：@bot へのメンション、bot への引用返信、ボタン操作だけを受け取り、ほかの発言は保存せずに捨てます。4 ソースコード公開：GitHub で誰でも中身を確かめられます。" width="1024" height="1536" loading="lazy" decoding="async" />
 					</figure>
 
 					<ul class="facts" role="list">
 						<li>
-							<h3>完全無料！</h3>
-							<p>返信は LINE の無料の応答メッセージだけを使います。利用者に請求することはありません。</p>
+							<h3>自分でもセルフホストできる</h3>
+							<p>自分の Cloudflare アカウントと LINE 公式アカウントを用意すれば、同じものを自分で動かせます。</p>
 						</li>
 						<li>
 							<h3>24時間で自動削除</h3>
@@ -319,10 +270,6 @@
 						<li>
 							<h3>ソースコード公開</h3>
 							<p>何をしているかは GitHub で読んで確かめられます。</p>
-						</li>
-						<li>
-							<h3>自分でもセルフホストできる</h3>
-							<p>自分の Cloudflare アカウントと LINE 公式アカウントを用意すれば、同じものを自分で動かせます。</p>
 						</li>
 					</ul>
 					<aside class="repo-card">
@@ -347,7 +294,7 @@
 					<dl class="specs">
 						<div class="spec">
 							<dt>対応エージェント</dt>
-							<dd>Grok Bot、Muse</dd>
+							<dd>Muse、Grok Bot</dd>
 						</div>
 						<div class="spec">
 							<dt>料金</dt>
@@ -362,6 +309,10 @@
 							<dd>LINE の応答メッセージ（無料）のみ。間に合わないときは「結果を見る」ボタン</dd>
 						</div>
 						<div class="spec">
+							<dt>送信前の確認</dt>
+							<dd>持ち主が選べます（既定では、自分の依頼は自動で返し、ほかの人の依頼だけ確認）</dd>
+						</div>
+						<div class="spec">
 							<dt>接続情報の保管</dt>
 							<dd>暗号化して、ユーザーごとに分けて保管します。</dd>
 						</div>
@@ -373,6 +324,7 @@
 							</dd>
 						</div>
 					</dl>
+					<p class="spec-doc"><a class="link-row" href="https://github.com/webazarashi/line2bot/blob/main/docs/spec.md">GitHub の仕様書を読む</a></p>
 				</div>
 			</section>
 
@@ -383,14 +335,13 @@
 						<details>
 							<summary>なぜ完全無料なの？</summary>
 							<p>
-								あなたの利用料金は、作者の <a href="https://x.com/webazarashi">@webazarashi</a>
-								が払っているからです。返信はすべて LINE の無料の応答メッセージで返していて、1通ごとに課金される push は使いません。かかっているのは Cloudflare
-								の利用料とメールの送信代だけで、<a href="/cost/">費用の試算</a>も公開しています。
+								LINE の reply（応答メッセージ）で返しているので、LINE の配信代はかかりません。運営に使っているサーバー代ももともと安く、多少かかる分は作者の <a class="xchip" href="https://x.com/webazarashi" aria-label="X で @webazarashi を見る"><img src="/brand/x.webp" alt="" width="14" height="14" decoding="async" /><span class="xchip-name">@webazarashi</span><span class="xchip-tip" aria-hidden="true">X で @webazarashi を見る</span></a>
+								が払っています。<a href="/cost/">費用の試算</a>も公開しています。
 							</p>
 						</details>
 						<details>
 							<summary>使い始めるのに何が必要ですか？</summary>
-							<p>LINE のアカウントと、Grok Bot か Muse のどちらかです。公式アカウントの開設、Messaging API の設定、サーバーの用意は要りません。</p>
+							<p>LINE のアカウントと、Muse か Grok Bot のどちらかです。公式アカウントの開設、Messaging API の設定、サーバーの用意は要りません。</p>
 						</details>
 						<details>
 							<summary>グループの他の人も連携が必要ですか？</summary>
@@ -404,15 +355,15 @@
 							<p>読みません。保存もしません。メンションした内容だけが、あなたがつないだエージェントに送られます。グループに関する情報は24時間で消えます。</p>
 						</details>
 						<details>
-							<summary>bot の送信を止めたいときは？</summary>
+							<summary>送信前の確認／bot を止めたいときは？</summary>
 							<p>
-								送信の前に毎回入る確認で拒否すると、LINE には何も出ません。確認は Grok Bot の Auto-review（毎回確認）や Muse
-								の承認で行います。ミニアプリからは、グループごとの無効化と連携の解除ができます。
+								返信のたびに確認するかどうかは、あなたが選べます。既定では、あなた自身の依頼はそのまま返し、ほかの人の依頼だけ、送る前にあなたのスマホに確認が届きます。「毎回確認する」「すべて自動で返す」にも変えられます。確認は
+								Muse / Grok Bot の承認の機能で行います。グループごとの無効化と連携の解除は、ミニアプリからできます。
 							</p>
 						</details>
 						<details>
-							<summary>Grok Bot と Muse 以外のエージェントは使えますか？</summary>
-							<p>いまは Grok Bot と Muse だけです。非公開 API やブラウザの自動操作による連携は行いません。</p>
+							<summary>ほかのエージェントにも対応しますか？</summary>
+							<p>いまは Muse と Grok Bot に対応しています。ほかのエージェントにも対応してほしいときは、X で <a class="xchip" href="https://x.com/webazarashi" aria-label="X で @webazarashi を見る"><img src="/brand/x.webp" alt="" width="14" height="14" decoding="async" /><span class="xchip-name">@webazarashi</span><span class="xchip-tip" aria-hidden="true">X で @webazarashi を見る</span></a> にメンションしてくださると幸いです。</p>
 						</details>
 						<details>
 							<summary>信頼できない。自分で使いたい。</summary>
@@ -423,11 +374,11 @@
 						</details>
 						<details>
 							<summary>作者は誰？</summary>
-							<p><a href="https://x.com/webazarashi">@webazarashi</a> です。</p>
+							<p><a class="xchip" href="https://x.com/webazarashi" aria-label="X で @webazarashi を見る"><img src="/brand/x.webp" alt="" width="14" height="14" decoding="async" /><span class="xchip-name">@webazarashi</span><span class="xchip-tip" aria-hidden="true">X で @webazarashi を見る</span></a> が作っています。気になる方はフォローしてね😊</p>
 						</details>
 						<details>
 							<summary>問題があったときは？</summary>
-							<p><a href="https://x.com/webazarashi">@webazarashi</a> に DM をください。</p>
+							<p><a class="xchip" href="https://x.com/webazarashi" aria-label="X で @webazarashi を見る"><img src="/brand/x.webp" alt="" width="14" height="14" decoding="async" /><span class="xchip-name">@webazarashi</span><span class="xchip-tip" aria-hidden="true">X で @webazarashi を見る</span></a> に DM をください。</p>
 						</details>
 					</div>
 				</div>
@@ -457,7 +408,7 @@
 				</div>
 			</div>
 			<div class="shell">
-				<p class="foot-legal">LINE は LINEヤフー株式会社の商標です。本サービスは LINEヤフー株式会社、および各 AI エージェントの提供元とは関係ありません。</p>
+				<p class="foot-legal">LINE は LINEヤフー株式会社の商標です。Muse は Meta の提供するサービスです。Muse、Grok Bot、X は、それぞれの権利者の商標です。本サービスは、これらの各社とは提携していません。</p>
 			</div>
 		</footer>
 
