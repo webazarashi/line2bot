@@ -49,8 +49,8 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	button(await replyTo(slow, "the pending notice"), PICKUP_LABEL);
 	line.removeGroup(G);
 	await line.send([line.leave(G)]);
-	const late = await waitFor("A's bot to call reply_to_line after leave", () => agent.runsOf(a.routine)[2]?.mcp, 15_000);
-	check(late.status === "rejected", `reply_to_line after leave returned ${JSON.stringify(late)}, want rejected`);
+	const late = await waitFor("A's bot to call the send tool after leave", () => agent.runsOf(a.routine)[2]?.mcp, 15_000);
+	check(late.status === "rejected", `the send tool after leave returned ${JSON.stringify(late)}, want rejected`);
 	check(!line.findSent("[L3]"), "an answer reached the group after the bot left it");
 	check(!(await listsGroup(a)), "A's GET /api/groups still lists the group after leave");
 }

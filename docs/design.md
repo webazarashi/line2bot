@@ -1,6 +1,6 @@
 # line2bot Phase 1 設計
 
-公開しているのはこの設計書です。本文で「仕様 6.2」のように参照している Phase 1 の仕様書と、判断の経緯を追った記録は、リポジトリに含めていません。節番号は出典を示すためのもので、設計の内容はこの文書だけで追えます。
+この文書は、何をどう作ったかを書いたものです。何がどう動くかは [spec.md](spec.md) にあり、本文で「仕様 5.1」のように参照しているのはその節番号です。判断の経緯を追った記録は、リポジトリに含めていません。設計の内容はこの文書だけで追えます。
 
 この設計は、3つの設計案を競わせて選んだ結果です（Claude Fable・Claude Opus 2本、審査は Codex）。土台は「返信トークン台帳」案で、ほかの2案から6点を移植しました。
 
@@ -70,7 +70,7 @@ type Job = {
   windowToken: TokenRowId | null;                    // 待ち始めたイベントのトークン
   hasPickupButton: boolean;                          // [結果を見る] をトークに出したか
   runRef: string | null;                             // Grok の runUuid / メールの messageId。問い合わせ用で、利用者には見せない
-  state: JobState; createdAt: number; expiresAt: number;  // createdAt + 24h（仕様 6.2）
+  state: JobState; createdAt: number; expiresAt: number;  // createdAt + 24h（仕様 6 節）
 };
 type JobState =
   | { s: "selecting"; candidates: LineUserId[]; tapAuthority: "requester" | "anyone" }
@@ -138,7 +138,7 @@ type PostbackData =
   | { k: "btn"; job: JobId; idx: number };           // エージェントが出したボタン → answer.buttons[idx]
 ```
 
-`decide()` は仕様 6.1 をそのまま表にしたもの。
+`decide()` は仕様 5.1 をそのまま表にしたもの。
 - 連携者0人なら guide、1人ならその人の bot、2人以上なら毎回 choose。
 - 自分の bot 発言の引用と `btn` は、その発言をした bot へ（選択なし）。ただしその持ち主がもう候補にいなければ、メンション付きなら通常の規則、メンションなしなら ignore。
 - `sel` を押せるのは依頼者だけ。依頼者の userId を LINE が渡さなかったときだけ `tapAuthority: "anyone"`（先着）。
@@ -159,7 +159,7 @@ type PostbackData =
 | Muse の認証コード（中継アドレス宛ての確認メールから取り出した6桁だけ） | D1 `relay_inbox` | `user_id` | 15分。読んだときに期限が過ぎていればその場で消す（毎時の cron でも消す） |
 | イベント重複排除と未処理の中身 | ChatDO `events` | `webhook_event_id` | 1時間。処理後は中身を消す |
 | 返信トークン台帳 | ChatDO `reply_tokens` | 行 id | 1時間 |
-| ジョブ（依頼・状態・回答） | ChatDO `jobs` | `job_id` | 24時間で削除（仕様 6.2） |
+| ジョブ（依頼・状態・回答） | ChatDO `jobs` | `job_id` | 24時間で削除（仕様 6 節） |
 | bot 発言の索引（`sentMessages[].id` → ジョブ・持ち主） | ChatDO `bot_messages` | `line_message_id` | 23時間 |
 | Muse のメールスレッド（threadTag・最後の messageId・送信元と宛先のアドレス）。持ち主ごと。依頼文は持たない | ChatDO `threads` | `owner_id` | 最後に使ってから24時間。持ち主の退出でも消す |
 | 直近の往復（依頼と回答を各200文字まで）。持ち主ごとに最新3件 | ChatDO `exchanges` | `job_id` | 回答から24時間。取り消し（unsend）と、持ち主か依頼者の退出で消す |
@@ -382,7 +382,7 @@ Muse の権限をツールごとに選べるかは資料から分からない。
 | 7 | 返信トークンの有効期限が縮むかもしれない | `REPLY_WINDOW_MS` は設定値。失効したトークンは I3 の取り口なしの経路に落ちる |
 | 8 | ミニアプリの `sub` と webhook の userId が一致しないかもしれない | 対応付けは `api/session.ts` だけ。PoC で確かめる |
 | 9 | メールで任意の宛先に送るには Workers Paid と送信ドメインの登録が要る | ローカルでは送らずに保存される。デプロイ時の作業項目 |
-| 10 | 投票のたびに持ち主の承認が要り、グループの投票が遅い | Phase 1 は仕様 6.3 どおり受け入れる。投票 UI は Phase 2 |
+| 10 | 投票のたびに持ち主の承認が要り、グループの投票が遅い | Phase 1 は仕様 7 節どおり受け入れる。投票 UI は Phase 2 |
 
 ## 10. エージェントの実機確認の反映
 
