@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="color-scheme" content="light" />
+		<title>LINE Bot連携 PV</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" />
+		<link rel="stylesheet" href="../design/tokens.css" />
+		<link rel="stylesheet" href="../design/demo.css" />
+		<link rel="stylesheet" href="pv.css" />
+	</head>
+	<body>
+		<!-- 1920x1080 の1枚。#t=<秒> で時刻を止めて1コマずつ撮る。video/README.md を見る。 -->
+		<div id="stage">
+			<!-- 1. タイトル -->
+			<section class="sc sc-title">
+				<p class="t-kicker">LINE Bot連携</p>
+				<h1 class="t-head">LINE に bot を連携</h1>
+				<p class="t-free">完全無料</p>
+				<p class="t-for">
+					<span class="t-for-lead">for</span>
+					<span class="chip"><img src="../public/brand/muse.svg" alt="" width="72" height="72" />Muse</span>
+					<span class="chip"><img src="../public/brand/grok.webp" alt="" width="72" height="72" />Grok Bot</span>
+				</p>
+			</section>
+
+			<!-- 2. 何ができるか -->
+			<section class="sc sc-what">
+				<h2 class="s-head">自分の AI エージェントを、LINE へ</h2>
+				<p class="s-lead">記憶もコネクタも、いつも使っているまま。公式アカウントの開設も、Messaging API の設定も要りません。</p>
+				<div class="flow">
+					<div class="flow-card flow-agent">
+						<p class="flow-label">あなたのエージェント</p>
+						<p class="flow-icons">
+							<img src="../public/brand/muse.svg" alt="" width="64" height="64" />
+							<img src="../public/brand/grok.webp" alt="" width="64" height="64" />
+						</p>
+					</div>
+					<span class="flow-arrow" aria-hidden="true"></span>
+					<div class="flow-outs">
+						<div class="flow-card">1対1のトーク</div>
+						<div class="flow-card">友だちとのグループ</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- 3. 使い方は3ステップ -->
+			<section class="sc sc-steps">
+				<h2 class="s-head">使い方は3ステップ</h2>
+				<ol class="steps">
+					<li class="step step-1"><span class="step-n">1</span><span class="step-t">公式アカウントを追加</span><span class="step-b">友だち追加するだけ。数秒で終わります。</span></li>
+					<li class="step step-2"><span class="step-n">2</span><span class="step-t">ミニアプリから設定</span><span class="step-b">Muse か Grok Bot の接続情報を登録します。</span></li>
+					<li class="step step-3"><span class="step-n">3</span><span class="step-t">グループトークに追加</span><span class="step-b">1対1のトークだけで使うこともできます。</span></li>
+				</ol>
+				<p class="steps-done">あとはトークで <strong>「@bot 来週の飲み会、日程調整して」</strong> のように話しかけるだけ。</p>
+			</section>
+
+			<!-- 4. グループでのデモ -->
+			<section class="sc sc-demo">
+				<div class="demo-wrap">
+				<div class="stage" data-demo aria-hidden="true">
+					<div class="sc-phone">
+						<div class="sc-screen">
+							<div class="sc-head">
+								<span class="sc-head-avatar">飲</span>
+								<span class="sc-head-title">飲み会の相談</span>
+								<span class="sc-head-meta">4人</span>
+							</div>
+
+							<div class="sc-pane">
+								<ol class="sc-list">
+								<li class="sc-row">
+									<div>
+										<div class="sc-msg sc-msg--them">
+											<p class="sc-who">友だち</p>
+											<div class="sc-bubble">来週、飲みに行こう</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row">
+									<div>
+										<div class="sc-msg sc-msg--you">
+											<div class="sc-bubble">いいね</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row">
+									<div>
+										<div class="sc-msg sc-msg--them">
+										<p class="sc-who">友だち</p>
+											<div class="sc-bubble">日程どうする？</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row">
+									<div>
+										<div class="sc-msg sc-msg--you">
+											<div class="sc-bubble">bot に聞いてみる</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row sc-row--b1">
+									<div>
+										<div class="sc-msg sc-msg--you">
+											<div class="sc-bubble"><span class="sc-mention">@bot</span> 来週の飲み会、日程調整して</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row sc-row--b3">
+									<div>
+										<div class="sc-msg sc-msg--bot">
+										<p class="sc-who">あなたのbot</p>
+											<div class="sc-bubble sc-bubble--bot">
+												<span class="sc-typing"><i></i><i></i><i></i></span>
+												<div class="sc-grow">
+													<div>
+														<p>候補です。<br />1. 12/16（火）19:00<br />2. 12/18（木）19:00<br />3. 12/19（金）19:00</p>
+													</div>
+												</div>
+											</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row sc-row--b4">
+									<div>
+										<div class="sc-msg sc-msg--them">
+										<p class="sc-who">友だち</p>
+											<div class="sc-bubble"><span class="sc-mention">@bot</span> 1で！</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row sc-row--b6">
+									<div>
+										<div class="sc-msg sc-msg--bot">
+										<p class="sc-who">あなたのbot</p>
+											<div class="sc-bubble sc-bubble--bot">カレンダーに追加しました。</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row sc-row--b7">
+									<div>
+										<div class="sc-msg sc-msg--you">
+											<div class="sc-bubble"><span class="sc-mention">@bot</span> 友だちのメールにも招待送って</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row sc-row--b9">
+									<div>
+										<div class="sc-msg sc-msg--bot">
+										<p class="sc-who">あなたのbot</p>
+											<div class="sc-bubble sc-bubble--bot">招待しました！</div>
+										</div>
+									</div>
+								</li>
+								<li class="sc-row sc-row--b10">
+									<div>
+										<div class="sc-msg sc-msg--them">
+											<p class="sc-who">友だち</p>
+											<div class="sc-bubble">そんなのできるの？有難う！</div>
+										</div>
+									</div>
+								</li>
+								</ol>
+							</div>
+
+							<div class="sc-composer">
+								<span class="sc-field">メッセージを入力</span>
+								<span class="sc-send">送信</span>
+							</div>
+
+							<div class="sc-note sc-note--2">
+								<div class="sc-note-top">
+									<span class="sc-note-icon"></span>
+									<span class="sc-note-app">Grok Bot</span>
+									<span class="sc-note-time">いま</span>
+								</div>
+								<p class="sc-note-title">友だちの依頼への返信を LINE に送ろうとしています</p>
+								<p class="sc-note-body">カレンダーに追加しました。</p>
+								<div class="sc-note-actions">
+									<span class="sc-note-btn">拒否</span>
+									<span class="sc-note-btn sc-note-btn--ok">
+										<span class="sc-roll"><span class="sc-roll-a">許可</span><span class="sc-roll-b">許可しました</span></span>
+										<span class="sc-touch"></span>
+									</span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>				</div>
+				<div class="demo-side">
+					<h2 class="d-head">グループでも、あなたの bot</h2>
+					<p class="d-cap d-cap-1"><strong>自分の依頼</strong>は、確認なしでそのまま返ります。</p>
+					<p class="d-cap d-cap-2"><strong>ほかの人の依頼</strong>は、送る前にあなたのスマホに確認が届きます。</p>
+					<p class="d-cap d-cap-3">確認するかどうかは<strong>あなたが選べます</strong>。既定はこの形です。</p>
+				</div>
+			</section>
+
+			<!-- 5. 安心の4つの取り組み -->
+			<section class="sc sc-trust">
+				<h2 class="s-head">安心して使ってもらえるための4つの取り組み</h2>
+				<ul class="trust">
+					<li class="tcard tcard-1"><span class="tcard-n">1</span><span class="tcard-t">自分でもセルフホストできる</span><span class="tcard-b">自分の Cloudflare と LINE 公式アカウントで動かせます。</span></li>
+					<li class="tcard tcard-2"><span class="tcard-n">2</span><span class="tcard-t">24時間で自動削除</span><span class="tcard-b">トークの往復も、グループとの紐付けも消えます。</span></li>
+					<li class="tcard tcard-3"><span class="tcard-n">3</span><span class="tcard-t">自分宛て以外は読まない</span><span class="tcard-b">ほかの発言は保存せずに捨てます。</span></li>
+					<li class="tcard tcard-4"><span class="tcard-n">4</span><span class="tcard-t">ソースコード公開</span><span class="tcard-b">GitHub で誰でも中身を確かめられます。</span></li>
+				</ul>
+			</section>
+
+			<!-- 6. 最後 -->
+			<section class="sc sc-end">
+				<p class="e-free">完全無料</p>
+				<p class="e-cta">「LINE Bot連携」を友だち追加</p>
+				<p class="e-url">line2bot.com</p>
+				<img class="e-qr" src="../public/qr-line-friend.svg" alt="" width="260" height="260" />
+			</section>
+
+			<p id="wordmark">LINE Bot連携</p>
+			<div id="progress"></div>
+		</div>
+
+		<script src="pv.js"></script>
+	</body>
+</html>
