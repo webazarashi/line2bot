@@ -266,6 +266,8 @@ a {
 }
 
 .hero-text {
+	/* 見出しの字の大きさを、画面幅ではなくこの列の幅から決める */
+	container-type: inline-size;
 	display: grid;
 	justify-items: start;
 	gap: 20px;
@@ -332,6 +334,17 @@ a {
 .hero-media {
 	justify-self: stretch;
 	min-inline-size: 0;
+}
+
+/* 見出しは「LINE に」「あなたの bot を追加しよう」の2行で固定する。
+   2行目は折らないので、列に入る大きさまで字を小さくする。 */
+.hero-text h1 {
+	font-size: min(var(--lp-display), 8.2cqw);
+	text-wrap: nowrap;
+}
+
+.hero-text h1 > span {
+	display: block;
 }
 
 /* ---------- スマホの枠とトーク ---------- */
