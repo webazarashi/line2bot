@@ -370,7 +370,7 @@ describe("ChatDO group", () => {
 		const [reply] = net.replies();
 		expect(reply?.messages.map((m) => m.text)).toEqual([
 			"Aさんのbotの持ち主がこのグループにいないので、依頼を取り消しました。",
-			"bot を呼んだ発言は、その人がつないだ外部の AI（Grok Bot・Muse）に送られます。",
+			"bot を呼んだ発言は、その人がつないだ外部の AI（Muse・Grok Bot）に送られます。",
 		]);
 		expect(await (await freshDb()).activeLinks(g, Date.now())).toEqual([]);
 	});

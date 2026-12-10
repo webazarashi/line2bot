@@ -24,7 +24,7 @@ export type MeView = {
 };
 
 export type SettingsInput = { botName: string; permissions: Permissions };
-export type ConnectionInput = ConnectionByKind["grok"] | Omit<ConnectionByKind["muse"], "relayLocal">;
+export type ConnectionInput = Omit<ConnectionByKind["muse"], "relayLocal"> | ConnectionByKind["grok"];
 
 /**
  * Everything the owner's prompt needs, issued in one call so a single copy covers the

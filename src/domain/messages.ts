@@ -131,7 +131,7 @@ export function chooserMessage(job: JobId, candidates: BotName[]): LineMessage {
 
 export function guideMessage(where: "dm" | "group", appUrl: string): LineMessage {
 	return where === "dm"
-		? text(`あなたの AI（Grok Bot・Muse）とつなぐと、ここで話せます。次から設定してください。\n${appUrl}`, undefined)
+		? text(`あなたの AI（Muse・Grok Bot）とつなぐと、ここで話せます。次から設定してください。\n${appUrl}`, undefined)
 		: text(`このグループには、まだ AI をつないだ人がいません。設定してから、もう一度呼んでください。\n${appUrl}`, undefined);
 }
 
@@ -140,7 +140,7 @@ export function capNoticeMessage(): LineMessage {
 }
 
 export function firstUseNoticeMessage(): LineMessage {
-	return text("bot を呼んだ発言は、その人がつないだ外部の AI（Grok Bot・Muse）に送られます。", undefined);
+	return text("bot を呼んだ発言は、その人がつないだ外部の AI（Muse・Grok Bot）に送られます。", undefined);
 }
 
 export function staleMessage(): LineMessage {
@@ -148,7 +148,7 @@ export function staleMessage(): LineMessage {
 }
 
 export function welcomeMessage(appUrl: string): LineMessage {
-	return text(`友だち追加ありがとうございます。あなたの AI（Grok Bot・Muse）とつなぐと、ここで話せます。\n${appUrl}`, undefined);
+	return text(`友だち追加ありがとうございます。あなたの AI（Muse・Grok Bot）とつなぐと、ここで話せます。\n${appUrl}`, undefined);
 }
 
 export function joinMessages(): LineMessage[] {

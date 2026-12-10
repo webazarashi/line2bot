@@ -5,8 +5,9 @@ export type FieldError = { field: string; message: string };
 
 export type Access = "none" | "read" | "readwrite";
 export type Permissions = { calendar: Access; actions: Access };
-export type AgentKind = "grok" | "muse";
-export const AGENT_KINDS: readonly AgentKind[] = ["grok", "muse"];
+/** Muse comes first wherever the two are listed, the mini app's own picker included. */
+export type AgentKind = "muse" | "grok";
+export const AGENT_KINDS: readonly AgentKind[] = ["muse", "grok"];
 
 export type UserSettings = {
 	userId: LineUserId;
@@ -19,8 +20,8 @@ export type UserSettings = {
 };
 
 export type ConnectionByKind = {
-	grok: { kind: "grok"; webhookUrl: string; webhookKey: string };
 	muse: { kind: "muse"; museAddress: string; relayLocal: string; wake: "mail" | "poll" };
+	grok: { kind: "grok"; webhookUrl: string; webhookKey: string };
 };
 export type AgentConnection = ConnectionByKind[AgentKind];
 

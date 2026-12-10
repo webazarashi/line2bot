@@ -1,7 +1,7 @@
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { MeView } from "../src/api/contract.ts";
-import type { AgentKind } from "../src/domain/types.ts";
+import { AGENT_KINDS, type AgentKind } from "../src/domain/types.ts";
 import { api, errorText, startSession } from "./api.ts";
 import { GrokConnect, MuseConnect } from "./connect.tsx";
 import { Home } from "./home.tsx";
@@ -37,7 +37,7 @@ function Flow({ initial }: { initial: MeView }) {
 	const [me, setMe] = useState(initial);
 	const [step, setStep] = useState<Step>(initial.connected ? "home" : "intro");
 	const [fromHome, setFromHome] = useState(initial.connected);
-	const [agent, setAgent] = useState<AgentKind>(initial.agent ?? "grok");
+	const [agent, setAgent] = useState<AgentKind>(initial.agent ?? AGENT_KINDS[0]);
 	const routes = fromHome ? FROM_HOME : FIRST_RUN;
 	const route = routes[step];
 	const go = (next: Step) => {
@@ -61,7 +61,7 @@ function Flow({ initial }: { initial: MeView }) {
 		case "profile":
 			return <Profile nav={nav} me={me} onSaved={setMe} />;
 		case "connect":
-			return agent === "grok" ? <GrokConnect nav={nav} me={me} onMe={setMe} /> : <MuseConnect nav={nav} me={me} onMe={setMe} />;
+			return agent === "muse" ? <MuseConnect nav={nav} me={me} onMe={setMe} /> : <GrokConnect nav={nav} me={me} onMe={setMe} />;
 		case "test":
 			return <TestSend nav={nav} me={me} />;
 		case "home":

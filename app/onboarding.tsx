@@ -13,7 +13,7 @@ export type Nav = { step?: number; steps?: number; nextLabel: string; onNext: ()
 export function Intro({ nav }: { nav: Nav }) {
 	return (
 		<Page title={`${SERVICE_NAME}をはじめる`} step={nav.step} steps={nav.steps}>
-			<p class="lead">LINE で話しかけると、あなたの AI（Grok Bot・Muse）が代わりに答えます。グループでは「@bot」と呼んでください。</p>
+			<p class="lead">LINE で話しかけると、あなたの AI（Muse・Grok Bot）が代わりに答えます。グループでは「@bot」と呼んでください。</p>
 			<section class="card">
 				<h2>先に知っておくこと</h2>
 				<ul class="facts">
@@ -32,8 +32,8 @@ export function Intro({ nav }: { nav: Nav }) {
 }
 
 const AGENT_SUMMARY: Record<AgentKind, string> = {
-	grok: "Grok Bot を使っている人はこちら。依頼はすぐ届きます。",
 	muse: "Muse を使っている人はこちら。依頼はメールで届きます。",
+	grok: "Grok Bot を使っている人はこちら。依頼はすぐ届きます。",
 };
 
 export function AgentPick(props: { nav: Nav; agent: AgentKind; onPick: (agent: AgentKind) => void }) {

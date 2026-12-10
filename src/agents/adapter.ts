@@ -20,21 +20,21 @@ export type AgentDeps = { email: SendEmail; mailDomain: string };
 export type AgentRegistry = { [K in AgentKind]: AgentAdapter<K> };
 
 const CONNECTION_PARSERS: { [K in AgentKind]: (input: unknown, grokWebhookHosts: readonly string[]) => Result<ConnectionByKind[K], FieldError> } = {
-	grok: parseGrokConnection,
 	muse: parseMuseConnection,
+	grok: parseGrokConnection,
 };
 
 export function createRegistry(deps: AgentDeps & { grokWebhookHosts: readonly string[] }): AgentRegistry {
-	return { grok: grokAdapter(deps.grokWebhookHosts), muse: museAdapter(deps) };
+	return { muse: museAdapter(deps), grok: grokAdapter(deps.grokWebhookHosts) };
 }
 
 function isAgentKind(kind: unknown): kind is AgentKind {
-	return kind === "grok" || kind === "muse";
+	return kind === "muse" || kind === "grok";
 }
 
 export function parseAgentConnection(input: unknown, grokWebhookHosts: readonly string[]): Result<AgentConnection, FieldError> {
 	const kind = typeof input === "object" && input !== null && "kind" in input ? input.kind : undefined;
-	if (!isAgentKind(kind)) return { ok: false, error: { field: "kind", message: "grok or muse" } };
+	if (!isAgentKind(kind)) return { ok: false, error: { field: "kind", message: "muse or grok" } };
 	return CONNECTION_PARSERS[kind](input, grokWebhookHosts);
 }
 

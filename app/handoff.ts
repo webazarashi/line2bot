@@ -5,7 +5,7 @@ export const SERVICE_NAME = "LINE Bot連携";
 /** The connector and routine the owner asks their agent to create, named after the domain. */
 export const CONNECTOR_NAME = "line2bot";
 
-export const AGENT_NAME = { grok: "Grok Bot", muse: "Muse" } as const;
+export const AGENT_NAME = { muse: "Muse", grok: "Grok Bot" } as const;
 
 export type Handoff = { mcpUrl: string; token: string; relayAddress?: string };
 

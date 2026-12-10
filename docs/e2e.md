@@ -1,6 +1,6 @@
 # ローカルの通し試験（e2e）
 
-LINE・Grok・Muse の認証情報なしで、line2bot を `cf dev` ごと外から叩いて確かめる。設計は [design.md](design.md) の 4〜8 節。
+LINE・Muse・Grok の認証情報なしで、line2bot を `cf dev` ごと外から叩いて確かめる。設計は [design.md](design.md) の 4〜8 節。
 
 ## 動かし方
 
@@ -68,5 +68,5 @@ npm run e2e -- muse leave   # ファイル名に muse か leave を含むシナ�
 
 1. `.env` に実チャネルの `LINE_CHANNEL_SECRET`・`LINE_CHANNEL_TOKEN`・`MINIAPP_CHANNEL_ID` を入れ、`LINE_API_BASE`・`LINE_LOGIN_BASE`・`REPLY_WINDOW_MS` は渡さない（既定の `https://api.line.me` と本番の待ち時間になる）。
 2. `cf dev` を Cloudflare Tunnel などで HTTPS に出し、LINE Developers コンソールの webhook URL を `<トンネルの URL>/webhook` にする。
-3. ミニアプリで Grok のルーティン URL とキー、または Muse のアドレスを登録する。
+3. ミニアプリで Muse のアドレス、または Grok のルーティン URL とキーを登録する。
 4. 実際のグループで `scenario-5-4.ts` と同じ手順を流し、上の不変条件を目で確かめる。あわせて設計 9 節の 1・2・8（引用の ID、グループの postback の userId、`sub` と userId の一致）を確かめる。

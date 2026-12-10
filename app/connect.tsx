@@ -16,7 +16,7 @@ function PromptStep({ kind, me, onPrompt }: { kind: AgentKind; me: MeView; onPro
 	const make = useAction(async () => {
 		const keys = await api.issueHandoffKeys({ kind });
 		const handoff: Handoff = { mcpUrl: me.mcpUrl, token: keys.token, relayAddress: keys.relayAddress ?? me.relayAddress };
-		setPrompt(kind === "grok" ? grokPrompt(handoff) : musePrompt(handoff));
+		setPrompt(kind === "muse" ? musePrompt(handoff) : grokPrompt(handoff));
 		onPrompt();
 	});
 	return (
