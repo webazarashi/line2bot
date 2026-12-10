@@ -545,13 +545,22 @@
 		animation: sc-roll-in 0.3s cubic-bezier(0.3, 0, 0.2, 1) 12.32s both;
 	}
 
-	/* --- 9. bot「招待しました！」。ここで止まって、最後の1枚になる --- */
+	/* --- 9. bot「招待しました！」 --- */
 	.stage[data-demo="play"] .sc-row--b9 {
 		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 13.4s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b9 .sc-msg {
 		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 13.4s backwards;
+	}
+
+	/* --- 10. 友だちのひと言。読んでから返す間をあけて、ここで止まる --- */
+	.stage[data-demo="play"] .sc-row--b10 {
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 14.7s backwards;
+	}
+
+	.stage[data-demo="play"] .sc-row--b10 .sc-msg {
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 14.7s backwards;
 	}
 }
 
