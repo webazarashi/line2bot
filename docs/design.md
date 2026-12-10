@@ -334,7 +334,7 @@ LINE MINI App チャネル（未認証）を Messaging API チャネルと同じ
 
 認証: `liff.init` → `liff.getIDToken()` → `POST /api/session {idToken}` → サーバーが `{LINE_LOGIN_BASE}/oauth2/v2.1/verify`（`client_id = MINIAPP_CHANNEL_ID`）で検証 → `sub` を `LineUserId` に → HMAC 署名のセッション（1時間）を返す。以後は `Authorization: Bearer` で送る（Cookie を使わないので CSRF の経路が無い）。scope は `openid` だけ。
 
-画面は `intro` → `agent` → `profile` → `approval` → `connect` → `test` の6枚で、終わると `home` に出る。(1) はじめに（データの扱い） (2) Muse か Grok Bot を選ぶ (3) あなたの名前（「○○さんのbot」のプレビュー）とカレンダー・アクションの権限 (4) 返信する前の確認（下記） (5) 連携（下記） (6) テスト送信。`home` は状態（選んだ確認の設定を含む）と、連携中のグループ（名前とアイコンはその場で取得、有効／無効、グループ別プロンプト、連携解除。strict では直近24時間のものだけ）。
+画面は `intro` → `agent` → `profile` → `approval` → `connect` → `test` の6枚で、終わると `home` に出る。(1) はじめに（データの扱い） (2) Muse か Grok Bot を選ぶ (3) あなたの名前（「○○さんのbot」のプレビュー）とカレンダー・アクションの権限 (4) 返信する前の確認（下記） (5) 連携（下記） (6) テスト送信。`home` は状態（選んだ確認の設定を含む）と、連携中のグループ（名前とアイコンはその場で取得、有効／無効、グループ別プロンプト、連携解除。strict では直近23時間のものだけ）。
 
 連携の画面は Muse と Grok Bot で同じ4段。渡すものを1つにまとめ、エージェントに設定そのものを頼む。① プロンプトを作ってコピーする（`POST /api/me/mcp-token` で Bearer と中継アドレスを取り、`app/handoff.ts` が文面を組む。作り直すと前のキーは使えなくなる旨を添える） ② エージェントに送る（Muse では6桁の認証コードをここで大きく表示する。届いてから15分たつか、API が 404 を返したら消す） ③ 返事を貼り付けて保存する（`app/handoff.ts` の `readGrokHandback` / `readMuseHandback` が自由な文章から `URL:` `KEY:` `MUSE_MAIL:` の値を抜き出す。手でコピーした値でも通る。キーは伏せて見せてから保存） ④ 承認の設定（持ち主が `approval` で選んだ範囲に合わせる。下記）。
 
