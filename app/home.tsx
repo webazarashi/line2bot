@@ -148,7 +148,7 @@ function Groups() {
 	return (
 		<section class="groups" aria-labelledby="groups-title" aria-busy={load.busy ? "true" : "false"}>
 			<h2 id="groups-title">つながっているグループ</h2>
-			<p class="help">24時間のあいだに bot を呼んだグループだけが出ます。24時間やり取りがないと、つながりとグループの指示は消えます。</p>
+			<p class="help">23時間のあいだに bot を呼んだグループだけが出ます。23時間やり取りがないと、つながりとグループの指示は消えます。</p>
 			{groups === null && load.busy && <Loading label="グループを読み込んでいます" />}
 			{load.error && (
 				<div>
