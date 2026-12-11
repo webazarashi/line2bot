@@ -195,10 +195,15 @@ a {
 	white-space: nowrap;
 }
 
-/* 320px だと「友だち追加（無料）」が2行に割れるので、狭いときは（無料）を外す。 */
-@media (max-width: 400px) {
+/* 320px だと「友だち追加（無料）」がボタンの中で2行に割れるので、狭いときは
+   （無料）を外す。360px からは1行に収まる（345px で高さが 45px、360px で 44px）。 */
+.head-cta-free {
+	display: none;
+}
+
+@media (min-width: 360px) {
 	.head-cta-free {
-		display: none;
+		display: inline;
 	}
 }
 
@@ -443,6 +448,29 @@ a {
 .hero-by {
 	font-size: var(--lp-small);
 	color: var(--text-sub);
+}
+
+.note {
+	font-size: var(--lp-small);
+	color: var(--text-sub);
+}
+
+/* スマホではファーストビューのボタンと注記を出さない。縦に長くなるぶん、
+   いつも見えているヘッダーの「友だち追加（無料）」に押す場所を任せる。
+   境目は、この LP が既に小さい画面の区切りに使っている 620px（.facts）。 */
+.hero-text .actions,
+.hero-text .note {
+	display: none;
+}
+
+@media (min-width: 620px) {
+	.hero-text .actions {
+		display: flex;
+	}
+
+	.hero-text .note {
+		display: block;
+	}
 }
 
 /* 列いっぱいに広げる。中のデモは自分で最大幅を持って中央に寄る。 */
