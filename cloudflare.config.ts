@@ -9,8 +9,8 @@ function text(name: string, fallback: string) {
 
 // Deploying needs two ids from the environment, so that no account of ours sits
 // in this file: CLOUDFLARE_ACCOUNT_ID (which `cf` itself also reads for commands
-// that take an account) and D1_DATABASE_ID. Local runs (`npm run dev`,
-// `npm run e2e`, `npm run db:migrate:local`) need neither, and keep their own D1
+// that take an account) and D1_DATABASE_ID. Local runs (`pnpm run dev`,
+// `pnpm run e2e`, `pnpm run db:migrate:local`) need neither, and keep their own D1
 // under LOCAL_D1_ID.
 const LOCAL_D1_ID = "00000000-0000-4000-8000-000000000000";
 

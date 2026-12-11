@@ -61,8 +61,8 @@ async function main(): Promise<number> {
 }
 
 function migrate(): void {
-	const result = spawnSync("npm", ["run", "--silent", "db:migrate:local"], { cwd: root, encoding: "utf8", env: { ...process.env, CI: "1" } });
-	if (result.status !== 0) throw new Error(`npm run db:migrate:local failed:\n${result.stdout}${result.stderr}`);
+	const result = spawnSync("pnpm", ["run", "--silent", "db:migrate:local"], { cwd: root, encoding: "utf8", env: { ...process.env, CI: "1" } });
+	if (result.status !== 0) throw new Error(`pnpm run db:migrate:local failed:\n${result.stdout}${result.stderr}`);
 }
 
 function startDevServer(port: number): ChildProcess {
@@ -87,7 +87,7 @@ function startDevServer(port: number): ChildProcess {
 	});
 	child.stdout?.pipe(log);
 	child.stderr?.pipe(log);
-	child.on("error", (error) => log.write(`spawn failed: ${error.message} (run through "npm run e2e" so node_modules/.bin is on PATH)\n`));
+	child.on("error", (error) => log.write(`spawn failed: ${error.message} (run through "pnpm run e2e" so node_modules/.bin is on PATH)\n`));
 	return child;
 }
 

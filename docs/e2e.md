@@ -5,14 +5,14 @@ LINE・Muse・Grok の認証情報なしで、line2bot を `cf dev` ごと外か
 ## 動かし方
 
 ```sh
-npm run e2e:selftest        # 偽物（LINE と Grok）自体の試験。アプリなしで動く
-npm run e2e                 # 全シナリオ
-npm run e2e -- muse leave   # ファイル名に muse か leave を含むシナリオだけ
+pnpm run e2e:selftest       # 偽物（LINE と Grok）自体の試験。アプリなしで動く
+pnpm run e2e                # 全シナリオ
+pnpm run e2e muse leave     # ファイル名に muse か leave を含むシナリオだけ
 ```
 
-`npm run e2e` は次の順に動く。
+`pnpm run e2e` は次の順に動く。
 
-1. `npm run db:migrate:local` でローカルの D1 にマイグレーションを当てる。
+1. `pnpm run db:migrate:local` でローカルの D1 にマイグレーションを当てる。
 2. 偽の LINE と偽の Grok を空いているポートで立てる。
 3. 下の環境変数を付けて `cf dev` を起動し、`GET /healthz` を待つ（最大90秒）。
 4. 署名付きの空の `POST /webhook` が 200 を返すか確かめる。返さなければ `app not ready` と出して止まる。Phase 1 の本体がまだ無いときはここで終わる。

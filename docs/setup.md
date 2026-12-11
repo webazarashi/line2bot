@@ -49,7 +49,7 @@ Cloudflare の操作には `cf` CLI を使います。`wrangler` は直接呼び
 | `D1_DATABASE_ID` | 3 節で作る D1 の UUID | `cf build`、`cf deploy`、`cf d1 …` |
 | `VITE_LIFF_ID` | 公開済みの LIFF ID | `cf build`（ミニアプリのバンドルと Worker の `MINIAPP_LIFF_ID` の両方に入ります） |
 
-どれも無いときは、ローカル開発の既定値で動きます。アカウントは選ばれず、D1 はローカル専用の固定 ID（`00000000-0000-4000-8000-000000000000`）になり、ミニアプリは LINE を使わない開発用のログインを出します。`npm run dev`、`npm run e2e`、`npm run db:migrate:local` は本番の値なしで動きます。
+どれも無いときは、ローカル開発の既定値で動きます。アカウントは選ばれず、D1 はローカル専用の固定 ID（`00000000-0000-4000-8000-000000000000`）になり、ミニアプリは LINE を使わない開発用のログインを出します。`pnpm run dev`、`pnpm run e2e`、`pnpm run db:migrate:local` は本番の値なしで動きます。
 
 `RETENTION_MODE`（`strict`）、`REPLY_WINDOW_MS`（`50000`）、`LINE_API_BASE`、`LINE_LOGIN_BASE`、`PUBLIC_BASE_URL`、`MAIL_DOMAIN`、`MUSE_MAIL_DOMAINS`（`muse.ai,meta.com`）は、`cloudflare.config.ts` の既定値をそのまま使います。どれも同じ名前の環境変数で上書きできます。`MUSE_MAIL_DOMAINS` は 5 節の P0-0 で確かめて、違っていれば直します。
 
@@ -88,22 +88,22 @@ Cloudflare の操作には `cf` CLI を使います。`wrangler` は直接呼び
 
 ```sh
 export CLOUDFLARE_ACCOUNT_ID=<アカウント ID>
-npx cf auth whoami
-npx cf dns records list -z <自分のドメイン>   # 通ればゾーンに届いています
+pnpm exec cf auth whoami
+pnpm exec cf dns records list -z <自分のドメイン>   # 通ればゾーンに届いています
 ```
 
 次に、D1 を作ってマイグレーションを当てます。
 
 ```sh
-npx cf d1 create --name line2chat --primary-location-hint apac
+pnpm exec cf d1 create --name line2chat --primary-location-hint apac
 export D1_DATABASE_ID=<表示された UUID>
-npx cf d1 migrations apply "$D1_DATABASE_ID"   # 本番。--local は付けません
-npx cf d1 query "$D1_DATABASE_ID" --sql "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+pnpm exec cf d1 migrations apply "$D1_DATABASE_ID"   # 本番。--local は付けません
+pnpm exec cf d1 query "$D1_DATABASE_ID" --sql "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
 ```
 
 最後のクエリで `users`、`follows`、`connections`、`mcp_tokens`、`group_links`、`job_refs`、`relay_inbox`、`d1_migrations` が出れば良いです。`users` には `approval` 列があり、既定は `others`（自分の依頼は自動で返し、ほかの人の依頼だけ確認する）です。
 
-ローカルの D1 は別物です。`D1_DATABASE_ID` を設定したシェルで `npm run db:migrate:local` を流すと、その ID のローカル複製にマイグレーションが当たります。
+ローカルの D1 は別物です。`D1_DATABASE_ID` を設定したシェルで `pnpm run db:migrate:local` を流すと、その ID のローカル複製にマイグレーションが当たります。
 
 続けて、メールを有効にします。
 
@@ -114,7 +114,7 @@ npx cf d1 query "$D1_DATABASE_ID" --sql "SELECT name FROM sqlite_master WHERE ty
 ここでビルドします。
 
 ```sh
-VITE_LIFF_ID=<公開済みの LIFF ID> npx cf build
+VITE_LIFF_ID=<公開済みの LIFF ID> pnpm exec cf build
 ```
 
 シェルに `LINE_API_BASE` などが残っていると、その値がそのまま本番の設定に入ります（`cf build` で実測）。次の手順で必ず確かめます。
@@ -134,16 +134,16 @@ node -p "JSON.stringify(require('./.cloudflare/output/v1/config.json').settings)
 そしてデプロイします。
 
 ```sh
-npx cf deploy --prebuilt --secrets-file <秘密の JSON ファイルのパス>
-npx cf workers secrets list --worker line2chat   # 5 つの名前が出ます
+pnpm exec cf deploy --prebuilt --secrets-file <秘密の JSON ファイルのパス>
+pnpm exec cf workers secrets list --worker line2chat   # 5 つの名前が出ます
 ```
 
-`bindings.secret()` の 5 つは、初回のデプロイで全部そろっていないと失敗します。`--prebuilt` が通らなければ、`VITE_LIFF_ID=<公開済みの LIFF ID> npx cf deploy --secrets-file …` でビルドとデプロイを一度に行います。2 回目以降のデプロイでは `--secrets-file` を省けます。秘密を変えるときだけ付けます。
+`bindings.secret()` の 5 つは、初回のデプロイで全部そろっていないと失敗します。`--prebuilt` が通らなければ、`VITE_LIFF_ID=<公開済みの LIFF ID> pnpm exec cf deploy --secrets-file …` でビルドとデプロイを一度に行います。2 回目以降のデプロイでは `--secrets-file` を省けます。秘密を変えるときだけ付けます。
 
 Email Routing の Catch-all rule は、`cloudflare.config.ts` の `triggers.email` から `cf deploy` が作ります。手作業は不要です。確かめるには次を実行します。
 
 ```sh
-npx cf email-routing rules catch-all get -z <自分のドメイン>
+pnpm exec cf email-routing rules catch-all get -z <自分のドメイン>
 ```
 
 アクションが `worker` で、値が `line2chat` であれば良いです。できていなければ、「Email Routing」→「Routing Rules」→「Catch-all rule」を Active にし、「Action」を「Send to a Worker」、「Destination」を `line2chat` にします。Worker が無いと選べないので、デプロイの後に行います。
@@ -236,7 +236,7 @@ Muse の場合は次のとおりです。
 
 1. Messaging API チャネルの「Messaging API設定」で、「Webhookの利用」をオフにします。LINE がイベントを送らなくなり、bot は何も返さなくなります。オンに戻せば再開します。
 2. メールも止めるなら、「Email Routing」→「Routing Rules」で Catch-all rule を無効にします。
-3. コードの不具合なら、直前のコミットに戻し、ビルドから 3 節のとおりにデプロイし直します。`npx cf workers deployments list --worker line2chat` でデプロイの履歴を見られます。
+3. コードの不具合なら、直前のコミットに戻し、ビルドから 3 節のとおりにデプロイし直します。`pnpm exec cf workers deployments list --worker line2chat` でデプロイの履歴を見られます。
 
 データは次の場所にあります。
 
@@ -256,5 +256,5 @@ Muse の場合は次のとおりです。
 D1 の中身は次のコマンドで見られます。行を消すのは取り返しがつきません。
 
 ```sh
-npx cf d1 query "$D1_DATABASE_ID" --sql "SELECT user_id, agent, status FROM users"
+pnpm exec cf d1 query "$D1_DATABASE_ID" --sql "SELECT user_id, agent, status FROM users"
 ```

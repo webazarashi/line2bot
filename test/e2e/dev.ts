@@ -9,8 +9,8 @@ const root = join(import.meta.dirname, "..", "..");
 const port = Number(process.env.PORT ?? 8787);
 const worker = `http://localhost:${port}`;
 
-const migrated = spawnSync("npm", ["run", "--silent", "db:migrate:local"], { cwd: root, encoding: "utf8", env: { ...process.env, CI: "1" } });
-if (migrated.status !== 0) throw new Error(`npm run db:migrate:local failed:\n${migrated.stdout}${migrated.stderr}`);
+const migrated = spawnSync("pnpm", ["run", "--silent", "db:migrate:local"], { cwd: root, encoding: "utf8", env: { ...process.env, CI: "1" } });
+if (migrated.status !== 0) throw new Error(`pnpm run db:migrate:local failed:\n${migrated.stdout}${migrated.stderr}`);
 
 const line = await new FakeLine({
 	channelSecret: randomBytes(16).toString("hex"),

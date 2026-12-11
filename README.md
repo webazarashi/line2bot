@@ -67,20 +67,19 @@ Cloudflare の操作には `cf` CLI を使います。`wrangler` は直接呼び
 ```sh
 git clone https://github.com/webazarashi/line2bot.git
 cd line2bot
-npm install
-npm install-scripts approve workerd esbuild && npm rebuild
+pnpm install
 cp .env.example .env   # 偽の秘密。LINE_API_BASE はローカルの偽 LINE を指します
-npm run db:migrate:local
-npm run dev            # GET /healthz が ok を返し、ミニアプリは /app/ に出ます
+pnpm run db:migrate:local
+pnpm run dev            # GET /healthz が ok を返し、ミニアプリは /app/ に出ます
 ```
 
-`npm run dev:fake` は、偽の LINE と偽の Grok ルーティンに向けて `cf dev` を起動し、ルーティンの POST 先 URL とキーを表示します。`VITE_LIFF_ID` が無いとき、ミニアプリは開発用のログインを出し、`idt:<userId>` を送ります。偽の LINE はこれを受け付けます。そのユーザーの連携済みグループを作るには、表示された制御 URL に対して次を実行します。
+`pnpm run dev:fake` は、偽の LINE と偽の Grok ルーティンに向けて `cf dev` を起動し、ルーティンの POST 先 URL とキーを表示します。`VITE_LIFF_ID` が無いとき、ミニアプリは開発用のログインを出し、`idt:<userId>` を送ります。偽の LINE はこれを受け付けます。そのユーザーの連携済みグループを作るには、表示された制御 URL に対して次を実行します。
 
 ```sh
 curl -X POST <表示された制御 URL>/group -d '{"userId":"U…"}'
 ```
 
-通し試験は `npm run e2e` です。手順は [docs/e2e.md](docs/e2e.md) にあります。
+通し試験は `pnpm run e2e` です。手順は [docs/e2e.md](docs/e2e.md) にあります。
 
 ### 本番に出す
 
@@ -92,7 +91,7 @@ curl -X POST <表示された制御 URL>/group -d '{"userId":"U…"}'
 | `D1_DATABASE_ID` | D1 の UUID |
 | `VITE_LIFF_ID` | 公開済みの LIFF ID。ミニアプリのバンドルと Worker の `MINIAPP_LIFF_ID` の両方に入ります |
 
-3 つとも無いときはローカル開発の既定値で動くので、`npm run dev`、`npm run e2e`、`npm run db:migrate:local` に本番の値は要りません。
+3 つとも無いときはローカル開発の既定値で動くので、`pnpm run dev`、`pnpm run e2e`、`pnpm run db:migrate:local` に本番の値は要りません。
 
 ```sh
 cf auth login
@@ -127,11 +126,11 @@ LINE 側では、Messaging API チャネルの Webhook URL を `https://<自分�
 ## 開発
 
 ```sh
-npm run typecheck
-npm test               # vitest の 2 プロジェクト。unit は node、workers は workerd
+pnpm run typecheck
+pnpm test               # vitest の 2 プロジェクト。unit は node、workers は workerd
 ```
 
-新しい D1 のマイグレーションは `cf d1 migrations create <message>` で作ります。bot のアイコンは `npm run icons` が `public/icons/` に生成します。
+新しい D1 のマイグレーションは `cf d1 migrations create <message>` で作ります。bot のアイコンは `pnpm run icons` が `public/icons/` に生成します。
 
 `workers` のテストは、送信 HTTP を `vi.spyOn(globalThis, "fetch")` で差し替えます。`ChatDO` はテストと同じアイソレートで動きます。`Date` は 10 日先に固定するので、アラームは `runDurableObjectAlarm` を通したときだけ走ります。
 

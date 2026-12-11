@@ -20,11 +20,6 @@
 		"vite": "8.4.1",
 		"vitest": "4.1.12"
 	},
-	"allowScripts": {
-		"workerd@1.20261127.1": true,
-		"workerd@1.20261129.1": true,
-		"esbuild@0.28.2": true
-	},
 	"dependencies": {
 		"@modelcontextprotocol/server": "2.4.0",
 		"agents": "0.34.1",
