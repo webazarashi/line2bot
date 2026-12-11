@@ -285,6 +285,13 @@ li {
 	block-size: 646px; /* 16px(上の余白) + 646 = 662。入力欄の下で閉じる */
 }
 
+/* LP では画面を枠より長く組んで、はみ出した下の帯を .stage が切っている。
+   PV は切らないので、画面も枠の内側ぴったりにする。でないと白い面が
+   枠の下へ飛び出す。 */
+.demo-wrap .sc-screen {
+	block-size: 100%;
+}
+
 .d-head {
 	font-size: 68px;
 	font-weight: 800;
