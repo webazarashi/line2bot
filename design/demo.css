@@ -158,6 +158,8 @@
 }
 
 .sc-bubble {
+	/* 「して」だけが次の行に残らないよう、文節で折る */
+	word-break: auto-phrase;
 	padding: 8px 12px;
 	border-radius: var(--lp-radius-bubble);
 	font-size: 13.5px;

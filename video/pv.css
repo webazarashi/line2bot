@@ -241,6 +241,22 @@ li {
 	color: var(--ok);
 }
 
+/* ---------- 折り返し ---------- */
+
+/* 和文が文節の途中で折れたり、1〜2文字だけ次の行に残ったりしないようにする。
+   端末の中（.stage 以下）は LP のヒーローと同じ見た目にするので触らない。 */
+#stage :is(h1, h2, h3, p, li):not(.stage *) {
+	word-break: auto-phrase;
+}
+
+#stage :is(h1, h2, h3):not(.stage *) {
+	text-wrap: balance;
+}
+
+#stage :is(p, li):not(.stage *) {
+	text-wrap: pretty;
+}
+
 /* ---------- 4. グループのデモ ---------- */
 
 .sc-demo {
@@ -258,12 +274,21 @@ li {
 .demo-wrap {
 	display: grid;
 	justify-items: center;
-	scale: 1.5;
+	scale: 1.3;
 	transform-origin: center center;
 }
 
+/* LP のヒーローは端末の下 13% を切って「続いている」ことを見せるが、
+   PV では画面の中で切れ目が固い線に見えるので、端末を丸ごと出す。
+   下端は 954px で止まり、左下の銘（991px から）と重ならない。 */
 .demo-wrap .stage {
 	max-inline-size: 420px;
+	block-size: 662px;
+	overflow: visible;
+}
+
+.demo-wrap .sc-phone {
+	block-size: 646px; /* 16px(上の余白) + 646 = 662。入力欄の下で閉じる */
 }
 
 .d-head {

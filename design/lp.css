@@ -93,10 +93,18 @@ h3 {
 	font-weight: 700;
 	line-height: var(--lh-tight);
 	word-break: auto-phrase;
+	text-wrap: pretty;
 }
 
-p {
+/* 「終わりま／す。」のように文節の途中で折れたり、
+   1〜2文字だけ次の行に残ったりしないようにする */
+p,
+li,
+dt,
+dd,
+summary {
 	text-wrap: pretty;
+	word-break: auto-phrase;
 }
 
 a {
@@ -295,7 +303,8 @@ a {
 }
 
 .lead {
-	max-inline-size: 32rem;
+	/* 列は 1280 で 598px ある。32rem だと文節で折る分だけ行が増え、QR が折り返しの下に出る */
+	max-inline-size: 36rem;
 	font-size: var(--lp-lead);
 	line-height: var(--lh-text);
 	color: var(--text-sub);

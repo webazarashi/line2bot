@@ -4,12 +4,12 @@
  *   node video/render.mjs
  *
  * やること
- *   1. リポジトリの根を静的サーバーで出す
+ *   1. リポジトリの根を別プロセス（serve.mjs）から no-store で配る
  *   2. video/pv.html を1回だけ開き、#t=<秒> を付け替えながら1コマずつ撮る
  *      （ハッシュだけの移動はページを読み直さないので、コマ落ちも字の入れ替わりも起きない）
  *   3. ffmpeg で MP4 と WebM、cwebp でポスターを作り、public/ に置く
  *
- * 要るもの: agent-browser, ffmpeg（libx264 と libvpx-vp9）, cwebp, python3
+ * 要るもの: agent-browser, ffmpeg（libx264 と libvpx-vp9）, cwebp
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -49,7 +49,7 @@ const FPS = 25;
 const LENGTH = 40; // 秒。video/pv.css の時間割と pv.js の LENGTH に合わせる
 const FRAMES = FPS * LENGTH;
 const PORT = 4571;
-const SESSION = "pv-render";
+const SESSION = `pv-render-${Date.now()}`; // 走るたびに新しくして、前回の頁と daemon を引きずらない
 const POSTER_AT = 2.6; // ポスターにする時刻（タイトルが出きったところ）
 
 const run = (cmd, args, opts = {}) => {
@@ -58,19 +58,40 @@ const run = (cmd, args, opts = {}) => {
 	return r.stdout;
 };
 
-const ab = (...args) => run("agent-browser", ["--session", SESSION, ...args], { cwd: ROOT });
+/* やり直しを入れておく。理由は2つ。
+   ・最初の1回はブラウザの起動を待つので、返事が来る前に時間切れになりやすい
+   ・1000 コマ撮るあいだに daemon がたまに取りこぼす
+   open も screenshot も同じことを繰り返すだけなので、やり直して困らない。 */
+const ab = (...args) => {
+	let last;
+	for (let i = 0; i < 6; i++) {
+		try {
+			return run("agent-browser", ["--session", SESSION, ...args], { cwd: ROOT });
+		} catch (err) {
+			last = err;
+			spawnSync("sleep", ["3"]);
+		}
+	}
+	throw last;
+};
 
 const dir = mkdtempSync(join(tmpdir(), "pv-"));
 const frames = join(dir, "frames");
 mkdirSync(frames);
 
-const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], {
-	cwd: ROOT,
-	stdio: "ignore",
-});
+/* サーバーは必ず別プロセスで起こす。render.mjs は agent-browser を
+   spawnSync で呼ぶので、その間 event loop が止まる。同じプロセスに
+   サーバーを置くと要求に答えられず、open がいつまでも返らない。 */
+const server = spawn("node", [join(HERE, "serve.mjs"), String(PORT), ROOT], { stdio: "ignore" });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const url = (t) => `http://127.0.0.1:${PORT}/video/pv.html#t=${t}`;
+
+/* 走るたびに変わる ?r= を付ける。これが無いと、前回の書き出しで開いたままの
+   ページ（同じ URL）に対して open がハッシュだけの移動になり、ページが
+   読み直されない。結果、場面の CSS を直しても前回の見た目のまま書き出される。
+   ?r= が変われば最初の1回は本当の移動になり、あとはハッシュだけなので速い。 */
+const RUN = Date.now();
+const url = (t) => `http://127.0.0.1:${PORT}/video/pv.html?r=${RUN}#t=${t}`;
 
 try {
 	await sleep(1500);
@@ -114,6 +135,7 @@ try {
 		console.log(`  public/${f}  ${(statSync(join(OUT, f)).size / 1024 / 1024).toFixed(2)} MB`);
 	}
 } finally {
+	spawnSync("agent-browser", ["--session", SESSION, "close"], { cwd: ROOT, stdio: "ignore" });
 	server.kill();
 	rmSync(dir, { recursive: true, force: true });
 }
