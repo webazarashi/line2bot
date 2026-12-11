@@ -1,27 +1,36 @@
 /* LINE Bot連携 の PV。1920x1080 の1枚を、時刻で止めて1コマずつ撮る。
-   色と書体は design/tokens.css から取り、トークのデモは design/demo.css を
-   そのまま使って、ここでは出てくる時刻だけを差し替える。
+   LP（design/）からは切り離した PV 専用の場面。色と書体だけが共通。
 
    時間割（秒）
-     1 タイトル        0.0 - 5.0
-     2 何ができるか     5.0 - 11.0
-     3 使い方は3ステップ 11.0 - 17.5
-     4 グループのデモ   17.5 - 31.5
-     5 安心の4つ       31.5 - 36.5
-     6 最後           36.5 - 40.0
-   総尺は pv.js の LENGTH と合わせる。 */
+     1 掴み        0.0 - 5.0
+     2 何ができるか  5.0 - 11.2
+     3 使い方3ステップ 11.2 - 17.4
+     4 グループの実演 17.4 - 33.0
+     5 安心の4つ    33.0 - 37.8
+     6 締め        37.8 - 41.0
+   総尺は pv.js の LENGTH と render.mjs の LENGTH に合わせる。
+
+   場面の入れ替わりは #stage いっぱいの色面（.wipe）で隠す。
+   色面が覆いきっている 0.2 秒ほどの間に、前の場面を消して次を出す。 */
 
 :root {
-	--pv-len: 40s;
+	--green: #06c755;
+	--green-deep: #04a647;
+	--green-pale: #e6f8ee;
+	--ink: #111111;
+	--ink-sub: #5a5a5a;
+	--ink-weak: #9a9a9a;
+	--night: #0b0d0c;
+	--paper: #ffffff;
+	--font: "LINE Seed JP", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
 
-	/* design/lp.css のうち、demo.css が使う分だけを持ってくる */
-	--lp-radius-bubble: 16px;
-	--lp-green: #0b8540;
-	--lp-edge: color-mix(in oklab, var(--text) 12%, transparent);
-	--lp-bezel: color-mix(in oklab, var(--text) 8%, var(--bg));
-	--lp-lift-strong:
-		0 28px 60px -26px rgb(0 0 0 / 0.42),
-		0 4px 12px -6px rgb(0 0 0 / 0.16);
+	/* サービスのロゴ。差し替えはこの1行だけで済む。 */
+	--brand-icon: url("art/line2bot-icon.webp");
+
+	--pv-len: 41s;
+	--ease-out: cubic-bezier(0.22, 0.85, 0.25, 1);
+	--ease-pop: cubic-bezier(0.18, 1.32, 0.34, 1);
+	--ease-wipe: cubic-bezier(0.72, 0, 0.26, 1);
 }
 
 *,
@@ -33,30 +42,7 @@
 html,
 body {
 	margin: 0;
-	background: #ffffff;
-}
-
-#stage {
-	position: relative;
-	overflow: clip;
-	inline-size: 1920px;
-	block-size: 1080px;
-	background: var(--bg);
-	color: var(--text);
-	font-family: var(--font-sans);
-	font-size: 32px;
-	line-height: var(--lh-text);
-	-webkit-font-smoothing: antialiased;
-}
-
-.sc {
-	position: absolute;
-	inset: 0;
-	display: grid;
-	align-content: center;
-	justify-items: center;
-	padding: 96px 140px 128px;
-	text-align: center;
+	background: #000000;
 }
 
 h1,
@@ -73,362 +59,1118 @@ li {
 	list-style: none;
 }
 
-/* ---------- 1. タイトル ---------- */
-
-.t-kicker {
-	margin-block-end: 28px;
-	font-size: 34px;
-	font-weight: 700;
-	letter-spacing: 0.08em;
-	color: var(--text-sub);
-}
-
-.t-head {
-	font-size: 112px;
-	font-weight: 800;
-	line-height: 1.22;
-	letter-spacing: 0.01em;
-}
-
-.t-head > span {
+img {
 	display: block;
 }
 
-.t-head em {
-	color: var(--lp-green);
-	font-style: normal;
+#stage {
+	position: relative;
+	overflow: clip;
+	isolation: isolate;
+	inline-size: 1920px;
+	block-size: 1080px;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--font);
+	font-size: 32px;
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: geometricPrecision;
 }
 
-/* 各社の公式の素材をそのまま使う。色も形も変えない。 */
-.t-agent {
+.sc {
+	position: absolute;
+	z-index: 1;
+	inset: 0;
+	overflow: clip;
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	text-align: center;
+}
+
+/* ---------- 背景と飾り（Nano Banana で作った素材） ---------- */
+
+.bg {
+	position: absolute;
+	inset: 0;
+	background-position: center;
+	background-size: cover;
+	background-repeat: no-repeat;
+	will-change: scale;
+}
+
+.bg--night {
+	background-color: var(--night);
+	background-image: url("art/bg-dark.webp");
+}
+
+.bg--day {
+	background-color: #fbfdfb;
+	background-image: url("art/bg-light.webp");
+}
+
+.deco {
+	position: absolute;
+	mix-blend-mode: screen;
+	background-position: center;
+	background-size: contain;
+	background-repeat: no-repeat;
+	pointer-events: none;
+}
+
+.deco--slabs {
+	inset-block-start: -90px;
+	inset-inline-end: -120px;
+	inline-size: 760px;
+	block-size: 760px;
+	background-image: url("art/slabs.webp");
+	opacity: 0.6;
+}
+
+.deco--ribbon {
+	inset-block-end: -220px;
+	inset-inline-start: -260px;
+	inline-size: 1500px;
+	block-size: 840px;
+	background-image: url("art/ribbon.webp");
+	opacity: 0.55;
+}
+
+/* リボンの絵は素材の端まで明るいので、箱の縁で切ると直線が出る。
+   箱いっぱいの楕円でぼかすと、縁で必ず 0 になるので切り口が消える。
+   50% 50% の楕円は四辺の真ん中で半径 1 になる＝縁は透明。 */
+.deco--ribbon,
+.deco--ribbon-b {
+	mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000000 52%, rgb(0 0 0 / 0) 100%);
+}
+
+.deco--ribbon-b {
+	inset-block-end: auto;
+	inset-block-start: -300px;
+	inset-inline-start: auto;
+	inset-inline-end: -420px;
+	rotate: 180deg;
+	opacity: 0.4;
+}
+
+.deco--orb {
+	inset-block-end: -230px;
+	inset-inline-start: -180px;
+	inline-size: 620px;
+	block-size: 620px;
+	background-image: url("art/orb.webp");
+	opacity: 0.45;
+}
+
+.cam {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	max-inline-size: 1680px;
+	will-change: scale;
+}
+
+/* ---------- 公式の素材を載せる角丸タイル ---------- */
+
+.chip {
+	--cs: 88px;
+	flex: none;
+	display: block;
+	inline-size: var(--cs);
+	block-size: var(--cs);
+	border-radius: calc(var(--cs) * 0.26);
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: 58% 58%;
+}
+
+.chip--line {
+	background-color: var(--green);
+	background-image: url("../public/brand/line-mark.png");
+	background-size: 68% 68%;
+}
+
+.chip--muse {
+	background-color: #ffffff;
+	background-image: url("../public/brand/muse.svg");
+	box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.08);
+}
+
+.chip--grok {
+	background-color: #ffffff;
+	background-image: url("../public/brand/grokbot.webp");
+	box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.08);
+}
+
+/* サービスのロゴは地の色ごと1枚で渡されているので、下にタイルを敷かず
+   そのまま1枚で使う。角を丸めても絵は欠けない（絵は内接円の 84% に収まる）。 */
+.chip--brand {
+	background-image: var(--brand-icon);
+	background-size: 100% 100%;
+}
+
+/* ================================================================
+   1. 掴み
+   ================================================================ */
+
+.hook-line {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #ffffff;
+	font-weight: 800;
+	line-height: 1.18;
+}
+
+.hook-l1 {
+	font-size: 108px;
+	letter-spacing: 0.01em;
+}
+
+.plate {
+	position: relative;
+	display: inline-flex;
+	padding-inline: 26px;
+}
+
+.plate-fill {
+	position: absolute;
+	inset: 2px -6px 6px -6px;
+	border-radius: 20px;
+	background: var(--green);
+	box-shadow: 0 18px 50px -18px rgb(6 199 85 / 0.9);
+	transform-origin: left center;
+	will-change: scale;
+}
+
+.plate-text {
+	position: relative;
+	display: inline-flex;
+}
+
+.ch {
+	display: inline-block;
+	will-change: translate, scale;
+}
+
+.hook-tail {
+	margin-inline-start: 12px;
+}
+
+.hook-l2 {
+	margin-block-start: 30px;
+	gap: 22px;
+	font-size: 70px;
+}
+
+.agent {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.18em;
+	gap: 18px;
 	white-space: nowrap;
 }
 
-.t-agent img {
-	flex: none;
-	inline-size: 0.84em;
-	block-size: 0.84em;
-	object-fit: contain;
+.hook-l2 .chip {
+	--cs: 78px;
 }
 
-.flow-icons img {
-	object-fit: contain;
+.agent-name {
+	font-weight: 800;
 }
 
-/* ---------- 2. 何ができるか ---------- */
+.hook-join {
+	color: rgb(255 255 255 / 0.72);
+	font-weight: 700;
+}
+
+.hook-l3 {
+	margin-block-start: 30px;
+	gap: 26px;
+	font-size: 108px;
+}
+
+.hook-l3 .chip {
+	--cs: 104px;
+	box-shadow: 0 20px 48px -20px rgb(6 199 85 / 0.95);
+}
+
+.hook-rule {
+	inline-size: 520px;
+	block-size: 7px;
+	margin-block-start: 44px;
+	border-radius: 999px;
+	background: linear-gradient(90deg, transparent, var(--green) 18%, var(--green) 82%, transparent);
+	transform-origin: center;
+	will-change: scale;
+}
+
+/* ================================================================
+   2. 何ができるか
+   ================================================================ */
 
 .s-head {
-	font-size: 78px;
+	font-size: 70px;
 	font-weight: 800;
 	line-height: 1.3;
+	letter-spacing: 0.005em;
+	word-break: auto-phrase;
 	text-wrap: balance;
 }
 
-.s-lead {
-	max-inline-size: 1240px;
-	margin-block-start: 34px;
-	font-size: 36px;
-	color: var(--text-sub);
+.s-head--on-night {
+	color: #ffffff;
 }
 
 .flow {
 	display: flex;
 	align-items: center;
 	gap: 56px;
-	margin-block-start: 76px;
+	margin-block-start: 72px;
 }
 
-.flow-card {
+.fcard {
+	display: grid;
+	justify-items: center;
+	gap: 28px;
+	padding: 44px 56px;
+	border-radius: 34px;
+	background: #ffffff;
+	box-shadow:
+		0 30px 70px -34px rgb(17 17 17 / 0.3),
+		inset 0 0 0 1px rgb(17 17 17 / 0.07);
+}
+
+.fcard-label {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	font-size: 32px;
+	font-weight: 700;
+	color: var(--ink-sub);
+}
+
+.fcard-label .chip {
+	--cs: 50px;
+}
+
+.fcard--to .fcard-label {
+	font-size: 38px;
+	color: var(--ink);
+}
+
+.fcard-chips {
+	display: flex;
+	gap: 44px;
+}
+
+.fcard-chips .agent {
+	flex-direction: column;
+	gap: 14px;
+	font-size: 30px;
+}
+
+.fcard-chips .chip {
+	--cs: 104px;
+	box-shadow:
+		inset 0 0 0 1px rgb(17 17 17 / 0.08),
+		0 16px 34px -18px rgb(17 17 17 / 0.4);
+}
+
+.fouts {
 	display: grid;
 	gap: 18px;
-	justify-items: center;
-	min-inline-size: 420px;
-	padding: 38px 44px;
-	border: 2px solid var(--lp-edge);
-	border-radius: 28px;
-	background: var(--bg);
-	font-size: 38px;
+}
+
+.fout {
+	padding: 18px 40px;
+	border-radius: 999px;
+	background: var(--green-pale);
+	color: var(--green-deep);
+	font-size: 34px;
 	font-weight: 700;
 }
 
-.flow-label {
-	font-size: 34px;
-	color: var(--text-sub);
-}
-
-.flow-icons {
-	display: flex;
-	gap: 26px;
-}
-
-.flow-outs {
-	display: grid;
-	gap: 28px;
-}
-
-.flow-outs .flow-card {
-	padding: 30px 44px;
-}
-
-.flow-arrow {
-	inline-size: 72px;
-	block-size: 10px;
-	border-radius: 5px;
-	background: var(--primary);
+.farrow {
 	position: relative;
+	display: block;
+	inline-size: 150px;
+	block-size: 22px;
 }
 
-.flow-arrow::after {
+.farrow i {
+	position: absolute;
+	inset: 0;
+	display: block;
+	clip-path: inset(0 0 0 0);
+	will-change: clip-path;
+}
+
+.farrow i::before {
 	content: "";
 	position: absolute;
-	inset-inline-end: -6px;
-	inset-block-start: -13px;
-	border-block: 18px solid transparent;
-	border-inline-start: 26px solid var(--primary);
+	inset-block-start: 8px;
+	inset-inline: 0 18px;
+	block-size: 7px;
+	border-radius: 999px;
+	background: var(--green);
 }
 
-/* ---------- 3. 使い方は3ステップ ---------- */
+.farrow i::after {
+	content: "";
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	inline-size: 22px;
+	block-size: 22px;
+	border-block-start: 7px solid var(--green);
+	border-inline-end: 7px solid var(--green);
+	rotate: 45deg;
+	border-start-end-radius: 4px;
+}
+
+.s-note {
+	margin-block-start: 72px;
+	font-size: 42px;
+	font-weight: 700;
+	color: var(--ink-sub);
+}
+
+.mark {
+	position: relative;
+	display: inline-block;
+	padding-inline: 10px;
+}
+
+.mark-fill {
+	position: absolute;
+	inset: 6px 0 2px;
+	border-radius: 8px;
+	background: var(--green);
+	transform-origin: left center;
+	will-change: scale;
+}
+
+.mark-text {
+	position: relative;
+	color: #ffffff;
+}
+
+/* ================================================================
+   3. 使い方3ステップ
+   ================================================================ */
 
 .steps {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 44px;
-	inline-size: 100%;
-	margin-block-start: 76px;
+	display: flex;
+	gap: 30px;
+	margin-block-start: 60px;
 }
 
 .step {
 	display: grid;
-	gap: 14px;
 	justify-items: start;
-	padding-block-start: 30px;
-	border-block-start: 4px solid var(--text);
+	gap: 10px;
+	inline-size: 520px;
+	padding: 36px 40px 40px;
 	text-align: start;
+	border-radius: 30px;
+	background: rgb(255 255 255 / 0.07);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	backdrop-filter: blur(6px);
 }
 
 .step-n {
-	font-size: 72px;
+	font-size: 86px;
 	font-weight: 800;
 	line-height: 1;
+	color: var(--green);
 }
 
 .step-t {
-	font-size: 40px;
+	/* 3枚の説明文の頭をそろえるため、見出しは2行ぶんの高さで固定する */
+	min-block-size: 113px;
+	font-size: 42px;
 	font-weight: 700;
-}
-
-.step-b {
-	font-size: 30px;
-	color: var(--text-sub);
-}
-
-.steps-done {
-	margin-block-start: 84px;
-	font-size: 40px;
-	font-weight: 700;
-}
-
-.steps-done strong {
-	color: var(--ok);
-}
-
-/* ---------- 折り返し ---------- */
-
-/* 和文が文節の途中で折れたり、1〜2文字だけ次の行に残ったりしないようにする。
-   端末の中（.stage 以下）は LP のヒーローと同じ見た目にするので触らない。 */
-#stage :is(h1, h2, h3, p, li):not(.stage *) {
+	line-height: 1.34;
+	color: #ffffff;
+	/* バランス優先の折り返しはカタカナ語の途中で切るので使わない */
 	word-break: auto-phrase;
 }
 
-#stage :is(h1, h2, h3):not(.stage *) {
-	text-wrap: balance;
+.step-b {
+	font-size: 26px;
+	color: rgb(255 255 255 / 0.62);
+	word-break: auto-phrase;
 }
 
-#stage :is(p, li):not(.stage *) {
-	text-wrap: pretty;
+.say {
+	display: grid;
+	justify-items: center;
+	gap: 26px;
+	margin-block-start: 66px;
 }
 
-/* ---------- 4. グループのデモ ---------- */
+.say-lead {
+	font-size: 38px;
+	font-weight: 700;
+	color: rgb(255 255 255 / 0.78);
+}
+
+.say-bubble {
+	position: relative;
+	padding: 26px 44px;
+	border-radius: 28px;
+	background: var(--green);
+	color: #ffffff;
+	font-size: 46px;
+	font-weight: 700;
+	box-shadow: 0 26px 60px -26px rgb(6 199 85 / 0.9);
+	will-change: scale, translate;
+}
+
+.say-text {
+	display: inline-block;
+	clip-path: inset(0 0 0 0);
+	will-change: clip-path;
+}
+
+.say-bubble .at {
+	color: rgb(255 255 255 / 0.78);
+}
+
+/* ================================================================
+   4. グループの実演
+   ================================================================ */
 
 .sc-demo {
-	grid-template-columns: 760px 1fr;
-	align-content: center;
-	align-items: center;
-	gap: 110px;
-	justify-items: stretch;
-	padding-inline: 150px;
+	display: block;
 	text-align: start;
 }
 
-/* 端末は 320px の実寸で組んであるので、組み方は変えずに拡大する。
-   字は変形の後に描かれるので、拡大しても粗くならない。 */
-.demo-wrap {
+.demo-grid {
+	position: absolute;
+	inset: 0;
+}
+
+/* --- スマホ --- */
+
+.phone {
+	position: absolute;
+	inset-block-start: 78px;
+	inset-inline-start: 196px;
+	inline-size: 500px;
+	block-size: 924px;
+	padding: 14px;
+	border-radius: 56px;
+	background: #1b1f1d;
+	box-shadow:
+		0 50px 100px -40px rgb(17 17 17 / 0.5),
+		inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	will-change: scale, translate;
+}
+
+.screen {
 	display: grid;
-	justify-items: center;
-	scale: 1.3;
-	transform-origin: center center;
-}
-
-/* LP のヒーローは端末の下 13% を切って「続いている」ことを見せるが、
-   PV では画面の中で切れ目が固い線に見えるので、端末を丸ごと出す。
-   下端は 954px で止まり、左下の銘（991px から）と重ならない。 */
-.demo-wrap .stage {
-	max-inline-size: 420px;
-	block-size: 662px;
-	overflow: visible;
-}
-
-.demo-wrap .sc-phone {
-	block-size: 646px; /* 16px(上の余白) + 646 = 662。入力欄の下で閉じる */
-}
-
-/* LP では画面を枠より長く組んで、はみ出した下の帯を .stage が切っている。
-   PV は切らないので、画面も枠の内側ぴったりにする。でないと白い面が
-   枠の下へ飛び出す。 */
-.demo-wrap .sc-screen {
+	grid-template-rows: auto 1fr auto;
 	block-size: 100%;
+	overflow: clip;
+	border-radius: 44px;
+	background: #eceef0;
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 20px 22px;
+	background: #ffffff;
+	box-shadow: 0 1px 0 rgb(17 17 17 / 0.08);
+}
+
+.bar-back {
+	inline-size: 14px;
+	block-size: 14px;
+	border-block-end: 3px solid var(--ink-sub);
+	border-inline-start: 3px solid var(--ink-sub);
+	rotate: 45deg;
+}
+
+.bar-title {
+	flex: 1;
+	font-size: 27px;
+	font-weight: 700;
+}
+
+.bar-n {
+	padding: 3px 14px;
+	border-radius: 999px;
+	background: #f0f2f4;
+	color: var(--ink-sub);
+	font-size: 20px;
+}
+
+.pane {
+	position: relative;
+	overflow: clip;
+	/* 上へ流れていった発言は、切り落とさず薄くして消す */
+	mask-image: linear-gradient(to bottom, transparent 0, #000000 72px);
+}
+
+.chat {
+	position: absolute;
+	inset-inline: 18px;
+	inset-block-end: 18px;
+}
+
+.row {
+	display: grid;
+	grid-template-rows: 0fr;
+	overflow: clip;
+	will-change: grid-template-rows;
+}
+
+.row-in {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	min-block-size: 0;
+	padding-block-start: 16px;
+}
+
+.row--you .row-in {
+	justify-content: flex-end;
+}
+
+.av {
+	flex: none;
+	inline-size: 50px;
+	block-size: 50px;
+	margin-block-start: 26px;
+	border-radius: 50%;
+	background-color: #ffffff;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: cover;
+}
+
+.av--f {
+	background-image: url("art/av-f.webp");
+}
+
+.av--g {
+	background-image: url("art/av-g.webp");
+}
+
+.av--bot {
+	background-image: var(--brand-icon);
+	background-size: 100% 100%;
+	box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.1);
+}
+
+.who {
+	margin-block-end: 6px;
+	font-size: 20px;
+	color: #7b8288;
+}
+
+.line {
+	display: flex;
+	align-items: flex-end;
+	gap: 9px;
+}
+
+.bub {
+	max-inline-size: 330px;
+	padding: 15px 20px;
+	border-radius: 20px;
+	background: #ffffff;
+	font-size: 25px;
+	line-height: 1.5;
+	word-break: auto-phrase;
+	overflow-wrap: anywhere;
+	box-shadow: 0 2px 6px -2px rgb(17 17 17 / 0.14);
+}
+
+.bub--you {
+	background: var(--green);
+	color: #ffffff;
+}
+
+.bub--bot {
+	background: #ffffff;
+	box-shadow:
+		0 2px 6px -2px rgb(17 17 17 / 0.14),
+		inset 0 0 0 2px rgb(6 199 85 / 0.3);
+}
+
+.bub .at {
+	color: var(--green-deep);
+	font-weight: 700;
+}
+
+.bub--you .at {
+	color: rgb(255 255 255 / 0.8);
+}
+
+.tm {
+	font-size: 17px;
+	color: #9aa1a6;
+	white-space: nowrap;
+}
+
+.meta {
+	display: grid;
+	justify-items: end;
+	line-height: 1.25;
+}
+
+.read {
+	font-size: 17px;
+	color: var(--green-deep);
+}
+
+.dots {
+	display: flex;
+	gap: 7px;
+	padding-block: 6px;
+}
+
+.dots i {
+	inline-size: 10px;
+	block-size: 10px;
+	border-radius: 50%;
+	background: #c3c9ce;
+}
+
+.composer {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 18px 22px;
+	background: #ffffff;
+	box-shadow: 0 -1px 0 rgb(17 17 17 / 0.08);
+}
+
+.field {
+	flex: 1;
+	padding: 12px 20px;
+	border-radius: 999px;
+	background: #f1f3f5;
+	color: #9aa1a6;
+	font-size: 22px;
+}
+
+.send {
+	position: relative;
+	inline-size: 42px;
+	block-size: 42px;
+	border-radius: 50%;
+	background: var(--green);
+}
+
+.send::after {
+	content: "";
+	position: absolute;
+	inset-block-start: 13px;
+	inset-inline-start: 15px;
+	border-block: 8px solid transparent;
+	border-inline-start: 14px solid #ffffff;
+}
+
+/* --- 右の説明 --- */
+
+.demo-side {
+	position: absolute;
+	inset-block-start: 206px;
+	inset-inline-start: 790px;
+	inline-size: 960px;
 }
 
 .d-head {
-	font-size: 68px;
-	font-weight: 800;
-	line-height: 1.3;
-}
-
-.d-cap {
-	margin-block-start: 54px;
-	font-size: 38px;
-	line-height: 1.6;
-	color: var(--text-sub);
-}
-
-.d-cap strong {
-	color: var(--text);
-}
-
-/* 吹き出しは重ねて置き、出ている時刻だけ見せる。
-   見出しの下に場所を空けておくので、入れ替わっても高さが動かない。 */
-.demo-side {
 	position: relative;
-	min-block-size: 460px;
+	padding-block-start: 34px;
+	font-size: 64px;
+	font-weight: 800;
+	line-height: 1.26;
+	word-break: auto-phrase;
+	text-wrap: balance;
+}
+
+.d-head::before {
+	content: "";
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	inline-size: 108px;
+	block-size: 8px;
+	border-radius: 999px;
+	background: var(--green);
+}
+
+.d-caps {
+	position: relative;
+	margin-block-start: 40px;
+	block-size: 180px;
 }
 
 .d-cap {
 	position: absolute;
+	inset-block-start: 0;
 	inset-inline: 0;
-	inset-block-start: 250px;
-	margin-block-start: 0;
+	font-size: 42px;
+	line-height: 1.56;
+	color: var(--ink-sub);
 }
 
-/* ---------- 5. 安心の4つ ---------- */
+/* 右下の余白を埋める飾り。通知のカードはこの上に降りてくる。 */
+.demo-deco {
+	position: absolute;
+	inset-block-start: 572px;
+	inset-inline-start: 790px;
+	inline-size: 820px;
+	block-size: 420px;
+	background-image: radial-gradient(circle, rgb(6 199 85 / 0.3) 3.2px, transparent 3.4px);
+	background-size: 38px 38px;
+	/* 箱いっぱいの楕円。四辺の真ん中で 0 になるので、点の格子が
+	   長方形に切れて見えない。 */
+	mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000000 14%, rgb(0 0 0 / 0) 100%);
+}
+
+.d-cap strong {
+	color: var(--ink);
+	font-weight: 800;
+}
+
+/* --- 持ち主のスマホに届く確認 --- */
+
+.note {
+	position: absolute;
+	z-index: 2;
+	inset-block-start: 598px;
+	inset-inline-start: 790px;
+	inline-size: 712px;
+	padding: 34px 38px 32px;
+	border-radius: 34px;
+	background: rgb(255 255 255 / 0.94);
+	box-shadow:
+		0 44px 90px -34px rgb(17 17 17 / 0.42),
+		inset 0 0 0 1px rgb(17 17 17 / 0.08);
+	backdrop-filter: blur(12px);
+	will-change: translate, scale;
+}
+
+.note-tag {
+	position: absolute;
+	inset-block-start: -26px;
+	inset-inline-start: 38px;
+	padding: 8px 22px;
+	border-radius: 999px;
+	background: var(--ink);
+	color: #ffffff;
+	font-size: 24px;
+	font-weight: 700;
+}
+
+.note-top {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-block-end: 20px;
+}
+
+.note-icon {
+	--cs: 46px;
+}
+
+.note-app {
+	flex: 1;
+	font-size: 28px;
+	font-weight: 700;
+	color: var(--ink-sub);
+}
+
+.note-time {
+	font-size: 24px;
+	color: var(--ink-weak);
+}
+
+.note-title {
+	font-size: 32px;
+	line-height: 1.48;
+	color: var(--ink-sub);
+	word-break: auto-phrase;
+	text-wrap: balance;
+}
+
+.note-body {
+	margin-block-start: 10px;
+	font-size: 38px;
+	font-weight: 700;
+	line-height: 1.4;
+}
+
+.note-acts {
+	display: flex;
+	gap: 18px;
+	margin-block-start: 26px;
+}
+
+.note-btn {
+	display: grid;
+	place-items: center;
+	inline-size: 190px;
+	padding: 16px 0;
+	border-radius: 18px;
+	background: #f0f2f4;
+	color: var(--ink-sub);
+	font-size: 30px;
+	font-weight: 700;
+}
+
+.note-btn--ok {
+	position: relative;
+	flex: 1;
+	overflow: clip;
+	background: var(--green);
+	color: #ffffff;
+}
+
+/* 「許可」から「許可しました」へ、窓は動かさず中身だけを上へ送る */
+.note-roll {
+	display: grid;
+	block-size: 42px;
+	overflow: clip;
+}
+
+.note-roll span {
+	display: grid;
+	place-items: center;
+	block-size: 42px;
+	will-change: translate;
+}
+
+.note-touch {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	inline-size: 220px;
+	block-size: 220px;
+	margin: -110px 0 0 -110px;
+	border-radius: 50%;
+	background: rgb(255 255 255 / 0.55);
+	opacity: 0;
+	will-change: scale, opacity;
+}
+
+/* ================================================================
+   5. 安心の4つ
+   ================================================================ */
 
 .trust {
-	display: grid;
-	grid-template-columns: repeat(2, 1fr);
-	gap: 40px 56px;
-	inline-size: 100%;
-	margin-block-start: 72px;
+	display: flex;
+	gap: 24px;
+	margin-block-start: 66px;
 }
 
 .tcard {
 	display: grid;
-	grid-template-columns: auto 1fr;
-	gap: 6px 28px;
-	padding: 36px 42px;
-	border: 2px solid var(--lp-edge);
-	border-radius: 26px;
+	justify-items: start;
+	/* 4 枚は高さがそろうので、中身を上に寄せないと本文の行数の差だけ
+	   見出しの高さがずれる。start で 4 枚の見出しが同じ高さに並ぶ。 */
+	align-content: start;
+	gap: 16px;
+	inline-size: 404px;
+	padding: 40px 36px 44px;
 	text-align: start;
+	border-radius: 30px;
+	background: rgb(255 255 255 / 0.07);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	backdrop-filter: blur(6px);
 }
 
-.tcard-n {
-	grid-row: 1 / span 2;
-	align-self: center;
+.tglyph {
+	display: grid;
+	place-items: center;
 	inline-size: 76px;
 	block-size: 76px;
-	border-radius: 50%;
-	background: var(--primary);
-	color: var(--on-primary);
-	font-size: 42px;
-	font-weight: 800;
-	line-height: 76px;
-	text-align: center;
+	border-radius: 22px;
+	background: rgb(6 199 85 / 0.16);
+}
+
+.tglyph svg {
+	inline-size: 44px;
+	block-size: 44px;
+	fill: none;
+	stroke: var(--green);
+	stroke-width: 3.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
 .tcard-t {
-	font-size: 40px;
+	font-size: 36px;
 	font-weight: 700;
+	line-height: 1.32;
+	color: #ffffff;
+	word-break: auto-phrase;
+	text-wrap: balance;
 }
 
 .tcard-b {
-	font-size: 29px;
-	color: var(--text-sub);
-}
-
-/* ---------- 6. 最後 ---------- */
-
-.e-free {
-	font-size: 72px;
-	font-weight: 800;
-	color: var(--ok);
-}
-
-.e-cta {
-	margin-block-start: 34px;
-	padding: 34px 76px;
-	border-radius: 20px;
-	background: var(--primary);
-	color: var(--on-primary);
-	font-size: 56px;
-	font-weight: 800;
-}
-
-.e-url {
-	margin-block-start: 40px;
-	font-size: 52px;
-	font-weight: 700;
-	letter-spacing: 0.02em;
-}
-
-.e-qr {
-	margin-block-start: 34px;
-	padding: 14px;
-	border: 2px solid var(--lp-edge);
-	border-radius: 20px;
-	background: #ffffff;
-}
-
-/* ---------- 下の帯 ---------- */
-
-#wordmark {
-	position: absolute;
-	inset-block-end: 44px;
-	inset-inline-start: 64px;
-	font-size: 28px;
-	font-weight: 700;
-	color: var(--text-sub);
-}
-
-#progress {
-	position: absolute;
-	inset-block-end: 0;
-	inset-inline-start: 0;
-	block-size: 8px;
-	inline-size: 0;
-	background: var(--primary);
+	font-size: 24px;
+	line-height: 1.52;
+	color: rgb(255 255 255 / 0.6);
+	word-break: auto-phrase;
 }
 
 /* ================================================================
-   ここから時間割。上の表のとおりに出し入れする。
+   6. 締め
+   ================================================================ */
+
+.end-plane {
+	position: absolute;
+	z-index: 2;
+	inset: 0;
+	background: var(--green);
+	clip-path: circle(0% at 50% 50%);
+	will-change: clip-path;
+}
+
+.sc-end {
+	z-index: 3;
+	background: transparent;
+}
+
+.end-card {
+	display: flex;
+	align-items: center;
+	gap: 76px;
+	padding: 64px 86px;
+	border-radius: 48px;
+	background: #ffffff;
+	box-shadow: 0 60px 120px -50px rgb(0 0 0 / 0.45);
+	will-change: scale, translate;
+}
+
+.end-qr {
+	display: grid;
+	justify-items: center;
+	gap: 18px;
+}
+
+.end-qr img {
+	inline-size: 250px;
+	block-size: 250px;
+}
+
+.end-qr-cap {
+	font-size: 28px;
+	font-weight: 700;
+	color: var(--ink-sub);
+}
+
+.end-copy {
+	display: grid;
+	justify-items: start;
+	gap: 14px;
+	text-align: start;
+}
+
+.end-brand {
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	font-size: 80px;
+	font-weight: 800;
+	line-height: 1.1;
+}
+
+.end-brand .chip {
+	--cs: 96px;
+}
+
+.end-url {
+	font-size: 54px;
+	font-weight: 700;
+	color: var(--green-deep);
+	letter-spacing: 0.01em;
+}
+
+.end-free {
+	margin-block-start: 10px;
+	padding: 10px 30px;
+	border-radius: 999px;
+	background: var(--green);
+	color: #ffffff;
+	font-size: 36px;
+	font-weight: 800;
+}
+
+/* ================================================================
+   場面を払う色面・画面の端のもの
+   ================================================================ */
+
+.wipe {
+	position: absolute;
+	z-index: 5;
+	inset: 0;
+	will-change: clip-path;
+}
+
+.wipe-1,
+.wipe-3 {
+	background: var(--green);
+}
+
+.wipe-2,
+.wipe-4 {
+	background: var(--ink);
+}
+
+#wordmark {
+	position: absolute;
+	z-index: 9;
+	inset-block-end: 48px;
+	inset-inline-end: 56px;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 12px 26px 12px 14px;
+	border-radius: 999px;
+	background: rgb(17 17 17 / 0.72);
+	color: #ffffff;
+	font-size: 26px;
+	font-weight: 700;
+}
+
+#wordmark .chip {
+	--cs: 42px;
+}
+
+#track {
+	position: absolute;
+	z-index: 9;
+	inset-block-end: 0;
+	inset-inline: 0;
+	block-size: 8px;
+	background: rgb(17 17 17 / 0.14);
+}
+
+#progress {
+	block-size: 8px;
+	inline-size: 0;
+	background: var(--green);
+}
+
+/* ================================================================
+   ここから時間割。
    入りは both（前は始まりの姿で待つ）、出は forwards（終わるまで効かない）。
    ================================================================ */
 
 @keyframes pv-in {
 	from {
 		opacity: 0;
-		translate: 0 26px;
+		translate: 0 30px;
 	}
 
 	to {
@@ -437,15 +1179,343 @@ li {
 	}
 }
 
-@keyframes pv-out {
+@keyframes sc-show {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes sc-hide {
 	from {
 		opacity: 1;
-		translate: 0 0;
 	}
 
 	to {
 		opacity: 0;
-		translate: 0 -18px;
+	}
+}
+
+@keyframes ch-pop {
+	from {
+		opacity: 0;
+		translate: 0 46px;
+		scale: 0.66;
+	}
+
+	to {
+		opacity: 1;
+		translate: 0 0;
+		scale: 1;
+	}
+}
+
+@keyframes drop-in {
+	from {
+		opacity: 0;
+		translate: 0 -62px;
+		rotate: -9deg;
+		scale: 0.84;
+	}
+
+	to {
+		opacity: 1;
+		translate: 0 0;
+		rotate: 0deg;
+		scale: 1;
+	}
+}
+
+@keyframes grow-x {
+	from {
+		scale: 0 1;
+	}
+
+	to {
+		scale: 1 1;
+	}
+}
+
+@keyframes slide-r {
+	from {
+		opacity: 0;
+		translate: 70px 0;
+	}
+
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@keyframes pop-in {
+	from {
+		opacity: 0;
+		translate: 0 26px;
+		scale: 0.9;
+	}
+
+	to {
+		opacity: 1;
+		translate: 0 0;
+		scale: 1;
+	}
+}
+
+@keyframes type-in {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@keyframes nudge {
+	0% {
+		translate: 0 0;
+	}
+
+	45% {
+		translate: 0 -16px;
+	}
+
+	100% {
+		translate: 0 0;
+	}
+}
+
+@keyframes push {
+	from {
+		scale: 1;
+	}
+
+	to {
+		scale: 1.09;
+	}
+}
+
+@keyframes push-soft {
+	from {
+		scale: 0.985;
+	}
+
+	to {
+		scale: 1.015;
+	}
+}
+
+@keyframes drift {
+	from {
+		translate: 0 0;
+		rotate: 0deg;
+	}
+
+	to {
+		translate: -46px 34px;
+		rotate: 7deg;
+	}
+}
+
+@keyframes drift-b {
+	from {
+		translate: 0 0;
+	}
+
+	to {
+		translate: 70px -40px;
+	}
+}
+
+@keyframes row-grow {
+	from {
+		grid-template-rows: 0fr;
+	}
+
+	to {
+		grid-template-rows: 1fr;
+	}
+}
+
+@keyframes row-shrink {
+	from {
+		grid-template-rows: 1fr;
+	}
+
+	to {
+		grid-template-rows: 0fr;
+	}
+}
+
+@keyframes row-fade {
+	from {
+		opacity: 0;
+		translate: 0 14px;
+	}
+
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@keyframes note-in {
+	from {
+		opacity: 0;
+		translate: 150px 30px;
+		scale: 0.9;
+	}
+
+	to {
+		opacity: 1;
+		translate: 0 0;
+		scale: 1;
+	}
+}
+
+@keyframes note-out {
+	from {
+		opacity: 1;
+		translate: 0 0;
+		scale: 1;
+	}
+
+	to {
+		opacity: 0;
+		translate: 60px -40px;
+		scale: 0.94;
+	}
+}
+
+@keyframes roll-up {
+	from {
+		translate: 0 0;
+	}
+
+	to {
+		translate: 0 -42px;
+	}
+}
+
+@keyframes touch {
+	from {
+		opacity: 0.85;
+		scale: 0.1;
+	}
+
+	to {
+		opacity: 0;
+		scale: 1;
+	}
+}
+
+@keyframes phone-step {
+	from {
+		translate: 0 0;
+		scale: 1;
+	}
+
+	to {
+		translate: -54px 0;
+		scale: 0.965;
+	}
+}
+
+@keyframes phone-back {
+	from {
+		translate: -54px 0;
+		scale: 0.965;
+	}
+
+	to {
+		translate: 0 0;
+		scale: 1;
+	}
+}
+
+@keyframes plane-grow {
+	from {
+		clip-path: circle(0% at 50% 50%);
+	}
+
+	to {
+		clip-path: circle(80% at 50% 50%);
+	}
+}
+
+@keyframes wipe-lr {
+	0% {
+		clip-path: inset(0 100% 0 0);
+	}
+
+	35% {
+		clip-path: inset(0 0 0 0);
+	}
+
+	65% {
+		clip-path: inset(0 0 0 0);
+	}
+
+	100% {
+		clip-path: inset(0 0 0 100%);
+	}
+}
+
+@keyframes wipe-rl {
+	0% {
+		clip-path: inset(0 0 0 100%);
+	}
+
+	35% {
+		clip-path: inset(0 0 0 0);
+	}
+
+	65% {
+		clip-path: inset(0 0 0 0);
+	}
+
+	100% {
+		clip-path: inset(0 100% 0 0);
+	}
+}
+
+@keyframes wipe-up {
+	0% {
+		clip-path: inset(100% 0 0 0);
+	}
+
+	35% {
+		clip-path: inset(0 0 0 0);
+	}
+
+	65% {
+		clip-path: inset(0 0 0 0);
+	}
+
+	100% {
+		clip-path: inset(0 0 100% 0);
+	}
+}
+
+@keyframes wipe-down {
+	0% {
+		clip-path: inset(0 0 100% 0);
+	}
+
+	35% {
+		clip-path: inset(0 0 0 0);
+	}
+
+	65% {
+		clip-path: inset(0 0 0 0);
+	}
+
+	100% {
+		clip-path: inset(100% 0 0 0);
 	}
 }
 
@@ -459,271 +1529,434 @@ li {
 	}
 }
 
-.sc,
-.d-cap,
-#wordmark {
-	animation: pv-in 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+@keyframes progress-white {
+	to {
+		background: #ffffff;
+	}
 }
 
-.t-kicker,
-.t-l1,
-.t-l2,
-.t-l3,
-.s-head,
-.s-lead,
-.flow-agent,
-.flow-arrow,
-.flow-outs .flow-card,
-.step,
-.steps-done,
-.d-head,
-.tcard,
-.e-free,
-.e-cta,
-.e-url,
-.e-qr {
-	animation: pv-in 0.46s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+/* --- 色面（場面の入れ替わりを隠す） --- */
+
+.wipe-1 {
+	animation: wipe-lr 0.76s var(--ease-wipe) 4.62s both;
 }
 
-#progress {
-	animation: pv-progress var(--pv-len) linear both;
+.wipe-2 {
+	animation: wipe-up 0.76s var(--ease-wipe) 10.82s both;
 }
 
-/* --- 1. タイトル 0.0-5.0 --- */
-.sc-title {
-	animation:
-		pv-in 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) 0s both,
-		pv-out 0.4s ease-in 4.6s forwards;
+.wipe-3 {
+	animation: wipe-rl 0.76s var(--ease-wipe) 17.02s both;
 }
 
-.t-kicker {
-	animation-delay: 0.15s;
+.wipe-4 {
+	animation: wipe-down 0.76s var(--ease-wipe) 32.62s both;
 }
 
-.t-l1 {
-	animation-delay: 0.35s;
+/* 最初と最後は、色面が画面の外で待つ */
+.wipe {
+	clip-path: inset(0 100% 0 0);
 }
 
-.t-l2 {
-	animation-delay: 0.8s;
+/* --- 場面そのものの出し入れ --- */
+
+.sc-hook {
+	animation: sc-hide 0.08s linear 4.93s forwards;
 }
 
-.t-l3 {
-	animation-delay: 1.15s;
-}
-
-/* --- 2. 何ができるか 5.0-11.0 --- */
 .sc-what {
 	animation:
-		pv-in 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) 5s both,
-		pv-out 0.4s ease-in 10.6s forwards;
+		sc-show 0.08s linear 4.95s both,
+		sc-hide 0.08s linear 11.13s forwards;
+}
+
+.sc-steps {
+	animation:
+		sc-show 0.08s linear 11.15s both,
+		sc-hide 0.08s linear 17.33s forwards;
+}
+
+.sc-demo {
+	animation:
+		sc-show 0.08s linear 17.35s both,
+		sc-hide 0.08s linear 32.93s forwards;
+}
+
+.sc-trust {
+	animation:
+		sc-show 0.08s linear 32.95s both,
+		sc-hide 0.08s linear 37.9s forwards;
+}
+
+.end-plane {
+	animation: plane-grow 0.52s var(--ease-wipe) 37.42s both;
+}
+
+.sc-end {
+	animation: sc-show 0.08s linear 37.92s both;
+}
+
+/* --- 1. 掴み 0.0-5.0 --- */
+
+.sc-hook .bg {
+	animation: push 5.1s linear 0s both;
+}
+
+.sc-hook .cam {
+	animation: push-soft 5.1s linear 0s both;
+}
+
+.sc-hook .deco--slabs {
+	animation: drift 5.1s linear 0s both;
+}
+
+.sc-hook .deco--ribbon {
+	animation: drift-b 5.1s linear 0s both;
+}
+
+.plate-fill {
+	animation: grow-x 0.5s var(--ease-out) 0.18s both;
+}
+
+.ch {
+	animation: ch-pop 0.42s var(--ease-pop) both;
+}
+
+.ch1 {
+	animation-delay: 0.42s;
+}
+
+.ch2 {
+	animation-delay: 0.5s;
+}
+
+.ch3 {
+	animation-delay: 0.58s;
+}
+
+.ch4 {
+	animation-delay: 0.66s;
+}
+
+.hook-tail {
+	animation: pv-in 0.4s var(--ease-out) 0.84s both;
+}
+
+.hook-l2 .agent-a {
+	animation: drop-in 0.52s var(--ease-pop) 1.08s both;
+}
+
+.hook-l2 .hook-join {
+	animation: pv-in 0.4s var(--ease-out) 1.22s both;
+}
+
+.hook-l2 .agent-b {
+	animation: drop-in 0.52s var(--ease-pop) 1.26s both;
+}
+
+.hook-l2 .hook-join-b {
+	animation: pv-in 0.4s var(--ease-out) 1.44s both;
+}
+
+.chip-l3 {
+	animation: drop-in 0.56s var(--ease-pop) 1.68s both;
+}
+
+.hook-l3-text {
+	animation: pv-in 0.46s var(--ease-out) 1.86s both;
+}
+
+.hook-rule {
+	animation: grow-x 0.6s var(--ease-out) 2.28s both;
+}
+
+/* --- 2. 何ができるか 5.0-11.2 --- */
+
+.sc-what .cam {
+	animation: push-soft 6.3s linear 5s both;
 }
 
 .sc-what .s-head {
-	animation-delay: 5.2s;
+	animation: pv-in 0.46s var(--ease-out) 5.1s both;
 }
 
-.sc-what .s-lead {
-	animation-delay: 5.6s;
+.fcard--from {
+	animation: pop-in 0.5s var(--ease-out) 5.45s both;
 }
 
-.flow-agent {
-	animation-delay: 6.1s;
+.farrow i {
+	animation: type-in 0.5s var(--ease-out) 5.95s both;
 }
 
-.flow-arrow {
-	animation-delay: 6.5s;
+.fcard--to {
+	animation: pop-in 0.5s var(--ease-out) 6.3s both;
 }
 
-.flow-outs .flow-card:nth-child(1) {
-	animation-delay: 6.8s;
+.fout-1 {
+	animation: pv-in 0.4s var(--ease-out) 6.74s both;
 }
 
-.flow-outs .flow-card:nth-child(2) {
-	animation-delay: 7.05s;
+.fout-2 {
+	animation: pv-in 0.4s var(--ease-out) 6.98s both;
 }
 
-/* --- 3. 使い方は3ステップ 11.0-17.5 --- */
-.sc-steps {
-	animation:
-		pv-in 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) 11s both,
-		pv-out 0.4s ease-in 17.1s forwards;
+.s-note {
+	animation: pv-in 0.46s var(--ease-out) 7.5s both;
+}
+
+.mark-fill {
+	animation: grow-x 0.44s var(--ease-out) 7.86s both;
+}
+
+/* --- 3. 使い方3ステップ 11.2-17.4 --- */
+
+.sc-steps .bg {
+	animation: push 6.3s linear 11.2s both;
+}
+
+.sc-steps .deco--ribbon-b {
+	animation: drift-b 6.3s linear 11.2s both;
 }
 
 .sc-steps .s-head {
-	animation-delay: 11.2s;
+	animation: pv-in 0.46s var(--ease-out) 11.32s both;
 }
 
 .step-1 {
-	animation-delay: 11.7s;
+	animation: slide-r 0.5s var(--ease-out) 11.75s both;
 }
 
 .step-2 {
-	animation-delay: 12.1s;
+	animation: slide-r 0.5s var(--ease-out) 12.25s both;
 }
 
 .step-3 {
-	animation-delay: 12.5s;
+	animation: slide-r 0.5s var(--ease-out) 12.75s both;
 }
 
-.steps-done {
-	animation-delay: 14.6s;
+.say-lead {
+	animation: pv-in 0.4s var(--ease-out) 13.85s both;
 }
 
-/* --- 4. グループのデモ 17.5-31.5 --- */
-.sc-demo {
+.say-bubble {
 	animation:
-		pv-in 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) 17.5s both,
-		pv-out 0.4s ease-in 31.1s forwards;
+		pop-in 0.42s var(--ease-pop) 14.25s both,
+		nudge 0.5s var(--ease-out) 15.9s forwards;
 }
+
+.say-text {
+	animation: type-in 1.1s steps(19, end) 14.6s both;
+}
+
+/* --- 4. グループの実演 17.4-33.0 --- */
 
 .d-head {
-	animation-delay: 17.8s;
+	animation: pv-in 0.46s var(--ease-out) 17.55s both;
+}
+
+.phone {
+	animation:
+		pop-in 0.6s var(--ease-out) 17.62s both,
+		phone-step 0.5s var(--ease-out) 23.75s forwards,
+		phone-back 0.5s var(--ease-out) 26.5s forwards;
+}
+
+.row {
+	animation: row-grow 0.34s var(--ease-out) both;
+}
+
+.row-in {
+	animation: row-fade 0.34s var(--ease-out) both;
+}
+
+.r1 {
+	animation-delay: 18.2s;
+}
+
+.r2 {
+	animation-delay: 18.9s;
+}
+
+.r3 {
+	animation-delay: 19.35s;
+}
+
+.r4 {
+	animation-delay: 19.9s;
+}
+
+.r5 {
+	animation:
+		row-grow 0.3s var(--ease-out) 20.45s both,
+		row-shrink 0.24s var(--ease-out) 21.3s forwards;
+}
+
+.r5 .row-in {
+	animation:
+		row-fade 0.3s var(--ease-out) 20.45s both,
+		sc-hide 0.18s linear 21.3s forwards;
+}
+
+.r6 {
+	animation-delay: 21.34s;
+}
+
+.r7 {
+	animation-delay: 23s;
+}
+
+.r8 {
+	animation-delay: 26.9s;
+}
+
+.r9 {
+	animation-delay: 27.9s;
+}
+
+.r10 {
+	animation-delay: 28.9s;
+}
+
+.r11 {
+	animation-delay: 29.9s;
+}
+
+.r6 .row-in {
+	animation-delay: 21.34s;
+}
+
+.r7 .row-in {
+	animation-delay: 23s;
+}
+
+.r8 .row-in {
+	animation-delay: 26.9s;
+}
+
+.r9 .row-in {
+	animation-delay: 27.9s;
+}
+
+.r10 .row-in {
+	animation-delay: 28.9s;
+}
+
+.r11 .row-in {
+	animation-delay: 29.9s;
+}
+
+.r1 .row-in {
+	animation-delay: 18.2s;
+}
+
+.r2 .row-in {
+	animation-delay: 18.9s;
+}
+
+.r3 .row-in {
+	animation-delay: 19.35s;
+}
+
+.r4 .row-in {
+	animation-delay: 19.9s;
 }
 
 .d-cap-1 {
 	animation:
-		pv-in 0.46s cubic-bezier(0.25, 0.8, 0.25, 1) 18.6s both,
-		pv-out 0.34s ease-in 22.2s forwards;
+		pv-in 0.4s var(--ease-out) 20.3s both,
+		sc-hide 0.3s linear 23.3s forwards;
 }
 
 .d-cap-2 {
 	animation:
-		pv-in 0.46s cubic-bezier(0.25, 0.8, 0.25, 1) 23s both,
-		pv-out 0.34s ease-in 26.6s forwards;
+		pv-in 0.4s var(--ease-out) 23.45s both,
+		sc-hide 0.3s linear 30.35s forwards;
 }
 
 .d-cap-3 {
-	animation: pv-in 0.46s cubic-bezier(0.25, 0.8, 0.25, 1) 27.2s both;
+	animation: pv-in 0.4s var(--ease-out) 30.5s both;
 }
 
-/* トークのデモ。動きの中身は design/demo.css のまま、出る時刻だけ差し替える。
-   index.html のヒーローと同じ筋書きで、確認の通知は友だちの依頼のときだけ出る。 */
-#stage .stage[data-demo="play"] .sc-row--b1,
-#stage .stage[data-demo="play"] .sc-row--b1 .sc-msg {
-	animation-delay: 18.4s;
-}
-
-#stage .stage[data-demo="play"] .sc-row--b3,
-#stage .stage[data-demo="play"] .sc-row--b3 .sc-msg {
-	animation-delay: 19.3s;
-}
-
-#stage .stage[data-demo="play"] .sc-typing {
-	animation-delay: 19.4s;
-}
-
-#stage .stage[data-demo="play"] .sc-typing i {
-	animation-delay: 19.5s;
-}
-
-#stage .stage[data-demo="play"] .sc-typing i:nth-child(2) {
-	animation-delay: 19.62s;
-}
-
-#stage .stage[data-demo="play"] .sc-typing i:nth-child(3) {
-	animation-delay: 19.74s;
-}
-
-#stage .stage[data-demo="play"] .sc-grow {
-	animation-delay: 20.8s;
-}
-
-#stage .stage[data-demo="play"] .sc-grow > div > p {
-	animation-delay: 21.05s;
-}
-
-#stage .stage[data-demo="play"] .sc-row--b4,
-#stage .stage[data-demo="play"] .sc-row--b4 .sc-msg {
-	animation-delay: 22.4s;
-}
-
-#stage .stage[data-demo="play"] .sc-note--2 {
-	animation-delay: 23.2s, 25.4s;
-}
-
-#stage .stage[data-demo="play"] .sc-note--2 .sc-touch {
-	animation-delay: 24s;
-}
-
-#stage .stage[data-demo="play"] .sc-note--2 .sc-note-btn--ok {
-	animation-delay: 24.22s;
-}
-
-#stage .stage[data-demo="play"] .sc-note--2 .sc-roll-a,
-#stage .stage[data-demo="play"] .sc-note--2 .sc-roll-b {
-	animation-delay: 24.55s;
-}
-
-#stage .stage[data-demo="play"] .sc-row--b6,
-#stage .stage[data-demo="play"] .sc-row--b6 .sc-msg {
-	animation-delay: 26s;
-}
-
-#stage .stage[data-demo="play"] .sc-row--b7,
-#stage .stage[data-demo="play"] .sc-row--b7 .sc-msg {
-	animation-delay: 26.9s;
-}
-
-#stage .stage[data-demo="play"] .sc-row--b9,
-#stage .stage[data-demo="play"] .sc-row--b9 .sc-msg {
-	animation-delay: 28s;
-}
-
-#stage .stage[data-demo="play"] .sc-row--b10,
-#stage .stage[data-demo="play"] .sc-row--b10 .sc-msg {
-	animation-delay: 29.3s;
-}
-
-/* --- 5. 安心の4つ 31.5-36.5 --- */
-.sc-trust {
+.note {
 	animation:
-		pv-in 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) 31.5s both,
-		pv-out 0.4s ease-in 36.1s forwards;
+		note-in 0.56s var(--ease-pop) 23.9s both,
+		note-out 0.5s var(--ease-out) 26.5s forwards;
+}
+
+.note-roll span {
+	animation: roll-up 0.34s var(--ease-out) 25.6s both;
+}
+
+.note-touch {
+	animation: touch 0.5s var(--ease-out) 25.4s forwards;
+}
+
+/* --- 5. 安心の4つ 33.0-37.8 --- */
+
+.sc-trust .bg {
+	animation: push 4.9s linear 33s both;
+}
+
+.sc-trust .deco--orb {
+	animation: drift 4.9s linear 33s both;
 }
 
 .sc-trust .s-head {
-	animation-delay: 31.7s;
+	animation: pv-in 0.46s var(--ease-out) 33.15s both;
+}
+
+.tcard {
+	animation: pop-in 0.46s var(--ease-out) both;
 }
 
 .tcard-1 {
-	animation-delay: 32.2s;
+	animation-delay: 33.55s;
 }
 
 .tcard-2 {
-	animation-delay: 32.55s;
+	animation-delay: 34.1s;
 }
 
 .tcard-3 {
-	animation-delay: 32.9s;
+	animation-delay: 34.65s;
 }
 
 .tcard-4 {
-	animation-delay: 33.25s;
+	animation-delay: 35.2s;
 }
 
-/* --- 6. 最後 36.5-40.0 --- */
-.sc-end {
-	animation: pv-in 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) 36.5s both;
+/* --- 6. 締め 37.8-41.0 --- */
+
+.end-card {
+	animation: pop-in 0.54s var(--ease-out) 37.95s both;
 }
 
-.e-free {
-	animation-delay: 36.7s;
+.end-qr {
+	animation: pv-in 0.42s var(--ease-out) 38.1s both;
 }
 
-.e-cta {
-	animation-delay: 37.1s;
+.end-brand {
+	animation: pv-in 0.42s var(--ease-out) 38.18s both;
 }
 
-.e-url {
-	animation-delay: 37.5s;
+.end-url {
+	animation: pv-in 0.42s var(--ease-out) 38.36s both;
 }
 
-.e-qr {
-	animation-delay: 37.8s;
+.end-free {
+	animation: pv-in 0.42s var(--ease-out) 38.54s both;
 }
 
-/* --- 通しで出るもの --- */
+/* --- 画面の端のもの --- */
+
 #wordmark {
-	animation-delay: 5s;
+	animation:
+		pv-in 0.4s var(--ease-out) 5.3s both,
+		sc-hide 0.3s linear 37.3s forwards;
+}
+
+#progress {
+	animation:
+		pv-progress var(--pv-len) linear both,
+		progress-white 0.2s linear 37.7s forwards;
 }

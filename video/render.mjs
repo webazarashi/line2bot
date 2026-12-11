@@ -13,7 +13,7 @@
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,42 +22,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
 const OUT = join(ROOT, "public");
 
-/* pv.html のスマホは index.html のヒーローからの写し。ずれていたら止める。 */
-const demoMarkup = (file) => {
-	const s = readFileSync(join(ROOT, file), "utf8");
-	const from = s.indexOf('<div class="stage" data-demo');
-	if (from < 0) throw new Error(`${file} からデモのマークアップが見つかりません`);
-	// <div> を数えて、対になる </div> までを取る
-	let depth = 0;
-	const tag = /<(\/?)div\b[^>]*>/g;
-	tag.lastIndex = from;
-	for (let m; (m = tag.exec(s)); ) {
-		depth += m[1] ? -1 : 1;
-		if (depth === 0) {
-			return s
-				.slice(from, m.index + m[0].length)
-				.replace(/\s+/g, " ")
-				// pv.html は素材を相対で読むので、そこだけは違っていてよい
-				.replace(/"(?:\.\.\/public)?\/brand\//g, '"/brand/')
-				.trim();
-		}
-	}
-	throw new Error(`${file} のデモのマークアップが閉じていません`);
-};
-
-if (demoMarkup("index.html") !== demoMarkup("video/pv.html")) {
-	throw new Error(
-		"video/pv.html のスマホが index.html のヒーローとずれています。\n" +
-			"index.html の <div class=\"stage\" data-demo …> から </figure> の手前までを写し直してください。",
-	);
-}
-
 const FPS = 25;
-const LENGTH = 40; // 秒。video/pv.css の時間割と pv.js の LENGTH に合わせる
+const LENGTH = 41; // 秒。video/pv.css の時間割と pv.js の LENGTH に合わせる
 const FRAMES = FPS * LENGTH;
 const PORT = 4571;
 const SESSION = `pv-render-${Date.now()}`; // 走るたびに新しくして、前回の頁と daemon を引きずらない
-const POSTER_AT = 2.6; // ポスターにする時刻（タイトルが出きったところ）
+const POSTER_AT = 2.9; // ポスターにする時刻（掴みが組み上がったところ）
 
 const run = (cmd, args, opts = {}) => {
 	const r = spawnSync(cmd, args, { encoding: "utf8", ...opts });
