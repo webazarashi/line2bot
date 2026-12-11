@@ -44,6 +44,7 @@ html {
 
 body {
 	margin: 0;
+	overflow-x: clip;
 	background: var(--bg);
 	color: var(--text);
 	font-family: var(--font-sans);
@@ -162,13 +163,6 @@ a {
 	background: var(--primary-pale);
 }
 
-.section-lead {
-	max-inline-size: 40rem;
-	margin-block-start: 12px;
-	font-size: var(--lp-lead);
-	color: var(--text-sub);
-}
-
 /* ---------- ヘッダー ---------- */
 
 .site-head {
@@ -194,6 +188,26 @@ a {
 	text-decoration: none;
 }
 
+.head-right {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.head-gh {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: var(--tap-min);
+	block-size: var(--tap-min);
+	border-radius: 12px;
+	color: var(--text);
+}
+
+.head-gh:hover {
+	background: var(--bg-sub);
+}
+
 /* ---------- ボタン ---------- */
 
 .btn {
@@ -214,6 +228,13 @@ a {
 	min-block-size: var(--tap-min);
 	padding-inline: 18px;
 	font-size: var(--lp-small);
+}
+
+.btn-xl {
+	min-block-size: 60px;
+	padding-inline: 32px;
+	font-size: var(--lp-lead);
+	font-weight: 800;
 }
 
 .btn-primary {
@@ -270,7 +291,7 @@ a {
 	container-type: inline-size;
 	display: grid;
 	justify-items: start;
-	gap: 20px;
+	gap: 18px;
 }
 
 .lead {
@@ -285,22 +306,45 @@ a {
 	color: var(--text-sub);
 }
 
-.badges {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+/* 見出しの続きとして読ませるので、h1 と同じ大きさで、間を詰める。 */
+.hero-price {
+	margin-block-start: -14px;
+	font-size: min(var(--lp-display), 8.2cqw);
+	font-weight: 800;
+	line-height: var(--lh-tight);
+	color: var(--ok);
 }
 
-.badges li {
-	padding: 7px 14px;
+.hero-for {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-block-start: -8px;
+	font-size: var(--lp-lead);
+	font-weight: 700;
+}
+
+.hero-for-lead {
+	font-weight: 400;
+	color: var(--text-sub);
+}
+
+.for-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	padding: 7px 16px 7px 9px;
 	border: 1px solid var(--lp-edge);
 	border-radius: 999px;
-	font-size: var(--lp-small);
-	font-weight: 700;
-	color: var(--text-sub);
+}
+
+/* 各社の公式の素材をそのまま使う。色や形は変えない。 */
+.for-chip img {
+	flex: none;
+	inline-size: 30px;
+	block-size: 30px;
+	object-fit: contain;
 }
 
 .qr-row {
@@ -314,6 +358,15 @@ a {
 	max-inline-size: 13rem;
 	font-size: var(--lp-small);
 	color: var(--text-sub);
+}
+
+.qr-row--lg {
+	gap: 18px;
+}
+
+.qr-row--lg p {
+	max-inline-size: 15rem;
+	font-size: var(--lp-text);
 }
 
 .qr {
@@ -336,7 +389,7 @@ a {
 	min-inline-size: 0;
 }
 
-/* 見出しは「LINE に」「あなたの bot を追加しよう」の2行で固定する。
+/* 見出しは「LINE に」「bot を連携」の2行で固定する。
    2行目は折らないので、列に入る大きさまで字を小さくする。 */
 .hero-text h1 {
 	font-size: min(var(--lp-display), 8.2cqw);
@@ -345,170 +398,6 @@ a {
 
 .hero-text h1 > span {
 	display: block;
-}
-
-/* ---------- スマホの枠とトーク ---------- */
-
-.phone {
-	inline-size: min(100%, 21.5rem);
-	padding: 10px;
-	border: 1px solid var(--lp-edge);
-	border-radius: var(--lp-radius-phone);
-	background: var(--lp-bezel);
-	box-shadow: var(--lp-lift);
-}
-
-.phone--sm {
-	inline-size: min(100%, 19rem);
-	border-radius: 30px;
-}
-
-.phone-screen {
-	overflow: clip;
-	border-radius: calc(var(--lp-radius-phone) - 10px);
-	background: var(--bg);
-}
-
-.chat-head {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 12px 14px;
-	border-block-end: 1px solid var(--divider);
-}
-
-.chat-avatar {
-	display: grid;
-	place-items: center;
-	flex: none;
-	inline-size: 26px;
-	block-size: 26px;
-	border-radius: 50%;
-	background: color-mix(in oklab, var(--text) 14%, var(--bg));
-	color: var(--text-sub);
-	font-size: var(--lp-micro);
-	font-weight: 700;
-}
-
-.chat-title {
-	font-size: var(--lp-small);
-	font-weight: 700;
-}
-
-.chat-meta {
-	font-size: var(--lp-micro);
-	color: var(--text-sub);
-}
-
-.chat {
-	display: grid;
-	gap: 14px;
-	margin: 0;
-	padding: 14px;
-	list-style: none;
-}
-
-.msg {
-	display: grid;
-	justify-items: start;
-	gap: 4px;
-	max-inline-size: 90%;
-}
-
-.msg--you {
-	justify-self: end;
-	justify-items: end;
-}
-
-.msg-who {
-	font-size: var(--lp-micro);
-	font-weight: 700;
-	color: var(--text-sub);
-}
-
-.bubble {
-	padding: 10px 13px;
-	border-radius: var(--lp-radius-bubble);
-	font-size: var(--lp-small);
-	line-height: 1.55;
-}
-
-.msg--you .bubble {
-	border-end-end-radius: 5px;
-	background: var(--text);
-	color: var(--bg);
-}
-
-.msg--bot .bubble {
-	border: 1px solid var(--lp-edge);
-	border-end-start-radius: 5px;
-	background: var(--primary-pale);
-	color: var(--text);
-}
-
-.msg--them .bubble {
-	border: 1px solid var(--divider);
-	border-end-start-radius: 5px;
-	background: var(--bg-sub);
-	color: var(--text);
-}
-
-.mention {
-	padding-inline: 3px;
-	border-radius: 4px;
-	background: color-mix(in oklab, currentColor 16%, transparent);
-	font-weight: 700;
-}
-
-.chips {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-	margin: 10px 0 0;
-	padding: 0;
-	list-style: none;
-}
-
-.chip {
-	padding: 8px 12px;
-	border: 1px solid var(--text-sub);
-	border-radius: 999px;
-	background: var(--bg);
-	color: var(--text);
-	font-size: var(--lp-micro);
-	font-weight: 700;
-	line-height: 1.2;
-}
-
-.chip--wide {
-	inline-size: 100%;
-	text-align: center;
-}
-
-/* トークは「届く」順に現れる。対応していないブラウザでは最初から見えている。 */
-@media (prefers-reduced-motion: no-preference) {
-	@supports ((animation-timeline: view()) and (animation-range: entry)) {
-		@keyframes msg-arrive {
-			from {
-				opacity: 0;
-				translate: 0 12px;
-			}
-		}
-
-		.msg {
-			animation: msg-arrive auto linear backwards;
-			animation-timeline: view();
-			animation-range: entry 5% entry 30%;
-		}
-
-		.msg:nth-child(2) {
-			animation-range: entry 13% entry 38%;
-		}
-
-		.msg:nth-child(3) {
-			animation-range: entry 21% entry 46%;
-		}
-	}
 }
 
 /* ---------- 嬉しい3つのポイント ---------- */
@@ -602,6 +491,15 @@ a {
 .trust-media {
 	display: grid;
 	justify-items: center;
+	margin: 0;
+}
+
+.trust-figure {
+	display: block;
+	inline-size: 100%;
+	block-size: auto;
+	border: 1px solid var(--lp-edge);
+	border-radius: var(--lp-radius-panel);
 }
 
 .facts {
@@ -690,6 +588,10 @@ a {
 	display: inline-block;
 	padding-block: 10px;
 	overflow-wrap: anywhere;
+}
+
+.spec-doc {
+	margin-block-start: var(--lp-gap);
 }
 
 /* ---------- よくある質問 ---------- */
@@ -967,5 +869,73 @@ a {
 
 	.site-head {
 		border-block-end: 1px solid CanvasText;
+	}
+}
+
+/* ---------- X のチップ ---------- */
+/* X の公式のブランド素材をそのまま使う。色も形も変えない。 */
+
+.xchip {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 10px 2px 7px;
+	border: 1px solid var(--lp-edge);
+	border-radius: 999px;
+	color: var(--text);
+	text-decoration: none;
+	white-space: nowrap;
+	vertical-align: baseline;
+}
+
+.xchip:hover {
+	background: var(--bg-sub);
+}
+
+.xchip img {
+	flex: none;
+	inline-size: 14px;
+	block-size: 14px;
+	border-radius: 3px;
+}
+
+.xchip-name {
+	font-weight: 700;
+}
+
+/* ホバーかキーボードで名前のとおりの行き先を出す。読み上げには aria-label が同じことを言う。 */
+.xchip-tip {
+	position: absolute;
+	inset-block-end: calc(100% + 8px);
+	inset-inline-start: 50%;
+	z-index: 5;
+	translate: -50% 4px;
+	padding: 6px 10px;
+	border-radius: 10px;
+	background: var(--text);
+	color: var(--bg);
+	font-size: var(--lp-micro);
+	font-weight: 400;
+	line-height: 1.4;
+	white-space: nowrap;
+	opacity: 0;
+	visibility: hidden;
+	transition:
+		opacity var(--motion-fast) ease-out,
+		translate var(--motion-fast) ease-out,
+		visibility var(--motion-fast);
+}
+
+.xchip:hover .xchip-tip,
+.xchip:focus-visible .xchip-tip {
+	translate: -50% 0;
+	opacity: 1;
+	visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.xchip-tip {
+		transition: none;
 	}
 }

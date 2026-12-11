@@ -419,148 +419,104 @@
 		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 0.2s backwards;
 	}
 
-	/* --- 2. 通知が降りてきて、許可する --- */
-	.stage[data-demo="play"] .sc-note--1 {
-		animation: sc-note-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 1s both,
-			sc-note-out 0.45s cubic-bezier(0.5, 0, 0.75, 0) 3.1s forwards;
-	}
-
-	.stage[data-demo="play"] .sc-note--1 .sc-touch {
-		animation: sc-tap 0.95s ease-out 2.0s backwards;
-	}
-
-	.stage[data-demo="play"] .sc-note--1 .sc-note-btn--ok {
-		animation: sc-press 0.34s ease-out 2.22s backwards;
-	}
-
-	.stage[data-demo="play"] .sc-note--1 .sc-roll-a {
-		animation: sc-roll-out 0.34s cubic-bezier(0.3, 0, 0.2, 1) 2.55s both;
-	}
-
-	.stage[data-demo="play"] .sc-note--1 .sc-roll-b {
-		animation: sc-roll-in 0.34s cubic-bezier(0.3, 0, 0.2, 1) 2.55s both;
-	}
-
-	/* --- 3. bot が候補を並べる。入力中の3点から同じ吹き出しのまま開く --- */
+	/* --- 2. 自分の依頼なので確認は入らない。bot がそのまま答える --- */
 	.stage[data-demo="play"] .sc-row--b3 {
-		animation: sc-open 0.38s cubic-bezier(0.25, 0.8, 0.25, 1) 3.7s backwards;
+		animation: sc-open 0.38s cubic-bezier(0.25, 0.8, 0.25, 1) 1.1s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b3 .sc-msg {
-		animation: sc-rise 0.38s cubic-bezier(0.25, 0.8, 0.25, 1) 3.7s backwards;
+		animation: sc-rise 0.38s cubic-bezier(0.25, 0.8, 0.25, 1) 1.1s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-typing {
-		animation: sc-typing-slot 1.5s ease-out 3.8s backwards;
+		animation: sc-typing-slot 1.5s ease-out 1.2s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-typing i {
-		animation: sc-dot 1.05s ease-in-out 3.9s 1 backwards;
+		animation: sc-dot 1.05s ease-in-out 1.3s 1 backwards;
 	}
 
 	.stage[data-demo="play"] .sc-typing i:nth-child(2) {
-		animation-delay: 4.02s;
+		animation-delay: 1.42s;
 	}
 
 	.stage[data-demo="play"] .sc-typing i:nth-child(3) {
-		animation-delay: 4.14s;
+		animation-delay: 1.54s;
 	}
 
 	.stage[data-demo="play"] .sc-grow {
-		animation: sc-grow 0.55s cubic-bezier(0.45, 0, 0.1, 1) 5.2s backwards;
+		animation: sc-grow 0.55s cubic-bezier(0.45, 0, 0.1, 1) 2.6s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-grow > div > p {
-		animation: sc-fade 0.4s ease-out 5.45s backwards;
+		animation: sc-fade 0.4s ease-out 2.85s backwards;
 	}
 
-	/* --- 4. 友だち「@bot 1で！」 --- */
+	/* --- 3. 友だち「@bot 1で！」 --- */
 	.stage[data-demo="play"] .sc-row--b4 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 6.3s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 3.7s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b4 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 6.3s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 3.7s backwards;
 	}
 
-	/* --- 5. 2度目の通知。短くても、許可は毎回入る --- */
+	/* --- 4. ほかの人の依頼なので、ここだけ確認の通知が届く（既定の動き） --- */
 	.stage[data-demo="play"] .sc-note--2 {
-		animation: sc-note-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) 7.1s both,
-			sc-note-out 0.4s cubic-bezier(0.5, 0, 0.75, 0) 8.8s forwards;
+		animation: sc-note-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 4.5s both,
+			sc-note-out 0.45s cubic-bezier(0.5, 0, 0.75, 0) 6.2s forwards;
 	}
 
 	.stage[data-demo="play"] .sc-note--2 .sc-touch {
-		animation: sc-tap 0.85s ease-out 7.8s backwards;
+		animation: sc-tap 0.95s ease-out 5.2s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-note--2 .sc-note-btn--ok {
-		animation: sc-press 0.34s ease-out 8.0s backwards;
+		animation: sc-press 0.34s ease-out 5.42s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-note--2 .sc-roll-a {
-		animation: sc-roll-out 0.3s cubic-bezier(0.3, 0, 0.2, 1) 8.32s both;
+		animation: sc-roll-out 0.34s cubic-bezier(0.3, 0, 0.2, 1) 5.75s both;
 	}
 
 	.stage[data-demo="play"] .sc-note--2 .sc-roll-b {
-		animation: sc-roll-in 0.3s cubic-bezier(0.3, 0, 0.2, 1) 8.32s both;
+		animation: sc-roll-in 0.34s cubic-bezier(0.3, 0, 0.2, 1) 5.75s both;
 	}
 
-	/* --- 6. bot「カレンダーに追加しました。」 --- */
+	/* --- 5. bot「カレンダーに追加しました。」 --- */
 	.stage[data-demo="play"] .sc-row--b6 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 9.4s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 6.8s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b6 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 9.4s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 6.8s backwards;
 	}
 
-	/* --- 7. あなた「@bot 友だちのメールにも招待送って」 --- */
+	/* --- 6. あなた「@bot 友だちのメールにも招待送って」 --- */
 	.stage[data-demo="play"] .sc-row--b7 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 10.3s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 7.7s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b7 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 10.3s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 7.7s backwards;
 	}
 
-	/* --- 8. 3度目の通知 --- */
-	.stage[data-demo="play"] .sc-note--3 {
-		animation: sc-note-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) 11.1s both,
-			sc-note-out 0.4s cubic-bezier(0.5, 0, 0.75, 0) 12.8s forwards;
-	}
-
-	.stage[data-demo="play"] .sc-note--3 .sc-touch {
-		animation: sc-tap 0.85s ease-out 11.8s backwards;
-	}
-
-	.stage[data-demo="play"] .sc-note--3 .sc-note-btn--ok {
-		animation: sc-press 0.34s ease-out 12.0s backwards;
-	}
-
-	.stage[data-demo="play"] .sc-note--3 .sc-roll-a {
-		animation: sc-roll-out 0.3s cubic-bezier(0.3, 0, 0.2, 1) 12.32s both;
-	}
-
-	.stage[data-demo="play"] .sc-note--3 .sc-roll-b {
-		animation: sc-roll-in 0.3s cubic-bezier(0.3, 0, 0.2, 1) 12.32s both;
-	}
-
-	/* --- 9. bot「招待しました！」 --- */
+	/* --- 7. これも自分の依頼なので、確認なしでそのまま返る --- */
 	.stage[data-demo="play"] .sc-row--b9 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 13.4s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 8.8s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b9 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 13.4s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 8.8s backwards;
 	}
 
-	/* --- 10. 友だちのひと言。読んでから返す間をあけて、ここで止まる --- */
+	/* --- 8. 友だちのひと言。読んでから返す間をあけて、ここで止まる --- */
 	.stage[data-demo="play"] .sc-row--b10 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 14.7s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 10.1s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b10 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 14.7s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 10.1s backwards;
 	}
 }
 
