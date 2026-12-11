@@ -17,18 +17,16 @@
 			<!-- 1. タイトル -->
 			<section class="sc sc-title">
 				<p class="t-kicker">LINE Bot連携</p>
-				<h1 class="t-head">LINE に bot&nbsp;を連携</h1>
-				<p class="t-free">完全無料</p>
-				<p class="t-for">
-					<span class="t-for-lead">for</span>
-					<span class="chip"><img src="../public/brand/muse.svg" alt="" width="72" height="72" />Muse</span>
-					<span class="chip"><img src="../public/brand/grok.webp" alt="" width="72" height="72" />Grok Bot</span>
-				</p>
+				<h1 class="t-head">
+					<span class="t-l1"><em>完全無料</em>で</span>
+					<span class="t-l2">LINEに<span class="t-agent"><img src="../public/brand/muse.svg" alt="" width="72" height="72" />Muse</span>、</span>
+					<span class="t-l3"><span class="t-agent"><img src="../public/brand/grok.webp" alt="" width="72" height="72" />Grok&nbsp;Bot</span>を連携</span>
+				</h1>
 			</section>
 
 			<!-- 2. 何ができるか -->
 			<section class="sc sc-what">
-				<h2 class="s-head">自分の AI エージェントを、LINE&nbsp;へ</h2>
+				<h2 class="s-head">自分の AI エージェントを、LINEへ</h2>
 				<p class="s-lead">記憶もコネクタも、いつも使っているまま。公式アカウントの開設も、Messaging API の設定も要りません。</p>
 				<div class="flow">
 					<div class="flow-card flow-agent">
@@ -74,51 +72,72 @@
 								<li class="sc-row">
 									<div>
 										<div class="sc-msg sc-msg--them">
+											<span class="sc-avatar">友</span>
 											<p class="sc-who">友だち</p>
-											<div class="sc-bubble">来週、飲みに行こう</div>
+											<div class="sc-line">
+												<div class="sc-bubble">来週、飲みに行こう</div>
+												<span class="sc-time">20:58</span>
+											</div>
 										</div>
 									</div>
 								</li>
 								<li class="sc-row">
 									<div>
 										<div class="sc-msg sc-msg--you">
-											<div class="sc-bubble">いいね</div>
+											<div class="sc-line">
+												<span class="sc-meta"><span class="sc-read">既読</span><span class="sc-time">20:58</span></span>
+												<div class="sc-bubble">いいね</div>
+											</div>
 										</div>
 									</div>
 								</li>
 								<li class="sc-row">
 									<div>
 										<div class="sc-msg sc-msg--them">
-										<p class="sc-who">友だち</p>
-											<div class="sc-bubble">日程どうする？</div>
+											<span class="sc-avatar">友</span>
+											<p class="sc-who">友だち</p>
+											<div class="sc-line">
+												<div class="sc-bubble">日程どうする？</div>
+												<span class="sc-time">20:59</span>
+											</div>
 										</div>
 									</div>
 								</li>
 								<li class="sc-row">
 									<div>
 										<div class="sc-msg sc-msg--you">
-											<div class="sc-bubble">bot に聞いてみる</div>
+											<div class="sc-line">
+												<span class="sc-meta"><span class="sc-read">既読</span><span class="sc-time">20:59</span></span>
+												<div class="sc-bubble">bot に聞いてみる</div>
+											</div>
 										</div>
 									</div>
 								</li>
 								<li class="sc-row sc-row--b1">
 									<div>
 										<div class="sc-msg sc-msg--you">
-											<div class="sc-bubble"><span class="sc-mention">@bot</span> 来週の飲み会、日程調整して</div>
+											<div class="sc-line">
+												<span class="sc-meta"><span class="sc-read">既読</span><span class="sc-time">21:00</span></span>
+												<div class="sc-bubble"><span class="sc-mention">@bot</span> 来週の飲み会、日程調整して</div>
+											</div>
 										</div>
 									</div>
 								</li>
 								<li class="sc-row sc-row--b3">
 									<div>
 										<div class="sc-msg sc-msg--bot">
-										<p class="sc-who">あなたのbot</p>
-											<div class="sc-bubble sc-bubble--bot">
-												<span class="sc-typing"><i></i><i></i><i></i></span>
-												<div class="sc-grow">
-													<div>
-														<p>候補です。<br />1. 12/16（火）19:00<br />2. 12/18（木）19:00<br />3. 12/19（金）19:00</p>
+											<span class="sc-avatar sc-avatar--bot"></span>
+											<p class="sc-who">あなたのbot</p>
+											<div class="sc-line">
+												<div class="sc-bubble sc-bubble--bot">
+													<span class="sc-typing"><i></i><i></i><i></i></span>
+													<div class="sc-grow">
+														<div>
+															<p>候補です。<br />1. 12/16（火）19:00<br />2. 12/18（木）19:00<br />3. 12/19（金）19:00</p>
+														</div>
 													</div>
 												</div>
+												<span class="sc-time">21:00</span>
 											</div>
 										</div>
 									</div>
@@ -126,39 +145,58 @@
 								<li class="sc-row sc-row--b4">
 									<div>
 										<div class="sc-msg sc-msg--them">
-										<p class="sc-who">友だち</p>
-											<div class="sc-bubble"><span class="sc-mention">@bot</span> 1で！</div>
+											<span class="sc-avatar">友</span>
+											<p class="sc-who">友だち</p>
+											<div class="sc-line">
+												<div class="sc-bubble"><span class="sc-mention">@bot</span> 1で！</div>
+												<span class="sc-time">21:01</span>
+											</div>
 										</div>
 									</div>
 								</li>
 								<li class="sc-row sc-row--b6">
 									<div>
 										<div class="sc-msg sc-msg--bot">
-										<p class="sc-who">あなたのbot</p>
-											<div class="sc-bubble sc-bubble--bot">カレンダーに追加しました。</div>
+											<span class="sc-avatar sc-avatar--bot"></span>
+											<p class="sc-who">あなたのbot</p>
+											<div class="sc-line">
+												<div class="sc-bubble sc-bubble--bot">カレンダーに追加しました。</div>
+												<span class="sc-time">21:01</span>
+											</div>
 										</div>
 									</div>
 								</li>
 								<li class="sc-row sc-row--b7">
 									<div>
 										<div class="sc-msg sc-msg--you">
-											<div class="sc-bubble"><span class="sc-mention">@bot</span> 友だちのメールにも招待送って</div>
+											<div class="sc-line">
+												<span class="sc-meta"><span class="sc-read">既読</span><span class="sc-time">21:02</span></span>
+												<div class="sc-bubble"><span class="sc-mention">@bot</span> 友だちのメールにも招待送って</div>
+											</div>
 										</div>
 									</div>
 								</li>
 								<li class="sc-row sc-row--b9">
 									<div>
 										<div class="sc-msg sc-msg--bot">
-										<p class="sc-who">あなたのbot</p>
-											<div class="sc-bubble sc-bubble--bot">招待しました！</div>
+											<span class="sc-avatar sc-avatar--bot"></span>
+											<p class="sc-who">あなたのbot</p>
+											<div class="sc-line">
+												<div class="sc-bubble sc-bubble--bot">招待しました！</div>
+												<span class="sc-time">21:02</span>
+											</div>
 										</div>
 									</div>
 								</li>
 								<li class="sc-row sc-row--b10">
 									<div>
 										<div class="sc-msg sc-msg--them">
+											<span class="sc-avatar">友</span>
 											<p class="sc-who">友だち</p>
-											<div class="sc-bubble">そんなのできるの？有難う！</div>
+											<div class="sc-line">
+												<div class="sc-bubble">そんなのできるの？有難う！</div>
+												<span class="sc-time">21:03</span>
+											</div>
 										</div>
 									</div>
 								</li>
@@ -172,8 +210,8 @@
 
 							<div class="sc-note sc-note--2">
 								<div class="sc-note-top">
-									<span class="sc-note-icon"></span>
-									<span class="sc-note-app">Grok Bot</span>
+									<img class="sc-note-icon" src="../public/brand/muse.svg" alt="" width="20" height="20" decoding="async" />
+									<span class="sc-note-app">Muse</span>
 									<span class="sc-note-time">いま</span>
 								</div>
 								<p class="sc-note-title">友だちの依頼への返信を LINE に送ろうとしています</p>

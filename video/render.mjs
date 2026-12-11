@@ -33,7 +33,14 @@ const demoMarkup = (file) => {
 	tag.lastIndex = from;
 	for (let m; (m = tag.exec(s)); ) {
 		depth += m[1] ? -1 : 1;
-		if (depth === 0) return s.slice(from, m.index + m[0].length).replace(/\s+/g, " ").trim();
+		if (depth === 0) {
+			return s
+				.slice(from, m.index + m[0].length)
+				.replace(/\s+/g, " ")
+				// pv.html は素材を相対で読むので、そこだけは違っていてよい
+				.replace(/"(?:\.\.\/public)?\/brand\//g, '"/brand/')
+				.trim();
+		}
 	}
 	throw new Error(`${file} のデモのマークアップが閉じていません`);
 };
