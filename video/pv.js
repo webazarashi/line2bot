@@ -6,8 +6,8 @@
 (() => {
 	"use strict";
 
-	/** 画面に出す時間の総尺（秒）。pv.css の --pv-len と合わせる。 */
-	const LENGTH = 40;
+	/** 画面に出す時間の総尺（秒）。pv.css の --pv-len と render.mjs の LENGTH に合わせる。 */
+	const LENGTH = 41;
 
 	let ready = false;
 
@@ -29,8 +29,6 @@
 	// 字が入れ替わったコマを撮らないよう、書体がそろってから「撮ってよい」と出す。
 	document.fonts.ready.then(() => {
 		ready = true;
-		// デモは LP では JS が付ける印で動き出すので、ここでも同じ印を付ける。
-		for (const s of document.querySelectorAll(".stage")) s.dataset.demo = "play";
 		requestAnimationFrame(() => requestAnimationFrame(seek));
 	});
 

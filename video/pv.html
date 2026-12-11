@@ -7,255 +7,354 @@
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" />
-		<link rel="stylesheet" href="../design/tokens.css" />
-		<link rel="stylesheet" href="../design/demo.css" />
 		<link rel="stylesheet" href="pv.css" />
 	</head>
 	<body>
-		<!-- 1920x1080 の1枚。#t=<秒> で時刻を止めて1コマずつ撮る。video/README.md を見る。 -->
+		<!-- 1920x1080 の1枚。#t=<秒> で時刻を止めて1コマずつ撮る。video/README.md を見る。
+		     PV 専用の場面。LP の design/ には寄りかからない。 -->
 		<div id="stage">
-			<!-- 1. タイトル -->
-			<section class="sc sc-title">
-				<p class="t-kicker">LINE Bot連携</p>
-				<h1 class="t-head">
-					<span class="t-l1"><em>完全無料</em>で</span>
-					<span class="t-l2">LINEに<span class="t-agent"><img src="../public/brand/muse.svg" alt="" width="72" height="72" />Muse</span>、</span>
-					<span class="t-l3"><span class="t-agent"><img src="../public/brand/grok.webp" alt="" width="72" height="72" />Grok&nbsp;Bot</span>を連携</span>
-				</h1>
-			</section>
-
-			<!-- 2. 何ができるか -->
-			<section class="sc sc-what">
-				<h2 class="s-head">自分の AI エージェントを、LINEへ</h2>
-				<p class="s-lead">記憶もコネクタも、いつも使っているまま。公式アカウントの開設も、Messaging API の設定も要りません。</p>
-				<div class="flow">
-					<div class="flow-card flow-agent">
-						<p class="flow-label">あなたのエージェント</p>
-						<p class="flow-icons">
-							<img src="../public/brand/muse.svg" alt="" width="64" height="64" />
-							<img src="../public/brand/grok.webp" alt="" width="64" height="64" />
-						</p>
-					</div>
-					<span class="flow-arrow" aria-hidden="true"></span>
-					<div class="flow-outs">
-						<div class="flow-card">1対1のトーク</div>
-						<div class="flow-card">友だちとのグループ</div>
-					</div>
+			<!-- ============ 1. 掴み 0.0-5.0 ============ -->
+			<section class="sc sc-hook">
+				<div class="bg bg--night"></div>
+				<div class="deco deco--slabs"></div>
+				<div class="deco deco--ribbon"></div>
+				<div class="cam">
+					<p class="hook-line hook-l1">
+						<span class="plate">
+							<span class="plate-fill"></span>
+							<span class="plate-text"
+								><span class="ch ch1">完</span><span class="ch ch2">全</span><span class="ch ch3">無</span><span class="ch ch4">料</span></span
+							>
+						</span>
+						<span class="hook-tail">で、</span>
+					</p>
+					<p class="hook-line hook-l2">
+						<span class="agent agent-a">
+							<span class="chip chip--muse"></span>
+							<span class="agent-name">Muse</span>
+						</span>
+						<span class="hook-join">と</span>
+						<span class="agent agent-b">
+							<span class="chip chip--grok"></span>
+							<span class="agent-name">Grok&nbsp;Bot</span>
+						</span>
+						<span class="hook-join hook-join-b">を</span>
+					</p>
+					<p class="hook-line hook-l3">
+						<span class="chip chip--line chip-l3"></span>
+						<span class="hook-l3-text">LINE&nbsp;に連携</span>
+					</p>
+					<span class="hook-rule"></span>
 				</div>
 			</section>
 
-			<!-- 3. 使い方は3ステップ -->
-			<section class="sc sc-steps">
-				<h2 class="s-head">使い方は3ステップ</h2>
-				<ol class="steps">
-					<li class="step step-1"><span class="step-n">1</span><span class="step-t">公式アカウントを追加</span><span class="step-b">友だち追加するだけ。数秒で終わります。</span></li>
-					<li class="step step-2"><span class="step-n">2</span><span class="step-t">ミニアプリから設定</span><span class="step-b">Muse か Grok Bot の接続情報を登録します。</span></li>
-					<li class="step step-3"><span class="step-n">3</span><span class="step-t">グループトークに追加</span><span class="step-b">1対1のトークだけで使うこともできます。</span></li>
-				</ol>
-				<p class="steps-done">あとはトークで <strong>「@bot 来週の飲み会、日程調整して」</strong> のように話しかけるだけ。</p>
-			</section>
-
-			<!-- 4. グループでのデモ -->
-			<section class="sc sc-demo">
-				<div class="demo-wrap">
-				<div class="stage" data-demo aria-hidden="true">
-					<div class="sc-phone">
-						<div class="sc-screen">
-							<div class="sc-head">
-								<span class="sc-head-avatar">飲</span>
-								<span class="sc-head-title">飲み会の相談</span>
-								<span class="sc-head-meta">4人</span>
+			<!-- ============ 2. 何ができるか 5.0-11.2 ============ -->
+			<section class="sc sc-what">
+				<div class="bg bg--day"></div>
+				<div class="cam">
+					<h2 class="s-head">自分の&nbsp;AI&nbsp;エージェントを、そのまま&nbsp;LINE&nbsp;へ</h2>
+					<div class="flow">
+						<div class="fcard fcard--from">
+							<p class="fcard-label">あなたのエージェント</p>
+							<div class="fcard-chips">
+								<span class="agent">
+									<span class="chip chip--muse"></span>
+									<span class="agent-name">Muse</span>
+								</span>
+								<span class="agent">
+									<span class="chip chip--grok"></span>
+									<span class="agent-name">Grok&nbsp;Bot</span>
+								</span>
 							</div>
-
-							<div class="sc-pane">
-								<ol class="sc-list">
-								<li class="sc-row">
-									<div>
-										<div class="sc-msg sc-msg--them">
-											<span class="sc-avatar">友</span>
-											<p class="sc-who">友だち</p>
-											<div class="sc-line">
-												<div class="sc-bubble">来週、飲みに行こう</div>
-												<span class="sc-time">20:58</span>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row">
-									<div>
-										<div class="sc-msg sc-msg--you">
-											<div class="sc-line">
-												<span class="sc-meta"><span class="sc-read">既読</span><span class="sc-time">20:58</span></span>
-												<div class="sc-bubble">いいね</div>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row">
-									<div>
-										<div class="sc-msg sc-msg--them">
-											<span class="sc-avatar">友</span>
-											<p class="sc-who">友だち</p>
-											<div class="sc-line">
-												<div class="sc-bubble">日程どうする？</div>
-												<span class="sc-time">20:59</span>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row">
-									<div>
-										<div class="sc-msg sc-msg--you">
-											<div class="sc-line">
-												<span class="sc-meta"><span class="sc-read">既読</span><span class="sc-time">20:59</span></span>
-												<div class="sc-bubble">bot に聞いてみる</div>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row sc-row--b1">
-									<div>
-										<div class="sc-msg sc-msg--you">
-											<div class="sc-line">
-												<span class="sc-meta"><span class="sc-read">既読</span><span class="sc-time">21:00</span></span>
-												<div class="sc-bubble"><span class="sc-mention">@bot</span> 来週の飲み会、日程調整して</div>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row sc-row--b3">
-									<div>
-										<div class="sc-msg sc-msg--bot">
-											<span class="sc-avatar sc-avatar--bot"></span>
-											<p class="sc-who">あなたのbot</p>
-											<div class="sc-line">
-												<div class="sc-bubble sc-bubble--bot">
-													<span class="sc-typing"><i></i><i></i><i></i></span>
-													<div class="sc-grow">
-														<div>
-															<p>候補です。<br />1. 12/16（火）19:00<br />2. 12/18（木）19:00<br />3. 12/19（金）19:00</p>
-														</div>
-													</div>
-												</div>
-												<span class="sc-time">21:00</span>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row sc-row--b4">
-									<div>
-										<div class="sc-msg sc-msg--them">
-											<span class="sc-avatar">友</span>
-											<p class="sc-who">友だち</p>
-											<div class="sc-line">
-												<div class="sc-bubble"><span class="sc-mention">@bot</span> 1で！</div>
-												<span class="sc-time">21:01</span>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row sc-row--b6">
-									<div>
-										<div class="sc-msg sc-msg--bot">
-											<span class="sc-avatar sc-avatar--bot"></span>
-											<p class="sc-who">あなたのbot</p>
-											<div class="sc-line">
-												<div class="sc-bubble sc-bubble--bot">カレンダーに追加しました。</div>
-												<span class="sc-time">21:01</span>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row sc-row--b7">
-									<div>
-										<div class="sc-msg sc-msg--you">
-											<div class="sc-line">
-												<span class="sc-meta"><span class="sc-read">既読</span><span class="sc-time">21:02</span></span>
-												<div class="sc-bubble"><span class="sc-mention">@bot</span> 友だちのメールにも招待送って</div>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row sc-row--b9">
-									<div>
-										<div class="sc-msg sc-msg--bot">
-											<span class="sc-avatar sc-avatar--bot"></span>
-											<p class="sc-who">あなたのbot</p>
-											<div class="sc-line">
-												<div class="sc-bubble sc-bubble--bot">招待しました！</div>
-												<span class="sc-time">21:02</span>
-											</div>
-										</div>
-									</div>
-								</li>
-								<li class="sc-row sc-row--b10">
-									<div>
-										<div class="sc-msg sc-msg--them">
-											<span class="sc-avatar">友</span>
-											<p class="sc-who">友だち</p>
-											<div class="sc-line">
-												<div class="sc-bubble">そんなのできるの？有難う！</div>
-												<span class="sc-time">21:03</span>
-											</div>
-										</div>
-									</div>
-								</li>
-								</ol>
-							</div>
-
-							<div class="sc-composer">
-								<span class="sc-field">メッセージを入力</span>
-								<span class="sc-send">送信</span>
-							</div>
-
-							<div class="sc-note sc-note--2">
-								<div class="sc-note-top">
-									<img class="sc-note-icon" src="../public/brand/muse.svg" alt="" width="20" height="20" decoding="async" />
-									<span class="sc-note-app">Muse</span>
-									<span class="sc-note-time">いま</span>
-								</div>
-								<p class="sc-note-title">友だちの依頼への返信を LINE に送ろうとしています</p>
-								<p class="sc-note-body">カレンダーに追加しました。</p>
-								<div class="sc-note-actions">
-									<span class="sc-note-btn">拒否</span>
-									<span class="sc-note-btn sc-note-btn--ok">
-										<span class="sc-roll"><span class="sc-roll-a">許可</span><span class="sc-roll-b">許可しました</span></span>
-										<span class="sc-touch"></span>
-									</span>
-								</div>
+						</div>
+						<span class="farrow" aria-hidden="true"><i></i></span>
+						<div class="fcard fcard--to">
+							<p class="fcard-label"><span class="chip chip--line"></span>LINE</p>
+							<div class="fouts">
+								<span class="fout fout-1">1対1のトーク</span>
+								<span class="fout fout-2">友だちとのグループ</span>
 							</div>
 						</div>
 					</div>
-				</div>				</div>
-				<div class="demo-side">
-					<h2 class="d-head">グループでも、あなたの&nbsp;bot</h2>
-					<p class="d-cap d-cap-1"><strong>自分の依頼</strong>は、確認なしでそのまま返ります。</p>
-					<p class="d-cap d-cap-2"><strong>ほかの人の依頼</strong>は、送る前にあなたのスマホに確認が届きます。</p>
-					<p class="d-cap d-cap-3">確認するかどうかは<strong>あなたが選べます</strong>。既定はこの形です。</p>
+					<p class="s-note">
+						自分で&nbsp;LINE&nbsp;公式アカウントを作る必要は<span class="mark"><span class="mark-fill"></span><span class="mark-text">ありません</span></span>
+					</p>
 				</div>
 			</section>
 
-			<!-- 5. 安心の4つの取り組み -->
+			<!-- ============ 3. 使い方3ステップ 11.2-18.2 ============ -->
+			<section class="sc sc-steps">
+				<div class="bg bg--night"></div>
+				<div class="deco deco--ribbon deco--ribbon-b"></div>
+				<div class="cam">
+					<h2 class="s-head s-head--on-night">使い方は&nbsp;3&nbsp;ステップ</h2>
+					<ol class="steps">
+						<li class="step step-1">
+							<span class="step-n">1</span>
+							<span class="step-t">公式アカウントを友だち追加</span>
+							<span class="step-b">数秒で終わります</span>
+						</li>
+						<li class="step step-2">
+							<span class="step-n">2</span>
+							<span class="step-t">ミニアプリで設定</span>
+							<span class="step-b">Muse か Grok Bot をつなぐ</span>
+						</li>
+						<li class="step step-3">
+							<span class="step-n">3</span>
+							<span class="step-t">グループトークに追加</span>
+							<span class="step-b">1対1のままでも使えます</span>
+						</li>
+					</ol>
+					<div class="say">
+						<p class="say-lead">あとは話しかけるだけ。</p>
+						<div class="say-bubble">
+							<span class="say-text"><span class="at">@bot</span> 来週の飲み会、日程調整して</span>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============ 4. グループの実演 18.2-33.0 ============ -->
+			<section class="sc sc-demo">
+				<div class="bg bg--day"></div>
+				<div class="demo-deco" aria-hidden="true"></div>
+				<div class="demo-grid">
+					<div class="phone">
+						<div class="screen">
+							<div class="bar">
+								<span class="bar-back"></span>
+								<span class="bar-title">飲み会の相談</span>
+								<span class="bar-n">4</span>
+							</div>
+							<div class="pane">
+								<ol class="chat">
+									<li class="row row--them r1">
+										<div class="row-in">
+											<span class="av av--f"></span>
+											<div class="col">
+												<p class="who">ユウタ</p>
+												<div class="line">
+													<div class="bub">来週、飲みに行こう</div>
+													<span class="tm">20:58</span>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--you r2">
+										<div class="row-in">
+											<div class="col">
+												<div class="line">
+													<span class="meta"><span class="read">既読</span><span class="tm">20:58</span></span>
+													<div class="bub bub--you">いいね</div>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--them r3">
+										<div class="row-in">
+											<span class="av av--g"></span>
+											<div class="col">
+												<p class="who">ミホ</p>
+												<div class="line">
+													<div class="bub">日程どうする？</div>
+													<span class="tm">20:59</span>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--you r4">
+										<div class="row-in">
+											<div class="col">
+												<div class="line">
+													<span class="meta"><span class="read">既読</span><span class="tm">21:00</span></span>
+													<div class="bub bub--you"><span class="at">@bot</span> 来週の飲み会、日程調整して</div>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--bot r5">
+										<div class="row-in">
+											<span class="av av--bot"></span>
+											<div class="col">
+												<p class="who">あなたの bot</p>
+												<div class="line">
+													<div class="bub bub--bot"><span class="dots"><i></i><i></i><i></i></span></div>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--bot r6">
+										<div class="row-in">
+											<span class="av av--bot"></span>
+											<div class="col">
+												<p class="who">あなたの bot</p>
+												<div class="line">
+													<div class="bub bub--bot">
+														候補です。<br />1. 12/16（火）19:00<br />2. 12/18（木）19:00<br />3. 12/19（金）19:00
+													</div>
+													<span class="tm">21:00</span>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--them r7">
+										<div class="row-in">
+											<span class="av av--f"></span>
+											<div class="col">
+												<p class="who">ユウタ</p>
+												<div class="line">
+													<div class="bub"><span class="at">@bot</span> 1で！</div>
+													<span class="tm">21:01</span>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--bot r8">
+										<div class="row-in">
+											<span class="av av--bot"></span>
+											<div class="col">
+												<p class="who">あなたの bot</p>
+												<div class="line">
+													<div class="bub bub--bot">カレンダーに追加しました。</div>
+													<span class="tm">21:01</span>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--you r9">
+										<div class="row-in">
+											<div class="col">
+												<div class="line">
+													<span class="meta"><span class="read">既読</span><span class="tm">21:02</span></span>
+													<div class="bub bub--you"><span class="at">@bot</span> 友だちのメールにも招待送って</div>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--bot r10">
+										<div class="row-in">
+											<span class="av av--bot"></span>
+											<div class="col">
+												<p class="who">あなたの bot</p>
+												<div class="line">
+													<div class="bub bub--bot">招待しました！</div>
+													<span class="tm">21:02</span>
+												</div>
+											</div>
+										</div>
+									</li>
+									<li class="row row--them r11">
+										<div class="row-in">
+											<span class="av av--f"></span>
+											<div class="col">
+												<p class="who">ユウタ</p>
+												<div class="line">
+													<div class="bub">そんなのできるの？有難う！</div>
+													<span class="tm">21:03</span>
+												</div>
+											</div>
+										</div>
+									</li>
+								</ol>
+							</div>
+							<div class="composer"><span class="field">メッセージを入力</span><span class="send"></span></div>
+						</div>
+					</div>
+
+					<div class="demo-side">
+						<h2 class="d-head">グループでも、あなたの&nbsp;bot</h2>
+						<div class="d-caps">
+							<p class="d-cap d-cap-1"><strong>自分の依頼</strong>は、<br />確認なしでそのまま返ります。</p>
+							<p class="d-cap d-cap-2"><strong>ほかの人の依頼</strong>は、送る前に<br />あなたのスマホに確認が届きます。</p>
+							<p class="d-cap d-cap-3">確認するかどうかは、<br /><strong>あなたが選べます</strong>。</p>
+						</div>
+					</div>
+				</div>
+
+				<div class="note">
+					<span class="note-tag">あなたのスマホ</span>
+					<div class="note-top">
+						<span class="chip chip--muse note-icon"></span>
+						<span class="note-app">Muse</span>
+						<span class="note-time">いま</span>
+					</div>
+					<p class="note-title">友だちの依頼への返信を&nbsp;LINE&nbsp;に送ろうとしています</p>
+					<p class="note-body">カレンダーに追加しました。</p>
+					<div class="note-acts">
+						<span class="note-btn">拒否</span>
+						<span class="note-btn note-btn--ok">
+							<span class="note-roll"><span class="note-roll-a">許可</span><span class="note-roll-b">許可しました</span></span>
+							<span class="note-touch"></span>
+						</span>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============ 5. 安心の4つ 33.0-38.4 ============ -->
 			<section class="sc sc-trust">
-				<h2 class="s-head">安心して使ってもらえるための4つの取り組み</h2>
-				<ul class="trust">
-					<li class="tcard tcard-1"><span class="tcard-n">1</span><span class="tcard-t">自分でもセルフホストできる</span><span class="tcard-b">自分の Cloudflare と LINE 公式アカウントで動かせます。</span></li>
-					<li class="tcard tcard-2"><span class="tcard-n">2</span><span class="tcard-t">24時間で自動削除</span><span class="tcard-b">トークの往復も、グループとの紐付けも消えます。</span></li>
-					<li class="tcard tcard-3"><span class="tcard-n">3</span><span class="tcard-t">自分宛て以外は読まない</span><span class="tcard-b">ほかの発言は保存せずに捨てます。</span></li>
-					<li class="tcard tcard-4"><span class="tcard-n">4</span><span class="tcard-t">ソースコード公開</span><span class="tcard-b">GitHub で誰でも中身を確かめられます。</span></li>
-				</ul>
+				<div class="bg bg--night"></div>
+				<div class="deco deco--orb"></div>
+				<div class="cam">
+					<h2 class="s-head s-head--on-night">安心して使うための&nbsp;4&nbsp;つ</h2>
+					<ul class="trust">
+						<li class="tcard tcard-1">
+							<span class="tglyph">
+								<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 41 12v12c0 11-7 18-17 21C14 42 7 35 7 24V12z" /></svg>
+							</span>
+							<span class="tcard-t">セルフホストできる</span>
+							<span class="tcard-b">自分の&nbsp;Cloudflare&nbsp;と公式アカウントで動かせます</span>
+						</li>
+						<li class="tcard tcard-2">
+							<span class="tglyph">
+								<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" /><path d="M24 13v12l8 5" /></svg>
+							</span>
+							<span class="tcard-t">24&nbsp;時間で自動削除</span>
+							<span class="tcard-b">やりとりの記録は残しません</span>
+						</li>
+						<li class="tcard tcard-3">
+							<span class="tglyph">
+								<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="8" /><path d="M32 24v4a6 6 0 0 0 9 5M24 7a17 17 0 1 0 12 29" /></svg>
+							</span>
+							<span class="tcard-t">bot&nbsp;宛てだけ読む</span>
+							<span class="tcard-b">グループのほかの発言は読みません</span>
+						</li>
+						<li class="tcard tcard-4">
+							<span class="tglyph">
+								<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 14 6 24l12 10M30 14l12 10-12 10" /></svg>
+							</span>
+							<span class="tcard-t">ソースコード公開</span>
+							<span class="tcard-b">誰でも中身を確かめられます</span>
+						</li>
+					</ul>
+				</div>
 			</section>
 
-			<!-- 6. 最後 -->
+			<!-- 最後の緑の面。場面 6 の下に敷く。 -->
+			<div class="end-plane"></div>
+
+			<!-- ============ 6. 締め 38.4-42.0 ============ -->
 			<section class="sc sc-end">
-				<p class="e-free">完全無料</p>
-				<p class="e-cta">「LINE Bot連携」を友だち追加</p>
-				<p class="e-url">line2bot.com</p>
-				<img class="e-qr" src="../public/qr-line-friend.svg" alt="" width="260" height="260" />
+				<div class="end-card">
+					<div class="end-qr">
+						<img src="../public/qr-line-friend.svg" alt="" width="250" height="250" />
+						<span class="end-qr-cap">友だち追加</span>
+					</div>
+					<div class="end-copy">
+						<p class="end-brand"><span class="chip chip--brand"></span>LINE&nbsp;Bot連携</p>
+						<p class="end-url">line2bot.com</p>
+						<p class="end-free">完全無料</p>
+					</div>
+				</div>
 			</section>
 
-			<p id="wordmark">LINE Bot連携</p>
-			<div id="progress"></div>
+			<!-- 画面じゅうを払う色面。場面の入れ替わりを隠す。 -->
+			<div class="wipe wipe-1"></div>
+			<div class="wipe wipe-2"></div>
+			<div class="wipe wipe-3"></div>
+			<div class="wipe wipe-4"></div>
+
+			<p id="wordmark"><span class="chip chip--brand"></span>LINE&nbsp;Bot連携</p>
+			<div id="track"><div id="progress"></div></div>
 		</div>
 
 		<script src="pv.js"></script>
