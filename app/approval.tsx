@@ -26,7 +26,7 @@ export function Approval({ nav, me, onMe }: { nav: Nav; me: MeView; onMe: (me: M
 	return (
 		<Page title="返信する前に確認する？" step={nav.step} steps={nav.steps}>
 			<p class="lead">
-				LINE に返信が送られる前に、あなたの確認を挟むかどうかを選びます。確認は Grok Bot や Muse の画面に届きます。この設定はあとから変えられます。
+				LINE に返信が送られる前に、あなたの確認を挟むかどうかを選びます。確認は Muse や Grok Bot の画面に届きます。この設定はあとから変えられます。
 			</p>
 			<form
 				onSubmit={(e) => {
