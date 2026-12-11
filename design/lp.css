@@ -14,10 +14,7 @@
 	--lp-shell: 72rem;
 
 	--lp-radius-panel: 20px;
-	--lp-radius-phone: 34px;
-	--lp-radius-bubble: 16px;
 
-	--lp-lift: 0 22px 48px -28px rgb(0 0 0 / 0.35), 0 3px 10px -6px rgb(0 0 0 / 0.12);
 	--lp-lift-strong: 0 28px 60px -26px rgb(0 0 0 / 0.42), 0 4px 12px -6px rgb(0 0 0 / 0.16);
 
 	/* ボタンと強調の緑。白ヌキの文字で AA を満たすところまで濃くしてある
@@ -28,7 +25,6 @@
 
 	/* 面から浮かせる線。背景がどの帯でも、どちらのテーマでも同じだけ浮く。 */
 	--lp-edge: color-mix(in oklab, var(--text) 12%, transparent);
-	--lp-bezel: color-mix(in oklab, var(--text) 8%, var(--bg));
 }
 
 *,
@@ -173,10 +169,6 @@ a {
 	background: var(--bg-sub);
 }
 
-.section--pale {
-	background: var(--primary-pale);
-}
-
 /* ---------- ヘッダー ---------- */
 
 .site-head {
@@ -200,6 +192,14 @@ a {
 	font-size: var(--lp-small);
 	font-weight: 800;
 	text-decoration: none;
+	white-space: nowrap;
+}
+
+/* 320px だと「友だち追加（無料）」が2行に割れるので、狭いときは（無料）を外す。 */
+@media (max-width: 400px) {
+	.head-cta-free {
+		display: none;
+	}
 }
 
 .head-right {
@@ -285,13 +285,18 @@ a {
 
 /* ---------- ファーストビュー ---------- */
 
+/* 緑を2か所だけ薄く置いて、白い帯との境目を作る。 */
 .hero {
-	padding-block: clamp(2rem, 1rem + 4vw, 4rem) var(--lp-section);
+	padding-block: clamp(1.75rem, 1rem + 2.2vw, 3rem) clamp(3rem, 2rem + 3.5vw, 4.75rem);
+	background:
+		radial-gradient(ellipse 58% 54% at 78% 36%, color-mix(in oklab, var(--primary) 13%, transparent), transparent 70%),
+		radial-gradient(ellipse 45% 42% at 15% 12%, color-mix(in oklab, var(--primary-pale) 75%, transparent), transparent 70%),
+		var(--bg);
 }
 
 .hero-grid {
 	display: grid;
-	gap: clamp(2.5rem, 1.5rem + 5vw, 4.5rem);
+	gap: clamp(2rem, 1.2rem + 3.5vw, 3.5rem);
 	align-items: center;
 }
 
@@ -318,118 +323,132 @@ a {
 	color: var(--text-sub);
 }
 
-.note {
-	font-size: var(--lp-small);
-	color: var(--text-sub);
+/* 見出しは「完全無料でLINEに」「Muse、Grok Botを連携」の2行。
+   列に入る大きさまで字を小さくするので、2行目の中では折らない。 */
+.hero-text h1 {
+	display: grid;
+	gap: 0.18em;
+	font-size: min(var(--lp-display), 8.6cqw);
+	line-height: 1.25;
 }
 
-/* 「完全無料」だけ緑にして、見出しの中で最初に目に入るようにする。 */
-h1 em {
-	color: var(--lp-green);
-	font-style: normal;
+.hero-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.14em 0;
 }
 
-/* 各社の公式の素材をそのまま使う。色や形は変えない。 */
-.h1-agent {
+.hero-line--agents {
+	font-size: min(0.82em, 6.2cqw);
+	gap: 0.18em 0;
+}
+
+/* 「完全無料」は緑のピルにして、見出しの中で最初に目に入るようにする。 */
+.hero-free {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.18em;
+	padding: 0.1em 0.36em 0.12em;
+	margin-inline-end: 0.08em;
+	border-radius: 999px;
+	background: var(--lp-green);
+	color: #ffffff;
+	line-height: 1.15;
+}
+
+.hero-brand,
+.hero-agent {
+	display: inline-flex;
+	align-items: center;
 	white-space: nowrap;
 }
 
-.h1-agent img {
+.hero-brand {
+	gap: 0.16em;
+}
+
+/* LINE の公式のマークは改変せず、LINE の緑の角丸の上にそのまま置く。 */
+.hero-mark {
+	display: inline-grid;
+	place-items: center;
 	flex: none;
-	inline-size: 0.84em;
-	block-size: 0.84em;
+	inline-size: 0.94em;
+	block-size: 0.94em;
+	border-radius: 0.22em;
+	background: #06c755;
+}
+
+.hero-mark img {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
 	object-fit: contain;
 }
 
-.qr-row {
-	display: none;
-	align-items: center;
-	gap: 14px;
-	margin-block-start: 8px;
+/* 各社の公式の素材をそのまま使う。色や形は変えない。 */
+.hero-agent {
+	gap: 0.2em;
+	padding: 0.08em 0.3em 0.1em 0.16em;
+	border: 1px solid var(--lp-edge);
+	border-radius: 0.34em;
+	background: var(--bg);
+	box-shadow: 0 2px 8px -2px rgb(17 17 17 / 0.08);
+	line-height: 1.2;
 }
 
-.qr-row p {
-	max-inline-size: 13rem;
+.hero-agent img {
+	flex: none;
+	inline-size: 0.86em;
+	block-size: 0.86em;
+	border-radius: 0.2em;
+	object-fit: contain;
+}
+
+/* 嬉しいところ3つ。節を立てず、ファーストビューの中で短く見せる。 */
+.hero-points {
+	display: grid;
+	gap: 9px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
 	font-size: var(--lp-small);
 	color: var(--text-sub);
 }
 
-.qr-row--lg {
-	gap: 18px;
+.hero-points li {
+	position: relative;
+	padding-inline-start: 1.75em;
+	line-height: 1.55;
 }
 
-.qr-row--lg p {
-	max-inline-size: 15rem;
-	font-size: var(--lp-text);
+/* 緑のチェック。枠線2本を回して描く。 */
+.hero-points li::before {
+	content: "";
+	position: absolute;
+	inset-block-start: 0.3em;
+	inset-inline-start: 0.3em;
+	inline-size: 0.44em;
+	block-size: 0.8em;
+	border-inline-end: 2px solid var(--lp-green);
+	border-block-end: 2px solid var(--lp-green);
+	rotate: 45deg;
 }
 
-.qr {
-	flex: none;
-	padding: 6px;
-	border: 1px solid var(--lp-edge);
-	border-radius: 12px;
-	background: #ffffff;
+.hero-points strong {
+	margin-inline-end: 0.5em;
+	color: var(--text);
+	font-weight: 700;
 }
 
-@media (min-width: 960px) {
-	.qr-row {
-		display: flex;
-	}
+.hero-by {
+	font-size: var(--lp-small);
+	color: var(--text-sub);
 }
 
 /* 列いっぱいに広げる。中のデモは自分で最大幅を持って中央に寄る。 */
 .hero-media {
 	justify-self: stretch;
 	min-inline-size: 0;
-}
-
-/* 見出しは「LINE に」「bot を連携」の2行で固定する。
-   2行目は折らないので、列に入る大きさまで字を小さくする。 */
-.hero-text h1 {
-	font-size: min(var(--lp-display), 8.2cqw);
-	text-wrap: nowrap;
-}
-
-.hero-text h1 > span {
-	display: block;
-}
-
-/* ---------- 嬉しい3つのポイント ---------- */
-
-.points {
-	display: grid;
-	gap: var(--lp-gap);
-	margin: var(--lp-gap) 0 0;
-	padding: 0;
-	list-style: none;
-}
-
-.point {
-	display: grid;
-	gap: 10px;
-	align-content: start;
-	padding-block-start: 16px;
-	border-block-start: 2px solid var(--text);
-}
-
-.point p {
-	margin: 0;
-	color: var(--text-sub);
-}
-
-.point .point-claim {
-	font-weight: 700;
-	color: var(--text);
-}
-
-@media (min-width: 760px) {
-	.points {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		column-gap: clamp(1.5rem, 3vw, 2.5rem);
-	}
 }
 
 /* ---------- 動画で見る ---------- */
@@ -439,11 +458,6 @@ h1 em {
 	justify-items: center;
 	gap: 18px;
 	text-align: center;
-}
-
-.watch-lead {
-	max-inline-size: 34rem;
-	color: var(--text-sub);
 }
 
 /* 16:9 のまま、節の幅いっぱいまで。自動では再生しない。 */
@@ -456,15 +470,6 @@ h1 em {
 	border: 1px solid var(--lp-edge);
 	border-radius: var(--lp-radius-panel);
 	background: var(--bg-sub);
-}
-
-.watch-alt {
-	max-inline-size: 48rem;
-	margin-block-start: 6px;
-	font-size: var(--lp-small);
-	line-height: var(--lh-text);
-	color: var(--text-sub);
-	text-align: start;
 }
 
 /* ---------- 使い方 ---------- */
@@ -540,13 +545,13 @@ h1 em {
 	}
 }
 
-/* 各段の小さな画面の見本。画像は使わず、枠と帯で描く。 */
+/* 各段の小さな画面の見本。実際の数字や LINE の認証バッジは描かない。 */
 .flow-mock {
 	display: grid;
 	align-content: center;
 	gap: 7px;
 	/* 3段の見出しが同じ高さから始まるよう、見本の高さをそろえる */
-	min-block-size: 104px;
+	min-block-size: 142px;
 	inline-size: 100%;
 	padding: 12px;
 	border: 1px solid var(--divider);
@@ -556,15 +561,42 @@ h1 em {
 	line-height: 1.4;
 }
 
-.m-title {
-	font-weight: 700;
+/* ① 公式アカウントのプロフィール画面。 */
+.flow-mock--add {
+	align-content: start;
+	justify-items: center;
+	gap: 3px;
+	overflow: hidden;
+	padding: 0 12px 12px;
+	background: var(--bg);
+	text-align: center;
+}
+
+.m-cover {
+	justify-self: stretch;
+	block-size: 44px;
+	margin-inline: -12px;
+	background: linear-gradient(135deg, color-mix(in oklab, var(--primary) 58%, #ffffff), color-mix(in oklab, var(--primary) 18%, #ffffff));
 }
 
 .m-avatar {
-	inline-size: 26px;
-	block-size: 26px;
+	inline-size: 42px;
+	block-size: 42px;
+	margin-block-start: -21px;
+	border: 2px solid var(--bg);
 	border-radius: 50%;
-	background: color-mix(in oklab, var(--text) 16%, var(--bg));
+	object-fit: cover;
+}
+
+.m-name {
+	margin-block-start: 2px;
+	font-weight: 700;
+}
+
+.m-actions {
+	display: flex;
+	gap: 6px;
+	margin-block-start: 8px;
 }
 
 .m-btn {
@@ -583,6 +615,7 @@ h1 em {
 	color: var(--lp-green);
 }
 
+/* ② ミニアプリの設定画面。 */
 .m-row {
 	display: flex;
 	align-items: center;
@@ -614,31 +647,62 @@ h1 em {
 	background: transparent;
 }
 
-.m-members {
-	display: flex;
-	gap: 5px;
-}
-
-.m-members i {
-	inline-size: 20px;
-	block-size: 20px;
-	border-radius: 50%;
-	background: color-mix(in oklab, var(--text) 16%, var(--bg));
-}
-
-/* ④ 話しかけるだけ。流れの行き先なので、段と同じ枠で受ける。 */
-.flow-done {
-	position: relative;
-	margin-block-start: clamp(2.25rem, 4vw, 2.75rem);
-	padding: 16px 20px;
-	border: 2px solid var(--lp-green);
-	border-radius: var(--lp-radius-panel);
-	font-size: clamp(1rem, 0.9rem + 0.5vw, 1.125rem);
-	font-weight: 700;
+/* ③ グループに参加したところ。顔写真は架空のアカウントのもの。 */
+.flow-mock--group {
+	justify-items: center;
+	gap: 9px;
+	background: var(--bg);
 	text-align: center;
 }
 
-.flow-done::before {
+.m-gtitle {
+	font-weight: 700;
+}
+
+.m-members {
+	display: flex;
+}
+
+.m-members img {
+	inline-size: 34px;
+	block-size: 34px;
+	border: 2px solid var(--bg);
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.m-members img + img {
+	margin-inline-start: -6px;
+}
+
+.m-members .m-members-bot {
+	border-color: var(--lp-green);
+	background: var(--bg);
+}
+
+.m-sys {
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: color-mix(in oklab, var(--text) 8%, var(--bg));
+	font-size: 0.6875rem;
+}
+
+/* ④ 話しかけるだけ。流れの行き先なので、トークの送信の吹き出しで受ける。 */
+.steps-done {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	gap: 10px;
+	max-inline-size: 40rem;
+	margin: clamp(2.25rem, 4vw, 2.75rem) auto 0;
+	padding: 20px 24px;
+	border: 1px solid color-mix(in oklab, var(--primary) 32%, transparent);
+	border-radius: var(--lp-radius-panel);
+	background: var(--bg);
+	text-align: center;
+}
+
+.steps-done::before {
 	content: "";
 	position: absolute;
 	inset-block-start: calc(-1 * clamp(2.25rem, 4vw, 2.75rem) / 2);
@@ -649,6 +713,35 @@ h1 em {
 	border-inline-end: 3px solid var(--lp-green);
 	rotate: 135deg;
 	translate: -50% -50%;
+}
+
+.steps-done-lead {
+	font-size: var(--lp-small);
+	font-weight: 700;
+	color: var(--ok);
+}
+
+.steps-prompt {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 10px 18px;
+	border-radius: 18px 18px 4px 18px;
+	background: #98e674;
+	color: var(--text);
+	font-size: clamp(0.9375rem, 0.88rem + 0.35vw, 1.125rem);
+	font-weight: 700;
+	line-height: 1.45;
+}
+
+.steps-mention {
+	padding: 1px 6px;
+	border-radius: 6px;
+	background: rgb(255 255 255 / 0.65);
+	color: #0b5d8a;
+	font-weight: 800;
 }
 
 /* ---------- 安心して使えるしくみ ---------- */
@@ -930,36 +1023,7 @@ h1 em {
 	height: 17px;
 }
 
-/* ---------- 最後の帯とフッター ---------- */
-
-.cta {
-	display: grid;
-	justify-items: center;
-	gap: 14px;
-	text-align: center;
-}
-
-.cta p {
-	max-inline-size: 30rem;
-	color: var(--text-sub);
-}
-
-.cta-row {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: center;
-	gap: 16px 32px;
-	margin-block-start: 10px;
-}
-
-.qr-row--cta {
-	margin-block-start: 0;
-}
-
-.qr-row--cta p {
-	max-inline-size: none;
-}
+/* ---------- フッター ---------- */
 
 .site-foot {
 	padding-block: 32px 48px;
@@ -991,17 +1055,18 @@ h1 em {
 /* ---------- 強制カラー ---------- */
 
 @media (forced-colors: active) {
-	.phone,
-	.approve-card,
-	.bubble,
-	.chip,
-	.pseudo-btn,
-	.badges li {
+	.sc-phone,
+	.sc-bubble,
+	.sc-note,
+	.sc-note-btn,
+	.hero-agent,
+	.hero-free,
+	.steps-prompt,
+	.m-btn {
 		border: 1px solid CanvasText;
 	}
 
-	.btn-primary,
-	.pseudo-btn--primary {
+	.btn-primary {
 		border: 1px solid ButtonText;
 	}
 

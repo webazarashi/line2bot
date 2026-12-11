@@ -1,36 +1,41 @@
-/* ファーストビューのデモ。すべて .stage の中に閉じる。
-   静止した状態（ここに書いてある状態）が「最後の1枚」で、JS が
-   data-demo="play" を付けたときだけ、[data-demo="play"] の中の
-   アニメーションがその1枚を組み立て直す。
-   色・角丸は design/tokens.css と design/lp.css の変数だけを使う。 */
+/* ファーストビューの LINE 風グループトークのデモ。すべて .stage の中に閉じる。
+   静止した状態（ここに書いてある状態）が「最後の1枚」で、JS が data-demo="play"
+   を付けたときだけ、[data-demo="play"] の中の動きがその1枚を組み立て直す。
+
+   外から借りるのは design/tokens.css の色と、--lp-green・--lp-lift-strong だけ。
+   端末まわりの寸法と色は .stage の中で閉じる。 */
 
 .stage {
-	--sc-w: 320px; /* 端末の外形。中の寸法はすべてこれを基準にした実寸 */
-	--sc-bezel: 10px;
-	--sc-pad: 14px;
-	--sc-gap: 10px;
-	/* トーク画面の地。青みがかった灰色で、白い吹き出しが浮いて見える。
-	   この上の小さな字（時刻・既読・名前）は --text-sub で 5.27:1。 */
-	--sc-chat: #d9e2ec;
-	--sc-pane: 516px; /* 9つのやりとりが最後に全部おさまる高さ */
+	--sc-w: 320px;
+	--sc-bezel: 9px;
+	--sc-pad: 10px;
+	--sc-gap: 9px;
+
+	--sc-frame: #1c1f24;
+	--sc-frame-radius: 38px;
+	--sc-talk-bg: #8cabd9;
+	--sc-head-bg: #7e9ec9;
+	--sc-you-bg: #98e674;
+	--sc-them-bg: #ffffff;
+	--sc-meta-ink: #1f2f46;
+	--sc-edge: color-mix(in oklab, var(--text) 18%, transparent);
 
 	position: relative;
-	overflow: clip;
+	overflow: visible;
 	inline-size: 100%;
-	max-inline-size: 26rem;
-	block-size: 636px;
+	max-inline-size: 340px;
+	block-size: 616px;
 	margin-inline: auto;
 }
 
-/* 端末は 320px の実寸で描くので、それが入らない幅では、中の組み方を変えずに
-   そのまま縮める。字の大きさも余白も、見え方の比は変わらない。 */
+/* 320px 幅など端末実寸（320px）が入らない画面では、比率を保ったまま縮める。 */
 @media (max-width: 375px) {
 	.stage {
-		block-size: 500px;
+		block-size: 532px;
 	}
 
 	.sc-phone {
-		scale: 0.78;
+		scale: 0.86;
 		transform-origin: top center;
 	}
 }
@@ -39,30 +44,62 @@
 
 .sc-phone {
 	position: absolute;
-	inset-block-start: 16px;
+	inset-block-start: 4px;
 	inset-inline-start: 50%;
 	translate: -50% 0;
 	inline-size: var(--sc-w);
-	block-size: 700px; /* 下 13% ほどを .stage が切る */
+	block-size: 604px;
 	padding: var(--sc-bezel);
-	border: 1px solid var(--lp-edge);
-	border-radius: 40px;
-	background: var(--lp-bezel);
+	border: 1px solid rgb(255 255 255 / 0.14);
+	border-radius: var(--sc-frame-radius);
+	background: var(--sc-frame);
 	box-shadow: var(--lp-lift-strong);
 }
 
-/* 画面は「見える高さ＋少し」で組む。はみ出した下の帯は .stage が切るので、
-   入力欄は切られず、端末だけが下に続いて見える。 */
 .sc-screen {
 	position: relative;
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
-	block-size: 680px;
+	block-size: 100%;
 	border-radius: 30px;
-	background: var(--bg);
-	font-size: 13.5px;
-	line-height: 1.5;
+	background: var(--sc-talk-bg);
+	color: var(--text);
+	font-size: 12.5px;
+	line-height: 1.45;
+}
+
+/* ---------- ステータスバー ---------- */
+
+.sc-statusbar {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	flex: none;
+	padding: 7px 18px 3px;
+	background: var(--sc-head-bg);
+	color: #152236;
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.sc-status-time {
+	justify-self: start;
+	font-variant-numeric: tabular-nums;
+}
+
+.sc-notch {
+	inline-size: 68px;
+	block-size: 17px;
+	border-radius: 999px;
+	background: #111317;
+}
+
+.sc-status-icons {
+	justify-self: end;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
 }
 
 /* ---------- トークのヘッダー ---------- */
@@ -71,48 +108,52 @@
 	display: flex;
 	flex: none;
 	align-items: center;
-	gap: 8px;
-	padding: 12px var(--sc-pad);
-	border-block-end: 1px solid var(--divider);
+	gap: 5px;
+	padding: 6px 12px 9px;
+	border-block-end: 1px solid rgb(21 34 54 / 0.08);
+	background: var(--sc-head-bg);
+	color: #152236;
 }
 
-.sc-head-avatar {
-	display: grid;
-	flex: none;
+.sc-head-back {
+	display: inline-grid;
 	place-items: center;
-	inline-size: 26px;
-	block-size: 26px;
-	border-radius: 50%;
-	background: color-mix(in oklab, var(--text) 14%, var(--bg));
-	color: var(--text-sub);
-	font-size: 11px;
-	font-weight: 700;
+	flex: none;
+	margin-inline-end: 2px;
 }
 
 .sc-head-title {
-	font-size: 14px;
-	font-weight: 700;
+	font-size: 13.5px;
+	font-weight: 800;
+	letter-spacing: -0.01em;
 }
 
 .sc-head-meta {
-	font-size: 11px;
-	color: var(--text-sub);
+	font-size: 12px;
+	font-weight: 700;
+	/* ヘッダーの水色の上で 4.5:1 を満たす濃さ（#7e9ec9 との比 5.87:1）。 */
+	color: #152236;
+}
+
+.sc-head-tools {
+	display: inline-flex;
+	align-items: center;
+	gap: 11px;
+	margin-inline-start: auto;
+	color: #1f3047;
 }
 
 /* ---------- トークの本文 ---------- */
 
-/* 新しい発言は下にたまり、古い発言はヘッダーの下へ押し出されて薄れる。
-   高さを決め打ちにして、入力欄が .stage に切られないようにする。 */
 .sc-pane {
 	position: relative;
-	background: var(--sc-chat);
-	flex: none;
-	block-size: var(--sc-pane);
+	flex: 1;
+	min-block-size: 0;
 	overflow: hidden;
-	mask-image: linear-gradient(to bottom, transparent 0, #000 24px);
+	background: var(--sc-talk-bg);
+	mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
 }
 
-/* 下端に貼りつけて上へ積む。発言が増えると、そのぶん上へ流れていく。 */
 .sc-list {
 	position: absolute;
 	inset-inline: 0;
@@ -120,12 +161,10 @@
 	display: flex;
 	flex-direction: column;
 	margin: 0;
-	padding: var(--sc-pad);
+	padding: 10px var(--sc-pad) 12px;
 	list-style: none;
 }
 
-/* 1行ぶんの器。grid-template-rows を 0fr から 1fr にすると、
-   上の発言を押し上げながら高さが開く。 */
 .sc-row {
 	display: grid;
 	grid-template-rows: 1fr;
@@ -136,16 +175,10 @@
 	min-block-size: 0;
 }
 
-/* 相手の発言は「顔・名前・吹き出し」、自分の発言は右に寄せて既読と時刻を
-   吹き出しの手前に置く。時刻を下ではなく横に置くので、高さは増えない。 */
 .sc-msg {
-	display: grid;
-	grid-template-areas: "av who" "av line";
-	grid-template-columns: auto minmax(0, 1fr);
-	column-gap: 7px;
-	row-gap: 2px;
-	/* 顔と時刻の分だけ内側に寄るので、器そのものは目いっぱい使う */
-	max-inline-size: 100%;
+	display: flex;
+	align-items: flex-start;
+	gap: 7px;
 	margin-block-start: var(--sc-gap);
 }
 
@@ -154,112 +187,141 @@
 }
 
 .sc-msg--you {
-	grid-template-areas: "line";
-	grid-template-columns: minmax(0, 1fr);
-	justify-self: end;
-	margin-inline-start: auto;
-}
-
-.sc-avatar {
-	display: grid;
-	grid-area: av;
-	place-items: center;
-	align-self: start;
-	inline-size: 26px;
-	block-size: 26px;
-	border-radius: 50%;
-	background: color-mix(in oklab, var(--text) 16%, var(--bg));
-	color: var(--text-sub);
-	font-size: 11px;
-	font-weight: 700;
-}
-
-.sc-avatar--bot {
-	background: color-mix(in oklab, var(--text) 82%, var(--bg));
-}
-
-.sc-avatar--bot::after {
-	content: "";
-	inline-size: 11px;
-	block-size: 11px;
-	border: 2px solid var(--bg);
-	border-radius: 50%;
-}
-
-.sc-line {
-	display: flex;
-	grid-area: line;
-	align-items: flex-end;
-	gap: 5px;
-	min-inline-size: 0;
-}
-
-.sc-msg--you .sc-line {
 	justify-content: flex-end;
 }
 
-.sc-meta {
-	display: grid;
+.sc-avatar {
+	display: inline-grid;
+	place-items: center;
 	flex: none;
-	justify-items: end;
-	gap: 1px;
+	inline-size: 28px;
+	block-size: 28px;
+	margin-block-start: 2px;
+	border-radius: 50%;
+	font-size: 11px;
+	font-weight: 800;
+	box-shadow: 0 1px 2px rgb(15 23 42 / 0.14);
 }
 
-.sc-time,
-.sc-read {
-	flex: none;
-	color: var(--text-sub);
-	font-size: 10px;
-	line-height: 1.3;
-	white-space: nowrap;
+.sc-avatar--friend {
+	background: #e5ebf4;
+	color: #2a3c56;
+}
+
+.sc-avatar--bot {
+	background: #ffffff;
+	border: 1.5px solid var(--primary);
+}
+
+.sc-avatar--bot img {
+	display: block;
+	inline-size: 16px;
+	block-size: 16px;
+	object-fit: contain;
+}
+
+.sc-msg-body {
+	display: grid;
+	gap: 3px;
+	justify-items: start;
+	min-inline-size: 0;
+	max-inline-size: calc(100% - 36px);
 }
 
 .sc-who {
-	grid-area: who;
 	margin: 0;
-	font-size: 11px;
+	padding-inline-start: 2px;
+	font-size: 10.5px;
 	font-weight: 700;
-	color: var(--text-sub);
+	color: var(--sc-meta-ink);
+}
+
+.sc-bubble-wrap {
+	display: flex;
+	align-items: flex-end;
+	gap: 5px;
+	max-inline-size: 100%;
+}
+
+.sc-bubble-wrap--you {
+	justify-content: flex-end;
+	max-inline-size: 92%;
 }
 
 .sc-bubble {
-	/* 「して」だけが次の行に残らないよう、文節で折る */
+	position: relative;
+	padding: 7px 11px;
+	border-radius: 15px;
+	font-size: 12.5px;
+	line-height: 1.45;
 	word-break: auto-phrase;
-	padding: 8px 12px;
-	border-radius: var(--lp-radius-bubble);
-	font-size: 13.5px;
-	line-height: 1.5;
+	box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
 }
 
 .sc-bubble p {
 	margin: 0;
 }
 
-/* 自分の発言は緑。文字は #111111 のままで 8.37:1。 */
-.sc-msg--you .sc-bubble {
-	border-end-end-radius: 5px;
-	background: var(--primary);
-	color: var(--on-primary);
-}
-
-.sc-msg--them .sc-bubble {
-	border-end-start-radius: 5px;
-	background: var(--bg);
-	color: var(--text);
-}
-
+/* 左側（友だち・bot）の白い吹き出しと、左上のしっぽ。 */
+.sc-msg--them .sc-bubble,
 .sc-msg--bot .sc-bubble {
-	border: 1px solid var(--lp-edge);
-	border-end-start-radius: 5px;
-	background: var(--primary-pale);
+	border-start-start-radius: 4px;
+	background: var(--sc-them-bg);
 	color: var(--text);
+}
+
+.sc-msg--them .sc-bubble::before,
+.sc-msg--bot .sc-bubble::before {
+	content: "";
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: -5px;
+	inline-size: 8px;
+	block-size: 9px;
+	background: var(--sc-them-bg);
+	clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
+/* 右側（あなた）の黄緑の吹き出しと、右上のしっぽ。 */
+.sc-msg--you .sc-bubble {
+	border-start-end-radius: 4px;
+	background: var(--sc-you-bg);
+	color: var(--text);
+}
+
+.sc-msg--you .sc-bubble::after {
+	content: "";
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: -5px;
+	inline-size: 8px;
+	block-size: 9px;
+	background: var(--sc-you-bg);
+	clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.sc-meta {
+	flex: none;
+	font-size: 9.5px;
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--sc-meta-ink);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.sc-meta--you {
+	display: grid;
+	justify-items: end;
+	text-align: right;
 }
 
 .sc-mention {
-	padding-inline: 3px;
+	padding: 0 3px;
 	border-radius: 4px;
-	background: color-mix(in oklab, currentColor 16%, transparent);
-	font-weight: 700;
+	background: rgb(11 93 138 / 0.12);
+	color: #09527a;
+	font-weight: 800;
 }
 
 /* 入力中の3点。静止した状態では場所を取らない。 */
@@ -273,17 +335,14 @@
 }
 
 .sc-typing i {
-	inline-size: 6px;
-	block-size: 6px;
+	inline-size: 5px;
+	block-size: 5px;
 	border-radius: 50%;
 	background: var(--text-sub);
 }
 
-.sc-bubble--bot {
-	position: relative;
-}
-
-/* 入力中から返事へ、同じ吹き出しのまま高さが開く。 */
+/* 候補の吹き出しは、空のまま高さだけ伸ばしてから文字を出す。
+   伸びている途中に文字を重ねると、3行目が下で切れて見えてしまう。 */
 .sc-grow {
 	display: grid;
 	grid-template-rows: 1fr;
@@ -301,52 +360,64 @@
 	flex: none;
 	align-items: center;
 	gap: 8px;
-	padding: 8px var(--sc-pad);
+	padding: 7px 10px 10px;
 	border-block-start: 1px solid var(--divider);
+	background: #ffffff;
+}
+
+.sc-plus {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	inline-size: 28px;
+	block-size: 28px;
+	border-radius: 50%;
+	color: #4b5563;
 }
 
 .sc-field {
 	flex: 1;
 	min-inline-size: 0;
-	padding: 7px 12px;
-	border: 1px solid var(--divider);
+	padding: 6px 12px;
+	border: 1px solid #e5e7eb;
 	border-radius: 999px;
-	background: var(--bg-sub);
-	color: var(--text-sub);
-	font-size: 12.5px;
+	background: #f3f4f6;
+	/* 灰色の入力欄の上で 4.5:1 を満たす濃さ（#f3f4f6 との比 4.94:1）。 */
+	color: #646b76;
+	font-size: 12px;
 }
 
 .sc-send {
+	display: inline-grid;
+	place-items: center;
 	flex: none;
-	padding: 7px 13px;
-	border-radius: 999px;
-	background: var(--primary);
-	color: var(--on-primary);
-	font-size: 12.5px;
-	font-weight: 700;
+	inline-size: 30px;
+	block-size: 30px;
+	border-radius: 50%;
+	background: var(--lp-green);
+	color: #ffffff;
 }
 
-/* ---------- 通知 ----------
-   承認を求めるのは Grok Bot や Muse のアプリなので、トークの中のカードでは
-   なく、端末の上から降りてくる通知として描く。Apple の画面を写したものでは
-   なく、どの OS にもある通知の形を自分たちの色で組んだもの。
-   アイコンは文字も社名も持たない抽象の図形。 */
+/* ---------- Muse からの確認の通知 ---------- */
 
 .sc-note {
 	position: absolute;
-	inset-block-start: 10px;
+	inset-block-start: 28px;
 	inset-inline: 8px;
-	z-index: 2;
+	z-index: 3;
 	display: grid;
-	gap: 7px;
-	padding: 12px 14px;
-	border: 1px solid var(--lp-edge);
-	border-radius: 22px;
-	background: var(--bg);
-	box-shadow: var(--lp-lift-strong);
+	gap: 6px;
+	padding: 12px 13px;
+	border: 1px solid rgb(17 17 17 / 0.12);
+	border-radius: 20px;
+	background: rgb(255 255 255 / 0.96);
+	backdrop-filter: blur(12px);
+	box-shadow:
+		0 18px 36px -14px rgb(15 23 42 / 0.38),
+		0 4px 10px -4px rgb(15 23 42 / 0.16);
 
-	/* 静止した状態では、通知はもう消えている */
-	translate: 0 -130%;
+	/* 静止した状態では、通知はもう消えている。 */
+	translate: 0 -135%;
 	opacity: 0;
 }
 
@@ -358,17 +429,28 @@
 	color: var(--text-sub);
 }
 
-/* 承認を求めてくるのはエージェントのアプリなので、その公式の素材をそのまま使う。 */
 .sc-note-icon {
+	display: inline-grid;
 	flex: none;
-	inline-size: 20px;
-	block-size: 20px;
-	border-radius: 6px;
+	place-items: center;
+	inline-size: 24px;
+	block-size: 24px;
+	border: 1px solid var(--divider);
+	border-radius: 7px;
+	background: #ffffff;
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+.sc-note-icon img {
+	display: block;
+	inline-size: 16px;
+	block-size: 16px;
 	object-fit: contain;
 }
 
 .sc-note-app {
-	font-weight: 700;
+	font-weight: 800;
+	color: var(--text);
 }
 
 .sc-note-time {
@@ -377,10 +459,11 @@
 
 .sc-note-title {
 	margin: 0;
-	font-size: 13px;
+	font-size: 12.5px;
 	font-weight: 700;
-	line-height: 1.45;
+	line-height: 1.4;
 	color: var(--text);
+	word-break: auto-phrase;
 }
 
 .sc-note-body {
@@ -389,13 +472,9 @@
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 	overflow: hidden;
-	font-size: 12.5px;
-	line-height: 1.5;
+	font-size: 12px;
+	line-height: 1.45;
 	color: var(--text-sub);
-}
-
-.sc-note--short .sc-note-body {
-	-webkit-line-clamp: 1;
 }
 
 .sc-note-actions {
@@ -409,28 +488,27 @@
 	position: relative;
 	display: grid;
 	place-items: center;
-	block-size: 32px;
-	border: 1px solid var(--lp-edge);
+	min-block-size: 32px;
+	border: 1px solid var(--sc-edge);
 	border-radius: 999px;
-	font-size: 12.5px;
+	background: var(--bg);
+	font-size: 12px;
 	font-weight: 700;
 	color: var(--text);
 }
 
 .sc-note-btn--ok {
 	border-color: transparent;
-	background: var(--primary);
-	color: var(--on-primary);
+	background: var(--lp-green);
+	color: #ffffff;
 }
 
-/* 「許可」が「許可しました」に入れ替わるところ。字を重ねて混ぜず、
-   上下に転がして入れ替える。 */
 .sc-roll {
 	position: relative;
 	display: block;
 	overflow: hidden;
 	inline-size: 100%;
-	block-size: 19px;
+	block-size: 18px;
 }
 
 .sc-roll-a,
@@ -446,25 +524,25 @@
 	opacity: 0;
 }
 
-/* ---------- 指 ----------
-   触れた瞬間だけ出て、離れたら消える。間は何も残さない。 */
+/* ---------- タップの演出 ---------- */
 
 .sc-touch {
 	position: absolute;
 	inset-block-start: 50%;
 	inset-inline-start: 64%;
-	inline-size: 34px;
-	block-size: 34px;
-	margin: -17px 0 0 -17px;
+	inline-size: 32px;
+	block-size: 32px;
+	margin: -16px 0 0 -16px;
 	border-radius: 50%;
-	background: color-mix(in oklab, var(--text) 16%, transparent);
+	background: rgb(255 255 255 / 0.38);
 	opacity: 0;
 	pointer-events: none;
 }
 
 /* ================================================================
    ここから下は data-demo="play" のときだけ動く。
-   動きを止めている人には、上に書いた「最後の1枚」がそのまま出る。
+   動きを止めている人と JS が動かない人には、上に書いた
+   「最後の1枚」（最後の3つの発言まで入った状態）がそのまま出る。
    ================================================================ */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -487,7 +565,7 @@
 	}
 
 	.stage[data-demo="play"] .sc-typing {
-		animation: sc-typing-slot 1.5s ease-out 1.2s backwards;
+		animation: sc-typing-slot 1.4s ease-out 1.2s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-typing i {
@@ -502,79 +580,81 @@
 		animation-delay: 1.54s;
 	}
 
+	/* 先に吹き出しだけ伸ばし、伸びきってから文字を出す。 */
 	.stage[data-demo="play"] .sc-grow {
-		animation: sc-grow 0.55s cubic-bezier(0.45, 0, 0.1, 1) 2.6s backwards;
+		animation: sc-grow 0.5s cubic-bezier(0.45, 0, 0.1, 1) 2.5s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-grow > div > p {
-		animation: sc-fade 0.4s ease-out 2.85s backwards;
+		animation: sc-fade 0.3s ease-out 3s backwards;
 	}
 
 	/* --- 3. 友だち「@bot 1で！」 --- */
 	.stage[data-demo="play"] .sc-row--b4 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 3.7s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 3.9s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b4 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 3.7s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 3.9s backwards;
 	}
 
-	/* --- 4. ほかの人の依頼なので、ここだけ確認の通知が届く（既定の動き） --- */
+	/* --- 4. 友だちの依頼なので、ここだけ Muse から確認の通知が届く --- */
 	.stage[data-demo="play"] .sc-note--2 {
-		animation: sc-note-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 4.5s both,
-			sc-note-out 0.45s cubic-bezier(0.5, 0, 0.75, 0) 6.2s forwards;
+		animation:
+			sc-note-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 4.7s both,
+			sc-note-out 0.45s cubic-bezier(0.5, 0, 0.75, 0) 6.4s forwards;
 	}
 
 	.stage[data-demo="play"] .sc-note--2 .sc-touch {
-		animation: sc-tap 0.95s ease-out 5.2s backwards;
+		animation: sc-tap 0.95s ease-out 5.4s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-note--2 .sc-note-btn--ok {
-		animation: sc-press 0.34s ease-out 5.42s backwards;
+		animation: sc-press 0.34s ease-out 5.62s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-note--2 .sc-roll-a {
-		animation: sc-roll-out 0.34s cubic-bezier(0.3, 0, 0.2, 1) 5.75s both;
+		animation: sc-roll-out 0.34s cubic-bezier(0.3, 0, 0.2, 1) 5.95s both;
 	}
 
 	.stage[data-demo="play"] .sc-note--2 .sc-roll-b {
-		animation: sc-roll-in 0.34s cubic-bezier(0.3, 0, 0.2, 1) 5.75s both;
+		animation: sc-roll-in 0.34s cubic-bezier(0.3, 0, 0.2, 1) 5.95s both;
 	}
 
 	/* --- 5. bot「カレンダーに追加しました。」 --- */
 	.stage[data-demo="play"] .sc-row--b6 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 6.8s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 7s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b6 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 6.8s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 7s backwards;
 	}
 
 	/* --- 6. あなた「@bot 友だちのメールにも招待送って」 --- */
 	.stage[data-demo="play"] .sc-row--b7 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 7.7s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 7.9s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b7 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 7.7s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 7.9s backwards;
 	}
 
-	/* --- 7. これも自分の依頼なので、確認なしでそのまま返る --- */
+	/* --- 7. 自分の依頼なので、確認なしでそのまま返る --- */
 	.stage[data-demo="play"] .sc-row--b9 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 8.8s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 9s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b9 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 8.8s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 9s backwards;
 	}
 
-	/* --- 8. 友だちのひと言。読んでから返す間をあけて、ここで止まる --- */
+	/* --- 8. 友だちのひと言で終わる --- */
 	.stage[data-demo="play"] .sc-row--b10 {
-		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 10.1s backwards;
+		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 10.3s backwards;
 	}
 
 	.stage[data-demo="play"] .sc-row--b10 .sc-msg {
-		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 10.1s backwards;
+		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 10.3s backwards;
 	}
 }
 
@@ -607,12 +687,12 @@
 
 @keyframes sc-typing-slot {
 	0% {
-		block-size: 20px;
+		block-size: 18px;
 		opacity: 1;
 	}
 
 	84% {
-		block-size: 20px;
+		block-size: 18px;
 		opacity: 1;
 	}
 
@@ -633,10 +713,9 @@
 	}
 }
 
-/* 通知は上から降りて、用が済んだら上へ戻る */
 @keyframes sc-note-in {
 	from {
-		translate: 0 -130%;
+		translate: 0 -135%;
 		opacity: 0;
 	}
 
@@ -653,12 +732,11 @@
 	}
 
 	to {
-		translate: 0 -130%;
+		translate: 0 -135%;
 		opacity: 0;
 	}
 }
 
-/* 指が触れて、離れる */
 @keyframes sc-tap {
 	0% {
 		opacity: 0;
@@ -671,7 +749,7 @@
 	}
 
 	40% {
-		background: color-mix(in oklab, var(--text) 26%, transparent);
+		background: rgb(255 255 255 / 0.56);
 		scale: 0.84;
 	}
 
@@ -686,7 +764,6 @@
 	}
 }
 
-/* 押された側も、ひと目盛りだけ沈む */
 @keyframes sc-press {
 	0%,
 	100% {
