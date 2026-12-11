@@ -9,6 +9,9 @@
 	--sc-bezel: 10px;
 	--sc-pad: 14px;
 	--sc-gap: 10px;
+	/* トーク画面の地。青みがかった灰色で、白い吹き出しが浮いて見える。
+	   この上の小さな字（時刻・既読・名前）は --text-sub で 5.27:1。 */
+	--sc-chat: #d9e2ec;
 	--sc-pane: 516px; /* 9つのやりとりが最後に全部おさまる高さ */
 
 	position: relative;
@@ -102,6 +105,7 @@
    高さを決め打ちにして、入力欄が .stage に切られないようにする。 */
 .sc-pane {
 	position: relative;
+	background: var(--sc-chat);
 	flex: none;
 	block-size: var(--sc-pane);
 	overflow: hidden;
@@ -132,11 +136,16 @@
 	min-block-size: 0;
 }
 
+/* 相手の発言は「顔・名前・吹き出し」、自分の発言は右に寄せて既読と時刻を
+   吹き出しの手前に置く。時刻を下ではなく横に置くので、高さは増えない。 */
 .sc-msg {
 	display: grid;
-	justify-items: start;
-	gap: 3px;
-	max-inline-size: 86%;
+	grid-template-areas: "av who" "av line";
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: 7px;
+	row-gap: 2px;
+	/* 顔と時刻の分だけ内側に寄るので、器そのものは目いっぱい使う */
+	max-inline-size: 100%;
 	margin-block-start: var(--sc-gap);
 }
 
@@ -145,12 +154,68 @@
 }
 
 .sc-msg--you {
+	grid-template-areas: "line";
+	grid-template-columns: minmax(0, 1fr);
 	justify-self: end;
-	justify-items: end;
 	margin-inline-start: auto;
 }
 
+.sc-avatar {
+	display: grid;
+	grid-area: av;
+	place-items: center;
+	align-self: start;
+	inline-size: 26px;
+	block-size: 26px;
+	border-radius: 50%;
+	background: color-mix(in oklab, var(--text) 16%, var(--bg));
+	color: var(--text-sub);
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.sc-avatar--bot {
+	background: color-mix(in oklab, var(--text) 82%, var(--bg));
+}
+
+.sc-avatar--bot::after {
+	content: "";
+	inline-size: 11px;
+	block-size: 11px;
+	border: 2px solid var(--bg);
+	border-radius: 50%;
+}
+
+.sc-line {
+	display: flex;
+	grid-area: line;
+	align-items: flex-end;
+	gap: 5px;
+	min-inline-size: 0;
+}
+
+.sc-msg--you .sc-line {
+	justify-content: flex-end;
+}
+
+.sc-meta {
+	display: grid;
+	flex: none;
+	justify-items: end;
+	gap: 1px;
+}
+
+.sc-time,
+.sc-read {
+	flex: none;
+	color: var(--text-sub);
+	font-size: 10px;
+	line-height: 1.3;
+	white-space: nowrap;
+}
+
 .sc-who {
+	grid-area: who;
 	margin: 0;
 	font-size: 11px;
 	font-weight: 700;
@@ -158,6 +223,8 @@
 }
 
 .sc-bubble {
+	/* 「して」だけが次の行に残らないよう、文節で折る */
+	word-break: auto-phrase;
 	padding: 8px 12px;
 	border-radius: var(--lp-radius-bubble);
 	font-size: 13.5px;
@@ -168,16 +235,16 @@
 	margin: 0;
 }
 
+/* 自分の発言は緑。文字は #111111 のままで 8.37:1。 */
 .sc-msg--you .sc-bubble {
 	border-end-end-radius: 5px;
-	background: var(--text);
-	color: var(--bg);
+	background: var(--primary);
+	color: var(--on-primary);
 }
 
 .sc-msg--them .sc-bubble {
-	border: 1px solid var(--divider);
 	border-end-start-radius: 5px;
-	background: var(--bg-sub);
+	background: var(--bg);
 	color: var(--text);
 }
 
@@ -291,22 +358,13 @@
 	color: var(--text-sub);
 }
 
+/* 承認を求めてくるのはエージェントのアプリなので、その公式の素材をそのまま使う。 */
 .sc-note-icon {
-	display: grid;
 	flex: none;
-	place-items: center;
 	inline-size: 20px;
 	block-size: 20px;
 	border-radius: 6px;
-	background: color-mix(in oklab, var(--text) 82%, var(--bg));
-}
-
-.sc-note-icon::after {
-	content: "";
-	inline-size: 9px;
-	block-size: 9px;
-	border: 2px solid var(--bg);
-	border-radius: 50%;
+	object-fit: contain;
 }
 
 .sc-note-app {

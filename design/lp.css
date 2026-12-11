@@ -20,6 +20,12 @@
 	--lp-lift: 0 22px 48px -28px rgb(0 0 0 / 0.35), 0 3px 10px -6px rgb(0 0 0 / 0.12);
 	--lp-lift-strong: 0 28px 60px -26px rgb(0 0 0 / 0.42), 0 4px 12px -6px rgb(0 0 0 / 0.16);
 
+	/* ボタンと強調の緑。白ヌキの文字で AA を満たすところまで濃くしてある
+	   （#ffffff との比 4.73:1、hover は 6.21:1）。tokens.css の --primary は
+	   ミニアプリと共有しているので、そちらは変えない。 */
+	--lp-green: #0b8540;
+	--lp-green-deep: #097035;
+
 	/* 面から浮かせる線。背景がどの帯でも、どちらのテーマでも同じだけ浮く。 */
 	--lp-edge: color-mix(in oklab, var(--text) 12%, transparent);
 	--lp-bezel: color-mix(in oklab, var(--text) 8%, var(--bg));
@@ -93,10 +99,18 @@ h3 {
 	font-weight: 700;
 	line-height: var(--lh-tight);
 	word-break: auto-phrase;
+	text-wrap: pretty;
 }
 
-p {
+/* 「終わりま／す。」のように文節の途中で折れたり、
+   1〜2文字だけ次の行に残ったりしないようにする */
+p,
+li,
+dt,
+dd,
+summary {
 	text-wrap: pretty;
+	word-break: auto-phrase;
 }
 
 a {
@@ -237,13 +251,15 @@ a {
 	font-weight: 800;
 }
 
+/* 白ヌキの文字で AA を満たす濃さ。#ffffff との比は 4.73:1（通常文字でも可）。
+   tokens.css の --primary はミニアプリと共有しているので、ここだけで濃くする。 */
 .btn-primary {
-	background: var(--primary);
-	color: var(--on-primary);
+	background: var(--lp-green);
+	color: #ffffff;
 }
 
 .btn-primary:hover {
-	background: var(--primary-hover);
+	background: var(--lp-green-deep);
 }
 
 .btn-outline {
@@ -295,7 +311,8 @@ a {
 }
 
 .lead {
-	max-inline-size: 32rem;
+	/* 列は 1280 で 598px ある。32rem だと文節で折る分だけ行が増え、QR が折り返しの下に出る */
+	max-inline-size: 36rem;
 	font-size: var(--lp-lead);
 	line-height: var(--lh-text);
 	color: var(--text-sub);
@@ -306,44 +323,24 @@ a {
 	color: var(--text-sub);
 }
 
-/* 見出しの続きとして読ませるので、h1 と同じ大きさで、間を詰める。 */
-.hero-price {
-	margin-block-start: -14px;
-	font-size: min(var(--lp-display), 8.2cqw);
-	font-weight: 800;
-	line-height: var(--lh-tight);
-	color: var(--ok);
-}
-
-.hero-for {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 10px;
-	margin-block-start: -8px;
-	font-size: var(--lp-lead);
-	font-weight: 700;
-}
-
-.hero-for-lead {
-	font-weight: 400;
-	color: var(--text-sub);
-}
-
-.for-chip {
-	display: inline-flex;
-	align-items: center;
-	gap: 9px;
-	padding: 7px 16px 7px 9px;
-	border: 1px solid var(--lp-edge);
-	border-radius: 999px;
+/* 「完全無料」だけ緑にして、見出しの中で最初に目に入るようにする。 */
+h1 em {
+	color: var(--lp-green);
+	font-style: normal;
 }
 
 /* 各社の公式の素材をそのまま使う。色や形は変えない。 */
-.for-chip img {
+.h1-agent {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.18em;
+	white-space: nowrap;
+}
+
+.h1-agent img {
 	flex: none;
-	inline-size: 30px;
-	block-size: 30px;
+	inline-size: 0.84em;
+	block-size: 0.84em;
 	object-fit: contain;
 }
 
@@ -435,10 +432,46 @@ a {
 	}
 }
 
+/* ---------- 動画で見る ---------- */
+
+.watch {
+	display: grid;
+	justify-items: center;
+	gap: 18px;
+	text-align: center;
+}
+
+.watch-lead {
+	max-inline-size: 34rem;
+	color: var(--text-sub);
+}
+
+/* 16:9 のまま、節の幅いっぱいまで。自動では再生しない。 */
+.watch-video {
+	inline-size: 100%;
+	max-inline-size: 56rem;
+	block-size: auto;
+	aspect-ratio: 16 / 9;
+	margin-block-start: 10px;
+	border: 1px solid var(--lp-edge);
+	border-radius: var(--lp-radius-panel);
+	background: var(--bg-sub);
+}
+
+.watch-alt {
+	max-inline-size: 48rem;
+	margin-block-start: 6px;
+	font-size: var(--lp-small);
+	line-height: var(--lh-text);
+	color: var(--text-sub);
+	text-align: start;
+}
+
 /* ---------- 使い方 ---------- */
 
-.steps {
-	counter-reset: step;
+/* ①→②→③→「話しかけるだけ」が、読まなくても順番で分かるようにする。
+   矢印は枠線で描くので、横並びでも縦並びでも同じものを回して使える。 */
+.flow {
 	display: grid;
 	gap: var(--lp-gap);
 	margin: var(--lp-gap) 0 0;
@@ -446,39 +479,176 @@ a {
 	list-style: none;
 }
 
-@media (min-width: 760px) {
-	.steps {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		column-gap: clamp(1.5rem, 3vw, 3rem);
-	}
-}
-
-.steps > li {
+.flow-step {
+	position: relative;
 	display: grid;
 	justify-items: start;
 	gap: 8px;
-	padding-block-start: 14px;
-	border-block-start: 2px solid var(--text);
+	padding: 16px 18px 18px;
+	border: 1px solid var(--lp-edge);
+	border-radius: var(--lp-radius-panel);
+	background: var(--bg);
 }
 
-.steps > li::before {
-	counter-increment: step;
-	content: counter(step);
-	font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+.flow-num {
+	display: grid;
+	place-items: center;
+	inline-size: 2rem;
+	block-size: 2rem;
+	border-radius: 50%;
+	background: var(--lp-green);
+	color: #ffffff;
+	font-size: 1rem;
 	font-weight: 800;
 	line-height: 1;
 }
 
-.steps p {
+.flow-step h3 {
+	font-size: var(--lp-lead);
+}
+
+.flow-step p {
 	color: var(--text-sub);
 }
 
-.steps-done {
-	margin-block-start: clamp(1.25rem, 3vw, 1.75rem);
+/* 矢印。最後の段だけ付けない。 */
+.flow-step:not(:last-child)::after {
+	content: "";
+	position: absolute;
+	inset-block-end: -1.55rem;
+	inset-inline-start: 50%;
+	inline-size: 0.72rem;
+	block-size: 0.72rem;
+	border-block-start: 3px solid var(--lp-green);
+	border-inline-end: 3px solid var(--lp-green);
+	rotate: 135deg;
+	translate: -50% 0;
+}
+
+@media (min-width: 820px) {
+	.flow {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		column-gap: clamp(2.25rem, 4vw, 3.25rem);
+	}
+
+	.flow-step:not(:last-child)::after {
+		inset-block: 50% auto;
+		inset-inline-start: auto;
+		inset-inline-end: calc(-1 * clamp(2.25rem, 4vw, 3.25rem) / 2);
+		rotate: 45deg;
+		translate: 50% -50%;
+	}
+}
+
+/* 各段の小さな画面の見本。画像は使わず、枠と帯で描く。 */
+.flow-mock {
+	display: grid;
+	align-content: center;
+	gap: 7px;
+	/* 3段の見出しが同じ高さから始まるよう、見本の高さをそろえる */
+	min-block-size: 104px;
+	inline-size: 100%;
+	padding: 12px;
+	border: 1px solid var(--divider);
+	border-radius: 14px;
+	background: var(--bg-sub);
+	font-size: 0.75rem;
+	line-height: 1.4;
+}
+
+.m-title {
+	font-weight: 700;
+}
+
+.m-avatar {
+	inline-size: 26px;
+	block-size: 26px;
+	border-radius: 50%;
+	background: color-mix(in oklab, var(--text) 16%, var(--bg));
+}
+
+.m-btn {
+	justify-self: start;
+	padding: 4px 14px;
+	border-radius: 999px;
+	background: var(--lp-green);
+	color: #ffffff;
+	font-weight: 700;
+}
+
+/* 面が --bg-sub だと 4.44:1 で足りないので、白を敷いて 4.73:1 にする */
+.m-btn--ghost {
+	border: 1px solid var(--lp-green);
+	background: var(--bg);
+	color: var(--lp-green);
+}
+
+.m-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 9px;
+	border: 1px solid var(--divider);
+	border-radius: 10px;
+	background: var(--bg);
+	font-weight: 700;
+}
+
+.m-row img {
+	flex: none;
+	inline-size: 18px;
+	block-size: 18px;
+	object-fit: contain;
+}
+
+.m-check {
+	inline-size: 13px;
+	block-size: 13px;
+	margin-inline-start: auto;
+	border-radius: 50%;
+	background: var(--lp-green);
+}
+
+.m-check--off {
+	border: 1px solid var(--text-sub);
+	background: transparent;
+}
+
+.m-members {
+	display: flex;
+	gap: 5px;
+}
+
+.m-members i {
+	inline-size: 20px;
+	block-size: 20px;
+	border-radius: 50%;
+	background: color-mix(in oklab, var(--text) 16%, var(--bg));
+}
+
+/* ④ 話しかけるだけ。流れの行き先なので、段と同じ枠で受ける。 */
+.flow-done {
+	position: relative;
+	margin-block-start: clamp(2.25rem, 4vw, 2.75rem);
+	padding: 16px 20px;
+	border: 2px solid var(--lp-green);
+	border-radius: var(--lp-radius-panel);
 	font-size: clamp(1rem, 0.9rem + 0.5vw, 1.125rem);
 	font-weight: 700;
-	color: var(--text);
 	text-align: center;
+}
+
+.flow-done::before {
+	content: "";
+	position: absolute;
+	inset-block-start: calc(-1 * clamp(2.25rem, 4vw, 2.75rem) / 2);
+	inset-inline-start: 50%;
+	inline-size: 0.72rem;
+	block-size: 0.72rem;
+	border-block-start: 3px solid var(--lp-green);
+	border-inline-end: 3px solid var(--lp-green);
+	rotate: 135deg;
+	translate: -50% -50%;
 }
 
 /* ---------- 安心して使えるしくみ ---------- */
@@ -486,20 +656,6 @@ a {
 .trust-grid {
 	display: grid;
 	gap: var(--lp-gap);
-}
-
-.trust-media {
-	display: grid;
-	justify-items: center;
-	margin: 0;
-}
-
-.trust-figure {
-	display: block;
-	inline-size: 100%;
-	block-size: auto;
-	border: 1px solid var(--lp-edge);
-	border-radius: var(--lp-radius-panel);
 }
 
 .facts {
@@ -528,29 +684,7 @@ a {
 	}
 }
 
-@media (min-width: 900px) {
-	.trust-grid {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
-		align-items: start;
-		column-gap: clamp(2.5rem, 5vw, 5rem);
-	}
 
-	.trust-intro {
-		grid-column: 1;
-		grid-row: 1;
-	}
-
-	.trust-media {
-		grid-column: 2;
-		grid-row: 1 / span 2;
-		align-self: center;
-	}
-
-	.facts {
-		grid-column: 1;
-		grid-row: 2;
-	}
-}
 
 /* ---------- 仕様 ---------- */
 
@@ -592,6 +726,10 @@ a {
 
 .spec-doc {
 	margin-block-start: var(--lp-gap);
+}
+
+.spec-doc .btn {
+	font-size: var(--lp-text);
 }
 
 /* ---------- よくある質問 ---------- */
