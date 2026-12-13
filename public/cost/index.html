@@ -61,12 +61,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--field);border:3px solid var(--fink)}
 input[type=number]{font:16px Inter,sans-serif;width:7.5em;padding:8px 10px;border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:0;font-variant-numeric:tabular-nums}
 :focus-visible{outline:3px solid var(--fink);outline-offset:2px}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--fink);margin-top:8px}
-.seg label{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;font-size:14px;font-weight:600;cursor:pointer;text-align:center}
-.seg input{position:absolute;opacity:0}
-.seg input:checked+span{background:var(--fink);color:var(--field)}
-.seg label:has(input:checked){background:var(--fink);color:var(--field)}
-.seg input:focus-visible+span{outline:3px solid var(--fink);outline-offset:3px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 button{font:600 14px Inter,"Noto Sans JP",sans-serif;min-height:44px;padding:8px 14px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;border-radius:0}
 button:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
@@ -104,7 +98,7 @@ li{margin:4px 0}
    <div><b id="per">$0.088</b><span>1人あたり／月</span></div>
    <div><b id="ment">30万回</b><span>メンション／月</span></div>
   </div>
-  <p class="insight" id="ins">Muse の起動を定期タスク（5分ごと）にすると月 $13.8。代わりに返信が数分遅れる。</p>
+  <p class="insight" id="ins">全員 Grok にすると月 $5.12。Muse はメンション1回につきメール1通なので、差はまるごとメール送信代。</p>
  </div>
  <div class="chartbox">
   <h2 id="ch">いまの構成では約 25人を超えると基本料 $5 を上回り、その先は人数にほぼ比例して増える</h2>
@@ -124,13 +118,6 @@ li{margin:4px 0}
   <div class="field">
    <label for="perDay">1人1日のメンション <output id="perDayO">10回</output></label>
    <input type="range" id="perDay" min="1" max="50" step="1" value="10">
-  </div>
-  <div class="field">
-   <span class="lbl">Muse の起動方式</span>
-   <div class="seg" role="radiogroup" aria-label="Muse の起動方式">
-    <label><input type="radio" name="mode" id="modeMail" value="mail" checked><span>メール（すぐ届く）</span></label>
-    <label><input type="radio" name="mode" id="modePoll" value="poll"><span>定期タスク（数分遅れる）</span></label>
-   </div>
   </div>
   <div class="field">
    <div class="lbl"><span>1ドル</span><span><input type="number" id="fx" min="1" max="1000" step="1" value="150" aria-label="1ドルあたりの円"> 円</span></div>
@@ -164,8 +151,6 @@ li{margin:4px 0}
    <label>Durable Objects 稼働秒 <input type="number" id="a_doSec" min="0" step="0.5" value="8"></label>
    <label>Durable Objects 書き込み行 <input type="number" id="a_doRows" min="0" step="1" value="35"></label>
    <label>D1 書き込み行 <input type="number" id="a_d1Rows" min="0" step="1" value="15"></label>
-   <label>定期タスクの間隔（分） <input type="number" id="a_pollMin" min="1" step="1" value="5"></label>
-   <label>定期タスク1回のリクエスト <input type="number" id="a_pollReq" min="0" step="1" value="4"></label>
   </div>
  </div>
 </section>
@@ -198,11 +183,13 @@ li{margin:4px 0}
 <script>
 {
 const P={base:5,wReq:[10e6,0.30/1e6],cpu:[30e6,0.02/1e6],doReq:[1e6,0.15/1e6],gbs:[400e3,12.5/1e6],doRows:[50e6,1/1e6],d1Rows:[50e6,1/1e6],mail:[3000,0.35/1000]};
-const DEF={users:1000,muse:80,perDay:10,mode:"mail",fx:150,a:{req:10,cpu:5,doReq:6,doSec:8,doRows:35,d1Rows:15,pollMin:5,pollReq:4}};
+const DEF={users:1000,muse:80,perDay:10,fx:150,a:{req:10,cpu:5,doReq:6,doSec:8,doRows:35,d1Rows:15}};
 const KEY="l2b-cost-v1";
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
-try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v.users==="number")S={...clone(DEF),...v,a:{...DEF.a,...(v.a||{})}}}catch(e){}
+/* 既定値にある鍵だけ読む。起動方式を選べたころの mode:"poll" と pollMin/pollReq が
+   残っていても、無視してメールの計算になる。 */
+try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v.users==="number"){for(const k of ["users","muse","perDay","fx"])if(typeof v[k]==="number")S[k]=v[k];for(const k in DEF.a)if(v.a&&typeof v.a[k]==="number")S.a[k]=v.a[k]}}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const usd=v=>v>=1000?"$"+Math.round(v).toLocaleString("en-US"):v>=100?"$"+Math.round(v):v>=10?"$"+v.toFixed(1):"$"+v.toFixed(2);
@@ -211,8 +198,7 @@ const jn=v=>v>=1e8?(v/1e8).toFixed(1).replace(/\.0$/,"")+"億":v>=1e5?Math.round
 const over=(u,[inc,rate])=>Math.max(0,u-inc)*rate;
 function calc(s){
  const a=s.a,M=s.users*s.perDay*30,m=s.muse/100,museM=M*m;
- const polls=s.mode==="poll"?s.users*m*30*24*60/Math.max(1,a.pollMin):0;
- const req=M*a.req+polls*a.pollReq,cpu=req*a.cpu,emails=s.mode==="mail"?museM:0;
+ const req=M*a.req,cpu=req*a.cpu,emails=museM;
  const items=[
   {k:"base",name:"Workers Paid 基本料",short:"基本料",use:"",inc:"",rate:"月額",amt:P.base},
   {k:"mail",name:"メール送信（Muse の起動）",short:"メール送信代",use:jn(emails)+"通",inc:"3,000通",rate:"$0.35／1,000通",amt:over(emails,P.mail)},
@@ -264,8 +250,8 @@ function render(){
  $("fxl").textContent=`1ドル ${S.fx}円で換算`;
  $("per").textContent=usdS(t/S.users);
  $("ment").textContent=jn(r.M)+"回";
- const alt=calc({...S,mode:S.mode==="mail"?"poll":"mail"}).total;
- $("ins").textContent=S.muse===0?"全員 Grok ならメールを送らないので、メール送信代はかからない。":S.mode==="mail"?`Muse の起動を定期タスク（${S.a.pollMin}分ごと）にすると月 ${usd(alt)}。代わりに返信が数分遅れる。`:`Muse をメールで起動すると月 ${usd(alt)}。返信の遅れはなくなる。`;
+ const alt=calc({...S,muse:0}).total;
+ $("ins").textContent=S.muse===0?"全員 Grok ならメールを送らないので、メール送信代はかからない。":`全員 Grok にすると月 ${usd(alt)}。Muse はメンション1回につきメール1通なので、差はまるごとメール送信代。`;
  const n=crossing(S);
  $("ch").textContent=n===null?"いまの構成なら100万人まで基本料 $5 に収まる":`いまの構成では約 ${niceN(n).toLocaleString("ja-JP")}人を超えると基本料 $5 を上回り、その先は人数にほぼ比例して増える`;
  const sorted=[...r.items].sort((p,q)=>q.amt-p.amt),mx=Math.max(...sorted.map(i=>i.amt));
@@ -280,7 +266,6 @@ function render(){
 }
 function sync(){
  $("users").value=S.users;$("usersR").value=Math.log10(S.users).toFixed(2);$("muse").value=S.muse;$("perDay").value=S.perDay;$("fx").value=S.fx;
- $(S.mode==="poll"?"modePoll":"modeMail").checked=true;
  for(const k in S.a)$("a_"+k).value=S.a[k];
 }
 const num=(el,min,max,fb)=>{const v=Number(el.value);return Number.isFinite(v)&&el.value!==""?Math.min(max,Math.max(min,v)):fb};
@@ -289,14 +274,13 @@ $("users").addEventListener("input",e=>{S.users=Math.round(num(e.target,1,1e6,S.
 $("muse").addEventListener("input",e=>{S.muse=Number(e.target.value);render()});
 $("perDay").addEventListener("input",e=>{S.perDay=Number(e.target.value);render()});
 $("fx").addEventListener("input",e=>{S.fx=num(e.target,1,1000,S.fx);render()});
-for(const id of ["modeMail","modePoll"])$(id).addEventListener("change",e=>{S.mode=e.target.value;render()});
-for(const k in DEF.a)$("a_"+k).addEventListener("input",e=>{S.a[k]=num(e.target,k==="pollMin"?1:0,1e6,S.a[k]);render()});
+for(const k in DEF.a)$("a_"+k).addEventListener("input",e=>{S.a[k]=num(e.target,0,1e6,S.a[k]);render()});
 for(const b of document.querySelectorAll("[data-p]"))b.addEventListener("click",()=>{S.muse={mix:80,grok:0,muse:100}[b.dataset.p];sync();render()});
 $("reset").addEventListener("click",()=>{S=clone(DEF);sync();render()});
 $("f").addEventListener("submit",e=>e.preventDefault());
 $("copy").addEventListener("click",async()=>{
  const r=calc(S);
- const txt=[`line2bot の Cloudflare 月額試算（2026-12-10 の料金表）`,`前提：利用者 ${S.users.toLocaleString("ja-JP")}人、Muse ${S.muse}%、1人1日 ${S.perDay}回、Muse の起動は${S.mode==="mail"?"メール":"定期タスク"}`,`月額 ${usd(r.total)}（約 ${Math.round(r.total*S.fx).toLocaleString("ja-JP")}円、1ドル ${S.fx}円）、1人あたり ${usdS(r.total/S.users)}`,...r.items.filter(i=>i.amt>0).sort((p,q)=>q.amt-p.amt).map(i=>`・${i.name} ${usd(i.amt)}`)].join("\n");
+ const txt=[`line2bot の Cloudflare 月額試算（2026-12-10 の料金表）`,`前提：利用者 ${S.users.toLocaleString("ja-JP")}人、Muse ${S.muse}%、1人1日 ${S.perDay}回`,`月額 ${usd(r.total)}（約 ${Math.round(r.total*S.fx).toLocaleString("ja-JP")}円、1ドル ${S.fx}円）、1人あたり ${usdS(r.total/S.users)}`,...r.items.filter(i=>i.amt>0).sort((p,q)=>q.amt-p.amt).map(i=>`・${i.name} ${usd(i.amt)}`)].join("\n");
  try{await navigator.clipboard.writeText(txt);$("copied").textContent="コピーしました"}catch(e){$("copied").textContent="コピーできませんでした"}
 });
 const headIO=new IntersectionObserver(es=>{for(const e of es)$("bar").classList.toggle("on",!e.isIntersecting)});headIO.observe($("total"));
