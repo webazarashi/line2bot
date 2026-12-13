@@ -17,7 +17,7 @@ import {
 import { AGENT_KINDS, type AgentKind } from "../src/domain/types.ts";
 import { api } from "./api.ts";
 import { AgentSetup } from "./agent-setup.tsx";
-import { AGENT_NAME, CLEANUP_STEPS, MUSE_REQUESTER_NOTE, SERVICE_NAME } from "./handoff.ts";
+import { ACCOUNT_NAME, AGENT_NAME, CLEANUP_STEPS, MUSE_REQUESTER_NOTE, SERVICE_NAME } from "./handoff.ts";
 import { BotPreview, Button, ChooserPreview, ErrorText, Icon, type IconName, Note, Page, useAction } from "./ui.tsx";
 
 export type Nav = { step?: number; steps?: number; nextLabel: string; onNext: () => void; onBack?: () => void };
@@ -224,9 +224,9 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 					<p class="help">グループで「誰の bot で答える？」と聞くボタンに出ます。</p>
 					<ChooserPreview label={label} />
 					<p class="help">返事の吹き出しに出ます。うしろの「from '…'」は、LINE が公式アカウントの名前を自動で付けたものです。</p>
-					<BotPreview label={label} from={SERVICE_NAME} text="金曜19時はどうですか？" />
+					<BotPreview label={label} from={ACCOUNT_NAME} text="金曜19時はどうですか？" />
 					<p class="help">
-						出るのはここだけです。トークリスト・友だちリスト・検索結果と、トーク画面の上部は、公式アカウント「{SERVICE_NAME}
+						出るのはここだけです。トークリスト・友だちリスト・検索結果と、トーク画面の上部は、公式アカウント「{ACCOUNT_NAME}
 						」の名前とアイコンのままです（写真など文字以外のメッセージのプレビューには出ます）。公式アカウントの名前そのものは変わりません。
 					</p>
 				</section>
@@ -318,7 +318,7 @@ export function PermissionsPage(props: { nav: Nav; me: MeView; onSaved: (me: MeV
 					value={permissions.calendar}
 					onPick={(calendar) => setPermissions({ ...permissions, calendar })}
 				/>
-				<p class="help">カレンダーは「操作禁止」にできません。予定を見られない AI は、LINE の相談に何も答えられないからです。「閲覧のみ」では、空き時間を調べるためだけに読み、予定の中身は答えに出しません。</p>
+				<p class="help">カレンダーは「操作禁止」にできません。予定を見られないと、日程の相談に答えられなくなるからです。「閲覧のみ」では、空き時間を調べるためだけに読み、予定の中身は答えに出しません。</p>
 				<Segment name="actions" category="actions" icon="mail" levels={ACTION_LEVELS} value={permissions.actions} onPick={(actions) => setPermissions({ ...permissions, actions })} />
 				<Note title="権限は AI への指示です">
 					<p>権限は AI への指示に含めて伝えるものです。プロンプトインジェクションなどで破られる可能性があることをご了承ください。</p>

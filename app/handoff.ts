@@ -5,6 +5,9 @@ import { ACCESS_LABEL, CATEGORY_LABEL, type Permissions } from "../src/domain/pe
 import { type AgentKind, SEND_TOOL } from "../src/domain/types.ts";
 
 export const SERVICE_NAME = "LINE Bot連携";
+/** The official account's own name on LINE. Groups mention it as「@bot」, so it stays "bot";
+ *  LINE shows it after every switched sender name as `from 'bot'`. */
+export const ACCOUNT_NAME = "bot";
 /** The connector and routine the owner asks their agent to create, named after the domain. */
 export const CONNECTOR_NAME = "line2bot";
 
