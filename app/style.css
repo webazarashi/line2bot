@@ -567,9 +567,24 @@ textarea {
 }
 
 .segment-row legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
 	padding: 0;
 	margin-block-end: 6px;
 	font-weight: 700;
+}
+
+.segment-mark {
+	display: grid;
+	place-items: center;
+	inline-size: 28px;
+	block-size: 28px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--primary-pale);
+	color: var(--ok);
 }
 
 .segment {
@@ -599,7 +614,9 @@ textarea {
    squeezing the target back under it. */
 .segment span {
 	display: grid;
-	place-items: center;
+	justify-items: center;
+	align-content: center;
+	gap: 4px;
 	min-block-size: var(--tap-min);
 	padding-block: 6px;
 	padding-inline: 4px;
@@ -609,10 +626,32 @@ textarea {
 	text-align: center;
 }
 
+/* Square and white-backed, so a level reads the same here as in the file it comes from.
+   An icon that has not been added yet leaves the box, not a broken-image mark. */
+.segment-icon {
+	inline-size: 32px;
+	block-size: 32px;
+	border-radius: 6px;
+	background: #fff;
+	object-fit: contain;
+}
+
 .segment input:checked + span {
 	background: var(--primary);
 	color: var(--on-primary);
 	font-weight: 700;
+}
+
+/* A level this row cannot take. It stays on screen so the three rows read as one scale,
+   but it reads as unavailable and does not take a tap. */
+.segment input:disabled + span {
+	color: var(--text-sub);
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
+.segment input:disabled {
+	cursor: not-allowed;
 }
 
 .segment input:focus-visible + span {
@@ -641,6 +680,13 @@ textarea {
 .preview-name {
 	color: var(--text-sub);
 	font-size: var(--fs-note);
+	overflow-wrap: anywhere;
+}
+
+/* LINE appends this itself, so it stays on one piece rather than wrapping mid-phrase. It
+   keeps the same ink as the name: dimming it any further drops it under 4.5:1. */
+.preview-from {
+	white-space: nowrap;
 }
 
 .bubble {
@@ -940,6 +986,111 @@ textarea {
 	background: var(--bg-sub);
 	color: var(--text-sub);
 	font-size: var(--fs-sub);
+}
+
+/* Agreeing to the two documents. The checkbox is offered only once the document has been
+   opened, so the row carries its own state and says which one it is in. */
+.consents {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.consent {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 4px 12px;
+	align-items: center;
+	padding: 10px 14px;
+	border: 1px solid var(--text-sub);
+	border-radius: var(--radius-card);
+	background: var(--bg);
+}
+
+.consent:has(input:checked) {
+	border-color: var(--primary);
+	box-shadow: inset 0 0 0 1px var(--primary);
+	background: var(--primary-pale);
+}
+
+/* Unread: a dashed edge, so the row reads as not ready without relying on the colour alone. */
+.consent-locked {
+	border-style: dashed;
+}
+
+.consent-check {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	min-block-size: var(--tap-min);
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.consent-check input {
+	inline-size: 24px;
+	block-size: 24px;
+	flex: none;
+	accent-color: var(--primary);
+}
+
+.consent-locked .consent-check {
+	color: var(--text-sub);
+	cursor: not-allowed;
+}
+
+.consent-hint {
+	grid-column: 1 / -1;
+	margin: 0;
+}
+
+/* The documents themselves, read without leaving the mini app: same origin, so the frame
+   loads them directly. Full screen, because they are long. */
+dialog.reader {
+	inline-size: 100vw;
+	max-inline-size: 100vw;
+	block-size: 100dvh;
+	max-block-size: 100dvh;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: var(--bg);
+	color: var(--text);
+}
+
+dialog.reader[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+.reader-head {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+	padding-block: max(8px, env(safe-area-inset-top)) 8px;
+	padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+	border-block-end: 1px solid var(--divider);
+}
+
+.reader-head h2 {
+	margin: 0;
+	font-size: var(--fs-head);
+}
+
+.reader-close {
+	flex: none;
+}
+
+.reader-frame {
+	flex: 1;
+	inline-size: 100%;
+	min-block-size: 0;
+	border: none;
+	background: var(--bg);
 }
 
 dialog.confirm {

@@ -13,6 +13,15 @@ const owner: UserSettings = {
 };
 const ref = jobRef("r");
 
+const ALL_PERMISSIONS: UserSettings["permissions"][] = [
+	{ calendar: "read", actions: "none" },
+	{ calendar: "read", actions: "read" },
+	{ calendar: "read", actions: "readwrite" },
+	{ calendar: "readwrite", actions: "none" },
+	{ calendar: "readwrite", actions: "read" },
+	{ calendar: "readwrite", actions: "readwrite" },
+];
+
 function input(over: Partial<PromptInput>): PromptInput {
 	return { ref, owner, requester: { kind: "owner" }, origin: { kind: "dm" }, request: { text: "明日の予定は？" }, groupPrompt: null, recent: [], ...over };
 }
@@ -32,7 +41,7 @@ describe("renderPrompt", () => {
 		const own = renderPrompt(input({}));
 		expect(own).toContain("[line2bot 依頼 rrrrrrrrrrrrrrrrrrrrrrrrrr] あなたは持ち主「たくや」の代わりに LINE で答えます。");
 		expect(own).toContain("依頼者: あなたの持ち主");
-		expect(own).toContain("場所: 持ち主との1対1のトーク   権限: カレンダー=閲覧のみ、そのほかの操作=操作禁止");
+		expect(own).toContain("場所: 持ち主との1対1のトーク");
 		expect(own).not.toContain("個人情報");
 
 		const linked = renderPrompt(input({ requester: { kind: "linked", userId: B, botName: botName("けんじ") }, origin: { kind: "group", groupId: G } }));
@@ -91,23 +100,56 @@ describe("renderPrompt", () => {
 		expect(own).toContain("LINE では「たくやさんのbot」という名前で返信します。自分のことは「たくやさんのbot」、持ち主のことは「たくやさん」と呼んでください。");
 		// The requester's name is theirs to choose, so it stays inside the fence. The line
 		// that points at it lives outside, where the owner's own instructions are.
-		expect(own).not.toContain("依頼者のこともその名前で呼んでください");
+		expect(own).not.toContain("依頼者のことはその名前に");
 		const { before, inside } = dataBlock(renderPrompt(input({ requester: { kind: "linked", userId: B, botName: botName("けんじ") }, origin: { kind: "group", groupId: G } })));
-		expect(before.join("\n")).toContain("依頼者の名前が区切りの中にあれば、依頼者のこともその名前で呼んでください。");
+		expect(before.join("\n")).toContain("依頼者の名前が区切りの中にあれば、依頼者のことはその名前に「さん」を付けて呼んでください。");
 		expect(before.join("\n")).not.toContain("けんじ");
 		expect(inside[0]).toBe("> 依頼者の名前: 「けんじ」");
 	});
 
-	it("lets allowed work run unasked and sends everything else back to the owner", () => {
-		const text = renderPrompt(input({}));
-		expect(text).toContain("閲覧（読み取り）は確認を取らずにそのまま実行してください。許可されている編集も、そのまま実行してかまいません。");
-		expect(text).toContain("許可されていない操作（編集、送信、作成、削除など）が必要になったときは、黙って実行せず、持ち主に確認を求めてください。");
-		// "操作禁止" is the one permission that bars a whole class of service outright.
-		expect(text).toContain("そのほかの操作は禁止されています。カレンダー以外のサービスは使わないでください。");
-		for (const actions of ["read", "readwrite"] as const) {
-			expect(renderPrompt(input({ owner: { ...owner, permissions: { calendar: "read", actions } } })), actions).not.toContain("カレンダー以外のサービスは使わないでください");
+	// The permissions are a limit on other people. The owner asked for it themselves, so the
+	// only confirmation they get is the one they set up in their own agent.
+	it("puts no permission limit on the owner's own request, whatever they chose", () => {
+		for (const permissions of ALL_PERMISSIONS) {
+			const text = renderPrompt(input({ owner: { ...owner, permissions } }));
+			const label = JSON.stringify(permissions);
+			expect(text, label).toContain("依頼者は持ち主本人なので、line2bot からの権限の制限はありません。");
+			expect(text, label).toContain("持ち主が Muse / Grok Bot 側で決めた確認の設定に従ってください。");
+			expect(text, label).not.toContain("この依頼でしてよいこと");
+			// None of the six category sentences reaches the owner's own request.
+			for (const category of ["カレンダー: ", "メールなど（カレンダー以外）: "]) expect(text, `${label} ${category}`).not.toContain(category);
+			expect(text, label).not.toContain("持ち主に確認を求めてください");
 		}
-		expect(renderPrompt(input({ owner: { ...owner, permissions: { calendar: "readwrite", actions: "readwrite" } } }))).toContain("権限: カレンダー=閲覧と編集、そのほかの操作=閲覧と編集を許可");
+	});
+
+	it("limits a third party's request category by category, straight from the permissions", () => {
+		const forOthers = (permissions: UserSettings["permissions"]) =>
+			renderPrompt(input({ owner: { ...owner, permissions }, requester: { kind: "linked", userId: B, botName: botName("けんじ") }, origin: { kind: "group", groupId: G } }));
+
+		const narrow = forOthers({ calendar: "read", actions: "none" });
+		expect(narrow).toContain("依頼者は持ち主ではありません。この依頼でしてよいことは、持ち主が決めた次の範囲だけです。");
+		// Read on the calendar is free/busy only: what a slot is for stays the owner's.
+		expect(narrow).toContain("カレンダー: 空き時間を調べるためだけに読んでください。予定の件名・場所・相手は答えに出さないでください。追加・変更・削除はしないでください。");
+		expect(narrow).toContain("メールなど（カレンダー以外）: 読むことも操作することもしないでください。カレンダー以外のサービスは使わないでください。");
+		expect(narrow).toContain("閲覧（読み取り）は確認を取らずにそのまま実行してください。");
+		expect(narrow).toContain("許可されていない操作（編集、送信、作成、削除など）が必要になったときは、黙って実行せず、持ち主に確認を求めてください。");
+
+		const wide = forOthers({ calendar: "readwrite", actions: "readwrite" });
+		expect(wide).toContain("カレンダー: 読むことも、予定の追加・変更・削除もしてかまいません。");
+		expect(wide).toContain("メールなど（カレンダー以外）: 読むことも、送信・作成・変更・削除もしてかまいません。");
+		expect(wide).not.toContain("空き時間を調べるためだけに");
+
+		expect(forOthers({ calendar: "read", actions: "read" })).toContain("メールなど（カレンダー以外）: 読むだけにしてください。送信・作成・変更・削除はしないでください。");
+	});
+
+	it("gives a third party the same limits whether or not they are linked", () => {
+		const permissions = { calendar: "read", actions: "none" } as const;
+		const linked = renderPrompt(input({ owner: { ...owner, permissions }, requester: { kind: "linked", userId: B, botName: botName("けんじ") }, origin: { kind: "group", groupId: G } }));
+		const member = renderPrompt(input({ owner: { ...owner, permissions }, requester: { kind: "member", userId: B }, origin: { kind: "group", groupId: G } }));
+		for (const line of ["この依頼でしてよいことは", "カレンダー: 空き時間を調べるためだけに読んでください", "読むことも操作することもしないでください"]) {
+			expect(member, line).toContain(line);
+			expect(linked, line).toContain(line);
+		}
 	});
 
 	it("keeps LINE text that carries the delimiters, or any line break, inside the block", () => {

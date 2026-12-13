@@ -14,7 +14,7 @@ function PromptStep({ kind, me, onPrompt }: { kind: AgentKind; me: MeView; onPro
 	const [prompt, setPrompt] = useState<string | null>(null);
 	const make = useAction(async () => {
 		const keys = await api.issueHandoffKeys({ kind });
-		const handoff: Handoff = { mcpUrl: me.mcpUrl, token: keys.token, permissions: me.permissions, relayAddress: keys.relayAddress ?? me.relayAddress };
+		const handoff: Handoff = { mcpUrl: me.mcpUrl, token: keys.token, permissions: me.permissions, botName: me.botName, relayAddress: keys.relayAddress ?? me.relayAddress };
 		setPrompt(kind === "muse" ? musePrompt(handoff) : grokPrompt(handoff));
 		onPrompt();
 	});
@@ -130,7 +130,7 @@ export function GrokConnect({ nav, me, onMe }: ConnectProps) {
 				<li>
 					<h2>許可の設定を確かめる</h2>
 					<p>プロンプトで Grok Bot にも頼んでいますが、できていないことがあります。次のとおりになっているか確かめてください。</p>
-					<AgentSetup kind="grok" permissions={me.permissions} />
+					<AgentSetup kind="grok" permissions={me.permissions} botName={me.botName} />
 					<Note tone="warn" title="確認は30分で期限が切れます">
 						許可していない操作の確認を出したまま30分たつと、その回答は LINE に届きません。確認が来たら早めに答えてください。
 					</Note>
@@ -251,7 +251,7 @@ export function MuseConnect({ nav, me, onMe }: ConnectProps) {
 				<li>
 					<h2>許可の設定を確かめる</h2>
 					<p>プロンプトで Muse にも頼んでいますが、できていないことがあります。次のとおりになっているか確かめてください。</p>
-					<AgentSetup kind="muse" permissions={me.permissions} />
+					<AgentSetup kind="muse" permissions={me.permissions} botName={me.botName} />
 				</li>
 			</ol>
 			<Footer nav={nav} ready={saved} hint={copied ? "Muse の返事を貼り付けて保存してください。" : "プロンプトを作ってコピーしてください。"} />

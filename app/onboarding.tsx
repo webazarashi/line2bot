@@ -1,62 +1,115 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { MeView } from "../src/api/contract.ts";
 import { BOT_NAME_MAX, parseBotName } from "../src/domain/ids.ts";
 import { botLabel } from "../src/domain/messages.ts";
-import { ACTION_LABEL, ACTION_LEVELS, CALENDAR_LABEL, CALENDAR_LEVELS, type Permissions } from "../src/domain/permissions.ts";
+import {
+	type Access,
+	ACCESS_ICON,
+	ACCESS_LABEL,
+	ACCESS_LEVELS,
+	ACTION_LEVELS,
+	CALENDAR_LEVELS,
+	type Category,
+	CATEGORY_HELP,
+	CATEGORY_LABEL,
+	type Permissions,
+} from "../src/domain/permissions.ts";
 import { AGENT_KINDS, type AgentKind } from "../src/domain/types.ts";
 import { api } from "./api.ts";
 import { AgentSetup } from "./agent-setup.tsx";
-import { AGENT_NAME, CLEANUP_STEPS, SERVICE_NAME } from "./handoff.ts";
+import { AGENT_NAME, CLEANUP_STEPS, MUSE_REQUESTER_NOTE, SERVICE_NAME } from "./handoff.ts";
 import { BotPreview, Button, ChooserPreview, ErrorText, Icon, type IconName, Note, Page, useAction } from "./ui.tsx";
 
 export type Nav = { step?: number; steps?: number; nextLabel: string; onNext: () => void; onBack?: () => void };
 
-type Fact = { icon: IconName; text: string };
+type DocKey = "terms" | "privacy";
+type Doc = { key: DocKey; title: string; path: string };
 
-/** What the owner should know before they start, shortest fact first. */
-const FACTS: Fact[] = [
-	{
-		icon: "mention",
-		text: "グループで読むのは bot 宛ての発言だけです。「@bot」と呼んだ発言、bot への引用返信、bot が出したボタンの操作だけを読みます。ほかの発言は読まず、保存もしません。1対1のトークでは、あなたが送った発言を AI に渡します。",
-	},
-	{ icon: "id", text: "AI に LINE のユーザー ID は渡しません。" },
-	{ icon: "lock", text: "AI とのつなぎ先（キーなど）は暗号化して預かります。" },
-	{
-		icon: "clock",
-		text: "やりとりの記録（トークの往復、受け取られなかった結果、グループとの紐付け）は24時間以内に自動で消えます。連携の設定は、あなたが解除するまで残ります。",
-	},
-	{ icon: "shieldCheck", text: "許可していない操作をしようとしたときは、あなたの確認が入ります。" },
-	{ icon: "code", text: "ソースコードを公開しています。" },
+/** The two documents the owner agrees to, in the order the checkboxes read them. */
+const DOCS: readonly Doc[] = [
+	{ key: "terms", title: "利用規約", path: "/terms/" },
+	{ key: "privacy", title: "プライバシーポリシー", path: "/privacy/" },
 ];
 
+/** Agreeing is only offered once the document has been opened, so `read` gates `agreed`. */
+type Consent = Record<DocKey, { read: boolean; agreed: boolean }>;
+const UNREAD: Consent = { terms: { read: false, agreed: false }, privacy: { read: false, agreed: false } };
+
+/**
+ * The document itself, inside the mini app. It is served from this same origin and nothing
+ * sends a frame-blocking header, so the iframe reads it directly and the owner never leaves
+ * LINE to agree to something.
+ */
+function DocReader({ doc, onClose }: { doc: Doc | null; onClose: () => void }) {
+	const dialog = useRef<HTMLDialogElement>(null);
+	useEffect(() => {
+		const el = dialog.current;
+		if (!el) return;
+		if (doc && !el.open) el.showModal();
+		if (!doc && el.open) el.close();
+	}, [doc]);
+	return (
+		<dialog ref={dialog} class="reader" aria-labelledby="reader-title" onClose={onClose}>
+			<div class="reader-head">
+				<h2 id="reader-title">{doc?.title ?? ""}</h2>
+				<button type="button" class="btn btn-quiet reader-close" onClick={onClose}>
+					閉じる
+				</button>
+			</div>
+			{doc && <iframe class="reader-frame" src={doc.path} title={doc.title} />}
+		</dialog>
+	);
+}
+
 export function Intro({ nav }: { nav: Nav }) {
+	const [consent, setConsent] = useState<Consent>(UNREAD);
+	const [reading, setReading] = useState<Doc | null>(null);
+	const ready = DOCS.every((doc) => consent[doc.key].agreed);
+	const mark = (key: DocKey, next: Partial<Consent[DocKey]>) => setConsent((now) => ({ ...now, [key]: { ...now[key], ...next } }));
 	return (
 		<Page title={`${SERVICE_NAME}をはじめる`}>
 			<p class="lead">LINE で話しかけると、あなたの AI（Muse / Grok Bot）が代わりに答えます。グループでは「@bot」と呼んでください。</p>
-			<ul class="facts">
-				{FACTS.map((fact) => (
-					<li key={fact.icon}>
-						<span class="fact-mark">
-							<Icon name={fact.icon} />
-						</span>
-						<span>{fact.text}</span>
-					</li>
-				))}
+			<p>はじめる前に、2つの文書を開いて、それぞれに同意してください。</p>
+			<ul class="consents">
+				{DOCS.map((doc) => {
+					const state = consent[doc.key];
+					return (
+						<li key={doc.key} class={`consent${state.read ? "" : " consent-locked"}`}>
+							<label class="consent-check" for={`consent-${doc.key}`}>
+								<input
+									id={`consent-${doc.key}`}
+									type="checkbox"
+									name={doc.key}
+									checked={state.agreed}
+									disabled={!state.read}
+									aria-describedby={`consent-${doc.key}-hint`}
+									onChange={(e) => mark(doc.key, { agreed: e.currentTarget.checked })}
+								/>
+								<span>{doc.title}に同意します</span>
+							</label>
+							<Button
+								kind="secondary"
+								onClick={() => {
+									mark(doc.key, { read: true });
+									setReading(doc);
+								}}
+							>
+								読む
+							</Button>
+							<p class="help consent-hint" id={`consent-${doc.key}-hint`}>
+								{state.read ? "読みました。同意できるならチェックしてください。" : "先に「読む」で開いてください。開くまでチェックできません。"}
+							</p>
+						</li>
+					);
+				})}
 			</ul>
 			<div class="actions">
-				<Button onClick={nav.onNext}>はじめる</Button>
-				<p class="help actions-hint">
-					はじめると、
-					<a href="/terms/" target="_blank" rel="noreferrer">
-						利用規約
-					</a>
-					と
-					<a href="/privacy/" target="_blank" rel="noreferrer">
-						プライバシーポリシー
-					</a>
-					に同意したことになります。
-				</p>
+				<Button onClick={nav.onNext} disabled={!ready}>
+					はじめる
+				</Button>
+				{!ready && <p class="help actions-hint">2つとも同意すると、はじめられます。</p>}
 			</div>
+			<DocReader doc={reading} onClose={() => setReading(null)} />
 		</Page>
 	);
 }
@@ -114,6 +167,12 @@ function nameProblem(name: string): string | null {
 /**
  * The nickname, and nowhere else to get lost. It opens with the LINE display name when
  * the owner has saved nothing yet; what reaches the server is only what they settled on.
+ *
+ * Its first job is what the AI calls the owner. LINE's own use of it is narrow and worth
+ * being exact about: `sender.name` substitutes the name on the message bubble only, and
+ * LINE appends `from '<official account>'` to it. The talk list, the friend list, search
+ * and the top of the talk room keep the official account's own name.
+ * https://developers.line.biz/ja/docs/messaging-api/icon-nickname-switch/
  */
 export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSaved: (me: MeView) => void }) {
 	const [name, setName] = useState(props.me.botName ?? props.suggestion);
@@ -126,7 +185,8 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 		props.nav.onNext();
 	});
 	return (
-		<Page title="あなたのニックネームを入れてください" icon="person" step={props.nav.step} steps={props.nav.steps}>
+		<Page title="エージェントからなんと呼ばれたいですか？" icon="person" step={props.nav.step} steps={props.nav.steps}>
+			<p class="lead">あなたの表示名を教えてください。AI はこの名前であなたを呼びます。</p>
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();
@@ -137,7 +197,7 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 				<div class="field">
 					<label for="bot-name">ニックネーム</label>
 					<p class="help" id="bot-name-help">
-						このニックネームは、あなたの bot の名前になります。14文字まで、「LINE」は入れられません。
+						{BOT_NAME_MAX}文字まで。LINE が自社サービスと紛らわしい名前を禁じているので、「LINE」は入れられません。
 					</p>
 					<div class="input-row">
 						<input
@@ -163,8 +223,12 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 					<h2>LINE での見え方</h2>
 					<p class="help">グループで「誰の bot で答える？」と聞くボタンに出ます。</p>
 					<ChooserPreview label={label} />
-					<p class="help">bot が答えるときの表示名になります。</p>
-					<BotPreview label={label} text="金曜19時はどうですか？" />
+					<p class="help">返事の吹き出しに出ます。うしろの「from '…'」は、LINE が公式アカウントの名前を自動で付けたものです。</p>
+					<BotPreview label={label} from={SERVICE_NAME} text="金曜19時はどうですか？" />
+					<p class="help">
+						出るのはここだけです。トークリスト・友だちリスト・検索結果と、トーク画面の上部は、公式アカウント「{SERVICE_NAME}
+						」の名前とアイコンのままです（写真など文字以外のメッセージのプレビューには出ます）。公式アカウントの名前そのものは変わりません。
+					</p>
 				</section>
 				<ErrorText message={save.error} />
 				<div class="actions">
@@ -182,31 +246,53 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 	);
 }
 
-/** One row of the permission form. The level type travels with the row, so a row can
- *  only ever be set to a level that row offers. */
-function Segment<T extends string>(props: { name: string; label: string; help: string; levels: readonly T[]; labels: Record<T, string>; value: T; onPick: (value: T) => void }) {
+/**
+ * One row of the permission form. Every row draws all three levels, so the rows read as one
+ * scale. The levels a row may actually take travel with it as `levels`, so `find` hands back
+ * the row's own type and a row can only ever be set to a level it offers; the rest are drawn
+ * locked.
+ */
+function Segment<T extends Access>(props: { name: string; category: Category; icon: IconName; levels: readonly T[]; value: T; onPick: (value: T) => void }) {
 	return (
 		<fieldset class="segment-row">
 			<legend>
-				{props.label}
-				<span class="help-inline">{props.help}</span>
+				<span class="segment-mark">
+					<Icon name={props.icon} />
+				</span>
+				{CATEGORY_LABEL[props.category]}
+				<span class="help-inline">{CATEGORY_HELP[props.category]}</span>
 			</legend>
 			<div class="segment">
-				{props.levels.map((level) => (
-					<label key={level}>
-						<input type="radio" name={props.name} value={level} checked={props.value === level} onChange={() => props.onPick(level)} />
-						<span>{props.labels[level]}</span>
-					</label>
-				))}
+				{ACCESS_LEVELS.map((level) => {
+					const pick = props.levels.find((offered) => offered === level);
+					return (
+						<label key={level}>
+							<input
+								type="radio"
+								name={props.name}
+								value={level}
+								checked={props.value === level}
+								disabled={pick === undefined}
+								onChange={() => pick !== undefined && props.onPick(pick)}
+							/>
+							<span>
+								<img class="segment-icon" src={ACCESS_ICON[level]} alt="" width={32} height={32} />
+								{ACCESS_LABEL[level]}
+							</span>
+						</label>
+					);
+				})}
 			</div>
 		</fieldset>
 	);
 }
 
 /**
- * What the AI may do. The dialog the owner gets for anything else comes from the agent's
- * own settings, so a change here is only finished once those are changed too: the setup
- * card below says so, and carries the new wording to paste.
+ * What the AI may do **for other people**. The owner's own requests are not limited here,
+ * so this screen only ever narrows a request that came from a friend in a group. The
+ * dialog that stops anything else comes from the agent's own settings, so a change here is
+ * only finished once those are changed too: the setup card below says so, and carries the
+ * new wording to paste.
  */
 export function PermissionsPage(props: { nav: Nav; me: MeView; onSaved: (me: MeView) => void }) {
 	const [permissions, setPermissions] = useState<Permissions>(props.me.permissions);
@@ -216,8 +302,8 @@ export function PermissionsPage(props: { nav: Nav; me: MeView; onSaved: (me: MeV
 	});
 	const changed = permissions.calendar !== props.me.permissions.calendar || permissions.actions !== props.me.permissions.actions;
 	return (
-		<Page title="AI に許すこと" icon="shield" step={props.nav.step} steps={props.nav.steps}>
-			<p class="lead">AI が LINE の依頼に答えるときに、どこまでしてよいかを決めます。</p>
+		<Page title="権限設定" icon="shield" step={props.nav.step} steps={props.nav.steps}>
+			<p class="lead">友だちなど、あなた以外の人が「@bot」に頼んだときに、AI にどこまで許すかを決めます。あなたが頼んだときは、この設定で制限されません。</p>
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();
@@ -226,28 +312,18 @@ export function PermissionsPage(props: { nav: Nav; me: MeView; onSaved: (me: MeV
 			>
 				<Segment
 					name="calendar"
-					label="カレンダー"
-					help="予定を見る、入れる"
+					category="calendar"
+					icon="calendar"
 					levels={CALENDAR_LEVELS}
-					labels={CALENDAR_LABEL}
 					value={permissions.calendar}
 					onPick={(calendar) => setPermissions({ ...permissions, calendar })}
 				/>
-				<Segment
-					name="actions"
-					label="そのほかの操作"
-					help="メールの送信や予約など"
-					levels={ACTION_LEVELS}
-					labels={ACTION_LABEL}
-					value={permissions.actions}
-					onPick={(actions) => setPermissions({ ...permissions, actions })}
-				/>
-				<Note title="許可は「お願い」です">
-					<p>
-						選んだ許可は、AI への指示に含めて伝えます。ただし、頼み方によっては守られないことがあります。許可していない操作をしようとしたときは、Muse / Grok Bot
-						の確認のダイアログが出るので、そこで止められます。
-					</p>
-					<p class="help">ダイアログが出るのは、このあとの連携の手順で Muse / Grok Bot 側の設定をしたときです。</p>
+				<p class="help">カレンダーは「操作禁止」にできません。予定を見られない AI は、LINE の相談に何も答えられないからです。「閲覧のみ」では、空き時間を調べるためだけに読み、予定の中身は答えに出しません。</p>
+				<Segment name="actions" category="actions" icon="mail" levels={ACTION_LEVELS} value={permissions.actions} onPick={(actions) => setPermissions({ ...permissions, actions })} />
+				<Note title="権限は AI への指示です">
+					<p>権限は AI への指示に含めて伝えるものです。プロンプトインジェクションなどで破られる可能性があることをご了承ください。</p>
+					<p>許可していない操作には Muse / Grok Bot の確認が入るように、このあと設定します。</p>
+					<p class="help">{MUSE_REQUESTER_NOTE}</p>
 				</Note>
 				<ErrorText message={save.error} />
 				<div class="actions">
@@ -265,10 +341,10 @@ export function PermissionsPage(props: { nav: Nav; me: MeView; onSaved: (me: MeV
 				<section class="card">
 					<h2>{AGENT_NAME[props.me.agent]} 側の設定も変えてください</h2>
 					<p>
-						許可を変えたら、{AGENT_NAME[props.me.agent]}
+						権限を変えたら、{AGENT_NAME[props.me.agent]}
 						側の設定も同じにしないと、確認のダイアログが出ません。{changed ? "保存したあと、" : ""}次の内容にそろえてください。
 					</p>
-					<AgentSetup kind={props.me.agent} permissions={permissions} />
+					<AgentSetup kind={props.me.agent} permissions={permissions} botName={props.me.botName} />
 				</section>
 			)}
 		</Page>
@@ -284,7 +360,7 @@ export function Unlinked({ agent, onRestart }: { agent: AgentKind; onRestart: ()
 	return (
 		<Page title="連携を解除しました">
 			<p class="lead">
-				{AGENT_NAME[agent]} へのつなぎ先、返信に使っていたキー、グループとのつながりを消しました。ニックネームと、AI に許すことの設定は残っています。
+				{AGENT_NAME[agent]} へのつなぎ先、返信に使っていたキー、グループとのつながりを消しました。ニックネームと権限設定は残っています。
 			</p>
 			<section class="card">
 				<h2>{AGENT_NAME[agent]} 側で消してください</h2>
