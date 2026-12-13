@@ -1073,6 +1073,21 @@ a {
 	color: var(--text);
 }
 
+.foot-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 24px;
+	margin-block-start: 18px;
+}
+
+.foot-links a {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: var(--tap-min);
+	font-weight: 700;
+	color: var(--text);
+}
+
 .foot-legal {
 	margin-block-start: 14px;
 	max-inline-size: 48rem;

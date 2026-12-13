@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<title>利用規約｜LINE Bot連携</title>
+<meta name="description" content="LINE Bot連携（line2bot.com）の利用規約。無料で個人が運営していること、AI の応答と権限の扱い、禁止事項、免責と、それでも安全のためにしていることを書いています。">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://line2bot.com/terms/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap">
+<style>
+/* 法務ページ。LP（design/tokens.css）と同じ色と書体で、読むことだけに寄せた1段組み。
+   public/ の中なので Vite を通らない。色と書体の値は tokens.css から写している。 */
+:root{color-scheme:light;--primary:#06c755;--text:#111111;--text-sub:#5a5a5a;--text-weak:#9a9a9a;--bg:#ffffff;--bg-sub:#f7f8fa;--divider:#edeef0;--sans:"LINE Seed JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.85 var(--sans);overflow-x:clip;word-break:auto-phrase}
+.shell{inline-size:100%;max-inline-size:760px;margin-inline:auto;padding-inline:max(5vw,18px)}
+a{color:inherit;text-underline-offset:3px}
+a:hover{color:#05873a}
+:focus-visible{outline:3px solid var(--primary);outline-offset:3px;border-radius:4px}
+.top{border-block-end:1px solid var(--divider)}
+.top .shell{display:flex;align-items:center;min-block-size:56px;gap:12px}
+.home{font-weight:700;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;min-block-size:44px}
+.home:hover{text-decoration:underline}
+main{padding-block:clamp(28px,5vw,56px) clamp(32px,6vw,72px)}
+h1{font-size:clamp(26px,5.4vw,38px);font-weight:800;line-height:1.3;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.meta{margin:0 0 6px;font-size:14px;color:var(--text-sub)}
+.meta dl{display:flex;flex-wrap:wrap;gap:2px 20px;margin:0}
+.meta dt{font-weight:700}
+.meta dt::after{content:"："}
+.meta dd{margin:0}
+.meta div{display:flex}
+.intro{margin:22px 0 0;color:var(--text-sub)}
+.toc{margin:30px 0 0;padding:18px 20px;background:var(--bg-sub);border-radius:12px}
+.toc h2{font-size:14px;font-weight:700;margin:0 0 8px;padding:0;border:0;color:var(--text-sub)}
+.toc ol{margin:0;padding-inline-start:1.5em;font-size:15px;line-height:1.7}
+.toc li{margin:2px 0}
+.toc a{text-decoration:none}
+.toc a:hover{text-decoration:underline}
+section{margin-block-start:clamp(30px,5vw,44px);scroll-margin-block-start:68px}
+h2{font-size:clamp(19px,2.6vw,23px);font-weight:800;line-height:1.45;margin:0 0 10px;padding-block-start:14px;border-block-start:3px solid var(--primary);display:inline-block;text-wrap:balance}
+h3{font-size:16px;font-weight:700;margin:22px 0 6px}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 14px;padding-inline-start:1.5em}
+li{margin:6px 0}
+li>ul,li>ol{margin-block:6px 0}
+strong{font-weight:700}
+.callout{margin:0 0 16px;padding:16px 18px;background:var(--bg-sub);border-inline-start:4px solid var(--primary);border-radius:0 10px 10px 0}
+.callout :last-child{margin-block-end:0}
+.sub{color:var(--text-sub);font-size:14px}
+.foot{border-block-start:1px solid var(--divider);padding-block:26px 40px;font-size:14px;color:var(--text-sub)}
+.foot nav{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 14px}
+.foot nav a{display:inline-flex;align-items:center;min-block-size:44px;font-weight:700}
+.foot p{margin:0}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="shell"><a class="home" href="/">← LINE Bot連携のトップへ</a></div>
+</header>
+
+<main>
+<div class="shell">
+<h1>利用規約</h1>
+<div class="meta">
+ <dl>
+  <div><dt>施行日</dt><dd>2026年12月13日</dd></div>
+  <div><dt>運営者</dt><dd>webazarashi（個人）</dd></div>
+ </dl>
+</div>
+<p class="intro">この規約は、webazarashi（以下「運営者」）が提供する「LINE Bot連携」（<a href="https://line2bot.com/">line2bot.com</a>。以下「本サービス」）を使うときの約束ごとです。本サービスを使った方は、この規約に同意したものとします。</p>
+
+<nav class="toc" aria-labelledby="toc-h">
+ <h2 id="toc-h">目次</h2>
+ <ol>
+  <li><a href="#what">本サービスの内容</a></li>
+  <li><a href="#free">無料で、個人が運営しています</a></li>
+  <li><a href="#need">使い始めるのに必要なもの</a></li>
+  <li><a href="#others">ほかのサービスの規約にも従ってください</a></li>
+  <li><a href="#ai">AI の応答と操作、権限の扱い</a></li>
+  <li><a href="#forbidden">禁止事項</a></li>
+  <li><a href="#change">サービスの変更・停止・終了</a></li>
+  <li><a href="#disclaimer">免責</a></li>
+  <li><a href="#effort">それでも、安全のためにしていること</a></li>
+  <li><a href="#yours">利用者にお願いしたいこと</a></li>
+  <li><a href="#revise">この規約の変更</a></li>
+  <li><a href="#law">準拠法と裁判所</a></li>
+  <li><a href="#marks">商標と、各社との関係</a></li>
+  <li><a href="#license">ソースコードのライセンス</a></li>
+  <li><a href="#contact">お問い合わせ</a></li>
+ </ol>
+</nav>
+
+<section id="what">
+<h2>1. 本サービスの内容</h2>
+<p>本サービスは、LINE のトークと、利用者が自分で契約している AI エージェント（Muse / Grok Bot）をつなぐ通り道です。運営者は AI そのものを提供しません。返事の中身も、AI が行う操作も、利用者が選んだエージェントと、利用者がミニアプリで決めた設定によって決まります。</p>
+</section>
+
+<section id="free">
+<h2>2. 無料で、個人が運営しています</h2>
+<ul>
+ <li>本サービスは無料です。利用者から料金を受け取りません。</li>
+ <li>運営者は個人です。会社ではありません。法人向けの契約、稼働率の保証（SLA）、サポートの窓口はありません。</li>
+ <li>サーバー代は運営者が負担しています（<a href="/cost/">費用の試算</a>を公開しています）。</li>
+ <li>個人が無料で運営しているため、ずっと続けることを約束できません。</li>
+</ul>
+</section>
+
+<section id="need">
+<h2>3. 使い始めるのに必要なもの</h2>
+<p>LINE のアカウントと、Muse か Grok Bot のどちらかの利用契約が必要です。それぞれの料金と規約は、利用者と各社との間のものです。運営者はそこには関われません。</p>
+</section>
+
+<section id="others">
+<h2>4. ほかのサービスの規約にも従ってください</h2>
+<p>本サービスは LINE（LINEヤフー株式会社）、Muse（Meta）、Grok Bot の上で動きます。利用者は、この規約のほかに、LINE、Muse、Grok Bot それぞれの利用規約とポリシーにも従うものとします。各社の規約に反する使い方で生じた不利益について、運営者は責任を負いません。</p>
+</section>
+
+<section id="ai">
+<h2>5. AI の応答と操作、権限の扱い</h2>
+<div class="callout">
+ <p><strong>権限の設定は、AI への指示として伝えるものです。</strong>システムとして AI の操作を止める仕組みではありません。頼み方によっては、設定どおりに動かないことがあります。</p>
+</div>
+<ul>
+ <li>ミニアプリで決めた権限（カレンダーの「閲覧のみ／閲覧と編集」、その他の操作の「操作禁止／閲覧のみ／閲覧と編集を許可」）は、依頼といっしょに AI へ文章で伝えます。</li>
+ <li>許可していない操作を AI が行おうとしたときは、Muse / Grok Bot 側の確認がそれを止めます。利用者が連携の手順でその設定をしたときに働きます。確認は AI の側の機能なので、その動きは各社の仕様によります。</li>
+ <li>取り返しのつかない操作（送信、削除、支払いなど）を任せるときは、AI 側の確認の機能を必ず合わせて使ってください。</li>
+ <li>AI の応答が正しいこと、適法であること、役に立つことを、運営者は保証しません。応答をそのまま信じて行動した結果は、利用者の責任です。</li>
+</ul>
+</section>
+
+<section id="forbidden">
+<h2>6. 禁止事項</h2>
+<p>本サービスを使うとき、次のことはしないでください。</p>
+<ol>
+ <li>法令に違反すること、犯罪を助けること</li>
+ <li>他人になりすますこと、他人に迷惑や不快な思いをさせること、差別や脅迫にあたること</li>
+ <li>本人の同意なく、他人の個人情報や秘密を AI に送ること</li>
+ <li>本サービスや、その基盤（LINE、Cloudflare、Muse / Grok Bot）への攻撃、不正アクセス、脆弱性の悪用、過大な負荷をかけること</li>
+ <li>自動で大量の依頼を送ること、無料枠を使い切らせることを目的とした利用</li>
+ <li>他人の著作権、商標権その他の権利を侵害すること</li>
+ <li>そのほか、運営者が不適切と判断すること</li>
+</ol>
+<p>違反を見つけたとき、運営者は予告なく、その利用者の利用を止めることがあります。</p>
+</section>
+
+<section id="change">
+<h2>7. サービスの変更・停止・終了</h2>
+<p>運営者は、予告なく本サービスの内容を変え、提供を止め、または終わりにすることがあります。あらかじめ知らせられるときは知らせますが、約束はできません。これによって利用者に生じた損害について、運営者は責任を負いません（<a href="#disclaimer">8 のただし書き</a>を除きます）。</p>
+</section>
+
+<section id="disclaimer">
+<h2>8. 免責</h2>
+<p>本サービスは現状のまま提供します。特定の目的に合うこと、内容が正確であること、止まらないこと、不具合がないことを保証しません。</p>
+<p>次のことで利用者または第三者に生じた損害について、運営者は責任を負いません。</p>
+<ul>
+ <li>情報の漏えい、消失、誤送信</li>
+ <li>AI（Muse / Grok Bot）の応答や操作の内容、AI が行った操作の結果</li>
+ <li>LINE、Cloudflare、Muse / Grok Bot など外部サービスの障害、仕様の変更、終了</li>
+ <li>本サービスの変更、停止、終了、データの削除</li>
+ <li>利用者自身の設定や、グループの他の参加者の操作</li>
+</ul>
+<div class="callout">
+ <p><strong>ただし、運営者の故意または重大な過失による損害については、この限りではありません。</strong>また、利用者が消費者契約法上の消費者にあたる場合で、この規約の免責の定めが同法その他の強行法規により無効となるときは、運営者は、その法令が許す範囲で責任を負います。</p>
+</div>
+</section>
+
+<section id="effort">
+<h2>9. それでも、安全のためにしていること</h2>
+<p>免責は、何もしないための文言ではありません。運営者は、次のことを実際にしています。</p>
+<ul>
+ <li>AI との接続情報は、利用者ごとに別々の鍵を作って暗号化し、そのまま保管しません。</li>
+ <li>トークの往復は24時間以内に自動で消します。グループでは、@bot 宛ての発言だけを受け取ります。</li>
+ <li>ソースコードを公開し、何をしているかを誰でも確かめられるようにしています。</li>
+ <li>預かった情報を、本サービスを提供する目的以外には使いません。広告、販売、AI の学習には使いません。</li>
+</ul>
+<p>詳しくは<a href="/privacy/">プライバシーポリシー</a>に書いています。</p>
+</section>
+
+<section id="yours">
+<h2>10. 利用者にお願いしたいこと</h2>
+<ul>
+ <li>グループで使うときは、参加者に、bot が @メンションを読むことを伝えてください。</li>
+ <li>他人の情報を AI に送るときは、その人の同意を得てください。</li>
+ <li>AI に渡す接続情報（鍵やアドレス）は、人に見せないようにしてください。</li>
+</ul>
+</section>
+
+<section id="revise">
+<h2>11. この規約の変更</h2>
+<p>運営者は、この規約を変えることがあります。変えたときは、このページの内容と施行日を書き換えます。大事な変更は、公式アカウントのトークでも知らせるようにします。変更のあとに本サービスを使ったときは、変更後の規約に同意したものとします。</p>
+</section>
+
+<section id="law">
+<h2>12. 準拠法と裁判所</h2>
+<p>この規約は日本法に従って解釈します。本サービスについて運営者と利用者の間で争いが起きたときは、まず話し合いでの解決を図ります。それでも解決しないときは、民事訴訟法の定める裁判所を管轄裁判所とします。</p>
+</section>
+
+<section id="marks">
+<h2>13. 商標と、各社との関係</h2>
+<div class="callout">
+ <p><strong>当サービスは LINEヤフー株式会社、および各 AI エージェントの提供元とは関係ありません。</strong></p>
+</div>
+<p>LINE は LINEヤフー株式会社の商標です。Muse は Meta の提供するサービスです。Muse、Grok Bot、X は、それぞれの権利者の商標です。本サービスは、これらの各社と提携しておらず、各社から承認や後援を受けてもいません。</p>
+</section>
+
+<section id="license">
+<h2>14. ソースコードのライセンス</h2>
+<p>本サービスのソースコードは <a href="https://github.com/webazarashi/line2bot">GitHub</a> で公開しています。ライセンスは BSL 1.1 で、各版は公開から4年後に Apache 2.0 に切り替わります。ソースコードを使うときの条件は、リポジトリのライセンスによります。この規約は、運営者が動かしている本サービス（line2bot.com）を使うときの約束ごとです。</p>
+</section>
+
+<section id="contact">
+<h2>15. お問い合わせ</h2>
+<p>X の <a href="https://x.com/webazarashi">@webazarashi</a> に DM をください。個人で運営しているため、返事までに時間がかかることがあります。</p>
+</section>
+</div>
+</main>
+
+<footer class="foot">
+ <div class="shell">
+  <nav aria-label="関連ページ">
+   <a href="/">トップ</a>
+   <a href="/privacy/">プライバシーポリシー</a>
+   <a href="/cost/">費用の試算</a>
+   <a href="https://github.com/webazarashi/line2bot">GitHub</a>
+  </nav>
+  <p>LINE Bot連携 / line2bot.com</p>
+ </div>
+</footer>
+</body>
+</html>
