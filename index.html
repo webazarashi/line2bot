@@ -73,6 +73,10 @@
 
 					<figure class="hero-media">
 						<div class="stage" data-demo aria-hidden="true">
+							<script>
+								// 描く前に、デモを動きの頭の1コマ目に止めておく（下の script が画面に入ったら流す）。
+								if (matchMedia("(prefers-reduced-motion: no-preference)").matches && "IntersectionObserver" in window) document.currentScript.parentElement.dataset.demo = "ready";
+							</script>
 							<div class="sc-phone">
 								<div class="sc-screen">
 									<div class="sc-top">
@@ -533,9 +537,16 @@
 				if (!stage || !("IntersectionObserver" in window)) return;
 				const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 				let visible = false;
+				// 流していないときは "ready"（頭の1コマ目で止めた状態）。動きを止めている人は ""（最後の1枚）。
+				// 流したあとで画面から出たら、いったん外して頭に巻き戻す。見えていないので、ずれは数えられない。
 				const apply = () => {
-					const want = visible && !still.matches ? "play" : "";
-					if (stage.dataset.demo !== want) stage.dataset.demo = want;
+					const want = still.matches ? "" : visible ? "play" : "ready";
+					if (stage.dataset.demo === want) return;
+					if (want === "ready" && stage.dataset.demo === "play") {
+						stage.dataset.demo = "";
+						void stage.offsetWidth;
+					}
+					stage.dataset.demo = want;
 				};
 				// 3分の1ほど見えたら流し、完全に画面から出たときだけ止める。
 				// 入り直すと頭から流し直す。途中で止まったり戻ったりはしない。
