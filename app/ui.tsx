@@ -23,13 +23,9 @@ export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>
 
 /** One table of line icons. Every screen and every fact picks its mark from here. */
 const ICON_PATHS = {
-	mention: ["M4 5h16v11H9l-5 4z", "M12 8v5", "M10 10h4"],
-	id: ["M4 6h16v12H4z", "M8 10h3", "M8 14h8", "M4 20 20 4"],
-	lock: ["M7 11V8a5 5 0 0 1 10 0v3", "M5 11h14v9H5z"],
-	clock: ["M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16", "M12 8v4l3 2"],
 	shield: ["M12 3l7 3v5c0 4.4-2.9 7.8-7 9-4.1-1.2-7-4.6-7-9V6z"],
-	shieldCheck: ["M12 3l7 3v5c0 4.4-2.9 7.8-7 9-4.1-1.2-7-4.6-7-9V6z", "m9 12 2 2 4-4"],
-	code: ["m9 8-4 4 4 4", "m15 8 4 4-4 4"],
+	calendar: ["M4 6h16v14H4z", "M8 3v4", "M16 3v4", "M4 10h16"],
+	mail: ["M3 6h18v12H3z", "m3 7 9 6 9-6"],
 	sparkle: ["M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"],
 	person: ["M12 4a4 4 0 1 0 0 8 4 4 0 1 0 0-8", "M5 20a7 7 0 0 1 14 0"],
 	link: ["M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"],
@@ -56,7 +52,9 @@ export function Page(props: { title: string; icon?: IconName; step?: number; ste
 		window.scrollTo({ top: 0 });
 	}, [props.title]);
 	return (
-		<main class="page">
+		/* Named, because the documents the intro opens in an iframe bring their own `main`
+		   and two unnamed ones are the same landmark twice over. */
+		<main class="page" aria-label={props.title}>
 			{/* The badge belongs to the counted first run. Opened from home the same screen has
 			    no step, so the mark would hang there alone with nothing to mark. */}
 			{props.icon && props.step !== undefined && props.steps !== undefined && (
@@ -182,7 +180,8 @@ export function CopyField(props: { label: string; value: string; secret?: boolea
 /** The other place the nickname shows up: the chooser LINE puts in a group. */
 export function ChooserPreview({ label }: { label: string }) {
 	return (
-		<div class="preview preview-plain" aria-label="グループで誰の bot か聞くボタンの見え方">
+		/* `group`, because a plain div may not carry a name of its own. */
+		<div class="preview preview-plain" role="group" aria-label="グループで誰の bot か聞くボタンの見え方">
 			<div class="preview-body">
 				<p class="bubble">誰のbotで答える？</p>
 				<span class="chooser-button">{label}</span>
@@ -191,12 +190,20 @@ export function ChooserPreview({ label }: { label: string }) {
 	);
 }
 
-export function BotPreview(props: { label: string; text: string }) {
+/**
+ * A message bubble as LINE draws it. `from` is the official account's name, which LINE
+ * appends to a substituted display name itself; leaving it off gives a plain bubble for
+ * screens that are not claiming to show LINE exactly.
+ */
+export function BotPreview(props: { label: string; text: string; from?: string }) {
 	return (
-		<div class="preview" aria-label="トークでの見え方">
+		<div class="preview" role="group" aria-label="トークでの見え方">
 			<img class="avatar" src={BOT_ICON_PATH} alt="" width={40} height={40} />
 			<div class="preview-body">
-				<span class="preview-name">{props.label}</span>
+				<span class="preview-name">
+					{props.label}
+					{props.from && <span class="preview-from"> from '{props.from}'</span>}
+				</span>
 				<p class="bubble">{props.text}</p>
 			</div>
 		</div>

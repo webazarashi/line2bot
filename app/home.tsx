@@ -202,7 +202,7 @@ function UnlinkConnection({ agent, onDone }: { agent: NonNullable<MeView["agent"
 	return (
 		<section class="card danger-zone" aria-labelledby={`${id}-title`}>
 			<h2 id={`${id}-title`}>連携を解除する</h2>
-			<p class="help">{AGENT_NAME[agent]} とのつながりを切ります。ニックネームと許可は残るので、またすぐにつなげます。</p>
+			<p class="help">{AGENT_NAME[agent]} とのつながりを切ります。ニックネームと権限設定は残るので、またすぐにつなげます。</p>
 			<Button kind="danger" busy={unlink.busy} onClick={() => dialog.current?.showModal()}>
 				連携を解除する
 			</Button>
@@ -224,7 +224,7 @@ function UnlinkConnection({ agent, onDone }: { agent: NonNullable<MeView["agent"
 					<li>{AGENT_NAME[agent]} が返信に使っていたキー（すぐに使えなくなります）</li>
 					<li>グループとのつながりと、グループごとの指示</li>
 				</ul>
-				<p>残るもの: ニックネームと、AI に許すことの設定。</p>
+				<p>残るもの: ニックネームと、権限設定。</p>
 				<form method="dialog" class="actions">
 					<button type="submit" class="btn btn-quiet" value="cancel" autofocus>
 						やめる
@@ -249,7 +249,7 @@ export function Home({ me, links, onMe }: { me: MeView; links: HomeLinks; onMe: 
 						あなたのニックネーム
 					</Button>
 					<Button kind="secondary" onClick={links.permissions}>
-						AI に許すこと
+						権限設定
 					</Button>
 					<Button kind="secondary" onClick={links.connection}>
 						連携をやり直す

@@ -15,17 +15,20 @@ import { Button, ErrorText, Loading, Page, useAction } from "./ui.tsx";
 type Step = "intro" | "agent" | "profile" | "permissions" | "connect" | "test" | "home" | "unlinked";
 type Route = { next: Step; back?: Step; label: string };
 
-// The counted steps. `intro` is the cover, so it carries no number.
-const ONBOARDING: Step[] = ["agent", "profile", "permissions", "connect", "test"];
+// The counted steps. `intro`, where the owner agrees to the two documents, is the cover, so
+// it carries no number.
+const ONBOARDING: Step[] = ["profile", "permissions", "agent", "connect", "test"];
 
-// Permissions come before connect, because step 4 of connect and the prompt in step 1
-// both spell out the rules that follow from them.
+// The nickname goes first, because `PUT /api/me/name` is where the `users` row is born and
+// every later save needs it. Permissions follow, because the agent picker, step 4 of connect
+// and the prompt all spell out the rules that follow from them. The picker itself saves
+// nothing, so it sits between the settings and the handoff that needs it.
 const FIRST_RUN: Record<Step, Route> = {
-	intro: { next: "agent", label: "はじめる" },
-	agent: { next: "profile", back: "intro", label: "次へ" },
-	profile: { next: "permissions", back: "agent", label: "保存して次へ" },
-	permissions: { next: "connect", back: "profile", label: "保存して次へ" },
-	connect: { next: "test", back: "permissions", label: "テスト送信へ" },
+	intro: { next: "profile", label: "はじめる" },
+	profile: { next: "permissions", back: "intro", label: "保存して次へ" },
+	permissions: { next: "agent", back: "profile", label: "保存して次へ" },
+	agent: { next: "connect", back: "permissions", label: "次へ" },
+	connect: { next: "test", back: "agent", label: "テスト送信へ" },
 	test: { next: "home", back: "connect", label: "完了" },
 	home: { next: "home", label: "" },
 	unlinked: { next: "agent", label: "連携をはじめからやり直す" },
@@ -33,9 +36,9 @@ const FIRST_RUN: Record<Step, Route> = {
 
 const FROM_HOME: Record<Step, Route> = {
 	...FIRST_RUN,
-	agent: { next: "connect", back: "home", label: "次へ" },
 	profile: { next: "home", back: "home", label: "保存する" },
 	permissions: { next: "home", back: "home", label: "保存する" },
+	agent: { next: "connect", back: "home", label: "次へ" },
 	connect: { next: "test", back: "agent", label: "テスト送信へ" },
 	test: { next: "home", back: "home", label: "完了" },
 };
