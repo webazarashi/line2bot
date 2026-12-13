@@ -189,6 +189,9 @@ a {
 }
 
 .brand {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
 	font-size: var(--lp-small);
 	font-weight: 800;
 	text-decoration: none;
@@ -421,23 +424,13 @@ a {
 }
 
 .hero-points li {
-	position: relative;
-	padding-inline-start: 1.75em;
+	display: flex;
+	align-items: center;
+	gap: 10px;
 	line-height: 1.55;
 }
 
 /* 緑のチェック。枠線2本を回して描く。 */
-.hero-points li::before {
-	content: "";
-	position: absolute;
-	inset-block-start: 0.3em;
-	inset-inline-start: 0.3em;
-	inline-size: 0.44em;
-	block-size: 0.8em;
-	border-inline-end: 2px solid var(--lp-green);
-	border-block-end: 2px solid var(--lp-green);
-	rotate: 45deg;
-}
 
 .hero-points strong {
 	margin-inline-end: 0.5em;
@@ -1069,6 +1062,9 @@ a {
 }
 
 .foot-brand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	font-weight: 700;
 	color: var(--text);
 }
@@ -1183,5 +1179,58 @@ a {
 @media (prefers-reduced-motion: reduce) {
 	.xchip-tip {
 		transition: none;
+	}
+}
+
+/* ロゴと、ミニアプリと同じ線のアイコン。緑は白地で 4.5:1 を取れる --lp-green を使う。 */
+/* ロゴを足したぶんヘッダーが詰まるので、狭い幅では名前を画面から外してロゴだけにする。
+   名前は読み上げ用に残す。ボタンの文字は折らない。 */
+.head-cta {
+	white-space: nowrap;
+}
+
+@media (max-width: 439px) {
+	.brand > span {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
+.brand-logo {
+	flex: none;
+	inline-size: 28px;
+	block-size: 28px;
+	border-radius: 7px;
+}
+
+.lp-icon {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	inline-size: 32px;
+	block-size: 32px;
+	border-radius: 50%;
+	background: var(--primary-pale);
+	color: var(--lp-green);
+}
+
+.lp-icon--lg {
+	inline-size: 44px;
+	block-size: 44px;
+	margin-block-end: 4px;
+}
+
+.lp-icon--lg svg {
+	inline-size: 24px;
+	block-size: 24px;
+}
+
+@media (forced-colors: active) {
+	.lp-icon {
+		border: 1px solid CanvasText;
 	}
 }
