@@ -1,15 +1,15 @@
 import type {
 	ApiErrorBody,
-	ApprovalInput,
 	ConnectionInput,
 	GroupPatch,
 	GroupView,
 	HandoffInput,
 	HandoffView,
 	MeView,
+	NameInput,
+	PermissionsInput,
 	RelayCodeView,
 	SessionView,
-	SettingsInput,
 	TestStartView,
 	TestView,
 } from "../src/api/contract.ts";
@@ -55,9 +55,10 @@ async function json<T>(method: string, path: string, body?: unknown): Promise<T>
 export const api = {
 	session: (idToken: string) => json<SessionView>("POST", "/api/session", { idToken }),
 	me: () => json<MeView>("GET", "/api/me"),
-	saveSettings: (input: SettingsInput) => json<MeView>("PUT", "/api/me/settings", input),
-	saveApproval: (input: ApprovalInput) => json<MeView>("PUT", "/api/me/approval", input),
+	saveName: (input: NameInput) => json<MeView>("PUT", "/api/me/name", input),
+	savePermissions: (input: PermissionsInput) => json<MeView>("PUT", "/api/me/permissions", input),
 	saveConnection: (input: ConnectionInput) => json<MeView>("PUT", "/api/me/connection", input),
+	unlinkConnection: async () => void (await call("DELETE", "/api/me/connection")),
 	issueHandoffKeys: (input: HandoffInput) => json<HandoffView>("POST", "/api/me/mcp-token", input),
 	relayCode: () => json<RelayCodeView>("GET", "/api/me/relay-inbox"),
 	startTest: () => json<TestStartView>("POST", "/api/me/test"),
@@ -69,7 +70,7 @@ export const api = {
 
 // What happened, then what to do about it.
 const FIELD_TEXT: Record<string, string> = {
-	botName: "名前が使えません。1〜14文字で、「LINE」を含まない名前にしてください。",
+	botName: "ニックネームが使えません。1〜14文字で、「LINE」を含まない名前にしてください。",
 	webhookKey: "キーが見つかりません。crsr_ で始まるキーを貼り付けてください。",
 	museAddress: "Muse のアドレスが見つかりません。@muse.ai で終わるアドレスを貼り付けてください。",
 	groupPrompt: "指示が長すぎます。500文字までにしてください。",
@@ -79,7 +80,7 @@ const FIELD_TEXT: Record<string, string> = {
 const CODE_TEXT: Record<string, string> = {
 	network: "通信できませんでした。電波の良いところでもう一度お試しください。",
 	unauthorized: "ログインの期限が切れました。画面を開き直してください。",
-	settings_required: "先にあなたの名前を保存してください。",
+	settings_required: "先にあなたのニックネームを保存してください。",
 	not_connected: "先に AI とのつなぎ先を保存してください。",
 	not_found: "見つかりませんでした。画面を開き直してください。",
 	payload_too_large: "送る内容が大きすぎます。短くしてからもう一度お試しください。",

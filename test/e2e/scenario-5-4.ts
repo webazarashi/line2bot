@@ -1,4 +1,4 @@
-import { SEND_TOOL } from "../../src/domain/approval.ts";
+import { SEND_TOOL } from "../../src/domain/types.ts";
 import { callTool } from "./fake-agent.ts";
 import { BOT_MENTION, lineGroupId, lineUserId, type Source, type WebhookEvent } from "./fake-line.ts";
 import { button, check, linkGrok, mentions, PICKUP_LABEL, type Ctx } from "./harness.ts";
@@ -37,7 +37,7 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	await line.send([ask]);
 	const proposal = await replyTo(ask, "A's bot to answer A's mention");
 	check(mentions(proposal, "[A1]"), `A's mention got ${JSON.stringify(proposal.messages)}, want the [A1] answer`);
-	check(agent.runsOf(a.routine)[0]?.prompt?.includes(SEND_TOOL.owner), `A asked, so the prompt must name ${SEND_TOOL.owner}`);
+	check(agent.runsOf(a.routine)[0]?.prompt?.includes("この依頼の依頼者は持ち主自身です。"), "A asked, so the prompt must say the requester is the owner");
 	const friday = button(proposal, "12/18(金)");
 
 	agent.script(a.routine, { delayMs: 300, text: "[A2] 金曜に1票入りました" });
@@ -83,22 +83,18 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 		check(line.calls.some((call) => call.path === path), `no membership check ${path} before waking A's bot`);
 	}
 
-	// B asked, so this one is only answerable through the tool meant for someone else's
-	// request. The owner-only tool is the path an owner may leave unconfirmed, so the
-	// server has to turn it away here even though A's own bearer is calling it.
+	// B asked, so the prompt tells A's bot the requester is not its owner. The request_id
+	// belongs to A: B's own bearer cannot answer it, whatever B's agent is told to do.
 	const chosen = agent.runsOf(a.routine)[3];
 	check(chosen?.requestId, "no request_id for the request B chose A's bot for");
-	check(chosen.prompt?.includes(SEND_TOOL.other), `B asked, so the prompt must name ${SEND_TOOL.other}`);
+	check(chosen.prompt?.includes("この依頼の依頼者は持ち主ではありません。"), "B asked, so the prompt must say the requester is not the owner");
 	check(ctx.agent.mcpUrl, "no MCP url for the fake agent");
-	const dodge = await callTool(ctx.agent.mcpUrl, a.bearer, SEND_TOOL.owner, { request_id: chosen.requestId, text: "[A5] 確認を通さずに送ります" });
-	check(
-		dodge.status === null && dodge.error !== null && dodge.error.includes(SEND_TOOL.other),
-		`${SEND_TOOL.owner} took someone else's request instead of pointing at ${SEND_TOOL.other}: ${JSON.stringify(dodge)}`,
-	);
+	const stolen = await callTool(ctx.agent.mcpUrl, b.bearer, SEND_TOOL, { request_id: chosen.requestId, text: "[A5] 横取りします" });
+	check(stolen.status === "rejected" && JSON.stringify(stolen.result).includes("not_owner"), `B's bearer answered A's request: ${JSON.stringify(stolen)}`);
 
 	// Being turned away costs nothing: the scripted answer still goes through.
-	const late = await waitFor(`A's bot to call ${SEND_TOOL.other}`, () => agent.runsOf(a.routine)[3]?.mcp, 15_000);
-	check(late.status === "queued_for_pickup", `${SEND_TOOL.other} after the window returned ${JSON.stringify(late)}, want queued_for_pickup`);
+	const late = await waitFor(`A's bot to call ${SEND_TOOL}`, () => agent.runsOf(a.routine)[3]?.mcp, 15_000);
+	check(late.status === "queued_for_pickup", `${SEND_TOOL} after the window returned ${JSON.stringify(late)}, want queued_for_pickup`);
 
 	const press = line.postback(inG(C), pickup.data);
 	await line.send([press]);
@@ -108,7 +104,7 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	await line.send([again]);
 	check(mentions(await replyTo(again, "the answer shown again"), "[A4]"), "a second [結果を見る] press did not show the answer again");
 
-	check(!line.replies.some((call) => mentions(call, "[A5]")), "the answer sent through the owner-only tool reached the group");
+	check(!line.replies.some((call) => mentions(call, "[A5]")), "the answer sent with another owner's bearer reached the group");
 
 	const replies = line.replies.length;
 	const runs = agent.runs.length;

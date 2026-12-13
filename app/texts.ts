@@ -1,7 +1,4 @@
-import type { Access, AgentKind, ConnectionFailure, FailReason } from "../src/domain/types.ts";
-
-export const ACCESS_LEVELS: readonly Access[] = ["none", "read", "readwrite"];
-export const ACCESS_LABEL: Record<Access, string> = { none: "なし", read: "見るだけ", readwrite: "見る・変える" };
+import type { AgentKind, ConnectionFailure, FailReason } from "../src/domain/types.ts";
 
 // Every failure says what happened, then what to do about it.
 const FAILURE: Record<FailReason, Record<AgentKind, string>> = {
@@ -26,8 +23,8 @@ const FAILURE: Record<FailReason, Record<AgentKind, string>> = {
 		grok: "Grok Bot につながりませんでした。少し待ってから、もう一度テスト送信してください。",
 	},
 	no_answer: {
-		muse: "回答が届きませんでした。Muse で送信元アドレスの認証とコネクタの追加が終わっているか、承認したかを確かめてください。",
-		grok: "回答が届きませんでした。Grok Bot で承認したか、コネクタを追加したかを確かめてください。承認は30分で期限が切れます。",
+		muse: "回答が届きませんでした。Muse で送信元アドレスの認証とコネクタの追加が終わっているか、確認のダイアログが出ていないかを確かめてください。",
+		grok: "回答が届きませんでした。Grok Bot でコネクタを追加したか、確認のダイアログが出ていないかを確かめてください。確認は30分で期限が切れます。",
 	},
 	owner_blocked: {
 		muse: "公式アカウントをブロックしています。ブロックを解除してから、もう一度テスト送信してください。",
@@ -44,14 +41,14 @@ export function failureText(reason: FailReason | undefined, agent: AgentKind): s
 	return reason ? FAILURE[reason][agent] : "テスト送信がうまくいきませんでした。もう一度テスト送信してください。";
 }
 
-export const APPROVAL_HINT: Record<AgentKind, string> = {
-	muse: "Muse を開いて、送信の承認を許可してください。",
-	grok: "Grok Bot を開いて、承認の画面で「Allow」を押してください。承認は30分で期限が切れます。",
+export const CONFIRM_HINT: Record<AgentKind, string> = {
+	muse: "返信は確認なしで届きます。Muse が確認のダイアログを出したときだけ、許可してください。",
+	grok: "返信は確認なしで届きます。Grok Bot が確認を求めたときだけ「Allow」を押してください。確認は30分で期限が切れます。",
 };
 
 export const TIMEOUT_HINT: Record<AgentKind, string> = {
-	muse: "まだ承認していなければ、Muse で送信を許可してください。許可すると回答が届きます。",
-	grok: "まだ承認していなければ、Grok Bot で「Allow」を押してください。押すと回答が届きます。",
+	muse: "Muse が確認のダイアログを出していないか見てください。許可すると回答が届きます。",
+	grok: "Grok Bot が確認を求めていないか見てください。「Allow」を押すと回答が届きます。",
 };
 
 export const WAKE_FAILURE: Record<ConnectionFailure, { title: string; fix: string }> = {

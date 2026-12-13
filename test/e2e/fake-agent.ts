@@ -20,7 +20,7 @@ export type AgentRun = {
 type Routine = { botName: string; key: string; mcpBearer: string | null; scripts: Script[] };
 
 const MCP_PROTOCOL_VERSION = "2025-06-18";
-const SEND_TOOL_IN_PROMPT = /reply_to_line_asked_by_\w+/;
+const SEND_TOOL_IN_PROMPT = /reply_to_line/;
 
 export class FakeAgent {
 	readonly runs: AgentRun[] = [];

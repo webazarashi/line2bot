@@ -45,7 +45,7 @@ describe("messages", () => {
 
 	it("offers [結果を見る] on the pending message", () => {
 		const message = pendingMessage(job, owner, BASE);
-		expect(message.type === "flex" && message.altText).toBe("たくやさんのbotが返信を準備しています。持ち主の承認を待っているかもしれません。");
+		expect(message.type === "flex" && message.altText).toBe("たくやさんのbotが返信を準備しています。持ち主の確認を待っているかもしれません。");
 		expect(actions(message).map((a) => [a.label, decodePostback(a.data)])).toEqual([["結果を見る", { k: "pk", job }]]);
 	});
 
@@ -67,8 +67,8 @@ describe("messages", () => {
 		}
 	});
 
-	it("says the answer was not approved on no_answer", () => {
+	it("says the answer never arrived on no_answer, without blaming an approval nobody has to give", () => {
 		const message = failureMessage("no_answer", owner, { baseUrl: BASE, appUrl: APP, toOwner: true });
-		expect(message.type === "text" && message.text).toBe("承認されなかったので、返信できませんでした。もう一度呼んでください。");
+		expect(message.type === "text" && message.text).toBe("回答が間に合いませんでした。もう一度呼んでください。");
 	});
 });

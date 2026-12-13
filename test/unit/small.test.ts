@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { open, seal, signSession, verifySession } from "../../src/crypto/seal.ts";
-import { newJobId, newJobRef, parseBotName, parseJobId, parseJobRef } from "../../src/domain/ids.ts";
+import { fitBotName, newJobId, newJobRef, parseBotName, parseJobId, parseJobRef } from "../../src/domain/ids.ts";
 import { stripSelfMentions } from "../../src/domain/mention.ts";
 import { GROUP_LINK_TTL_MS, groupExpiry, parseRetentionMode } from "../../src/domain/retention.ts";
 import { verifySignature } from "../../src/line/signature.ts";
@@ -19,6 +19,38 @@ describe("bot name", () => {
 		const cases = { Cc: ["\n", "\r", "\u0085"], Cf: ["\u200b", "\u202e"], Zl: ["\u2028"], Zp: ["\u2029"] };
 		for (const [category, chars] of Object.entries(cases)) {
 			for (const ch of chars) expect(parseBotName(`たく${ch}や`), `${category} ${JSON.stringify(ch)}`).toBeNull();
+		}
+	});
+});
+
+describe("fitting a LINE display name into the nickname field", () => {
+	it("keeps a name the rules already accept", () => {
+		expect(fitBotName("たくや")).toBe("たくや");
+		expect(fitBotName("  たくや  ")).toBe("たくや");
+	});
+
+	it("cuts a long name down to the limit", () => {
+		expect(fitBotName("あ".repeat(30))).toBe("あ".repeat(14));
+		expect(fitBotName(`${"あ".repeat(13)} まつざき`)).toBe("あ".repeat(13));
+	});
+
+	it("flattens the characters the rules bar, rather than handing back a name that cannot be saved", () => {
+		for (const ch of ["\n", "\r", "\u0085", "​", "‮", " ", " "]) {
+			expect(fitBotName(`たく${ch}や`), JSON.stringify(ch)).toBe("たく や");
+		}
+	});
+
+	it("gives back nothing when no amount of trimming helps", () => {
+		for (const hopeless of ["", "   ", "LINE", "ＬＩＮＥ公式", "team line support"]) {
+			expect(fitBotName(hopeless), hopeless).toBe("");
+		}
+	});
+
+	it("only ever returns a name the server will take, or nothing", () => {
+		const samples = ["たくや", "あ".repeat(30), "LINE", "", "‮たくや", "Takuya Matsuzaki さん", "😀".repeat(20)];
+		for (const sample of samples) {
+			const fitted = fitBotName(sample);
+			expect(fitted === "" || parseBotName(fitted) !== null, JSON.stringify(sample)).toBe(true);
 		}
 	});
 });

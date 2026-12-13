@@ -1,7 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { type AgentThread, createRegistry } from "../agents/adapter.ts";
 import { type Config, parseConfig } from "../config.ts";
-import { type Audience, audienceOf } from "../domain/approval.ts";
 import {
 	type ChatKey,
 	dmChatKey,
@@ -69,7 +68,6 @@ const TEST_REQUEST = "これは LINE Bot連携（line2bot）のテスト送信�
 export type DeliverResult = { status: "delivered" | "queued_for_pickup" | "duplicate" | "rejected"; reason?: string };
 export type TestJobView = { state: JobState["s"]; answer?: AgentAnswer; reason?: FailReason };
 export type RequestView = { prompt: string | null; state: JobState["s"] };
-export type PendingRequest = { ref: JobRef; prompt: string; createdAt: number };
 
 type Turn = { eventId: string; token: TokenInfo; origin: Origin; sender: LineUserId | null; links: ActiveLink[]; request: JobRequest; parent: Job | null };
 
@@ -119,17 +117,15 @@ export class ChatDO extends DurableObject<Env> {
 	}
 
 	/**
-	 * `audience` is the send tool the agent reached for. line2bot knows who actually
-	 * asked, so a request from anyone but the owner is turned away here rather than
-	 * trusted to the agent's own rules. Nothing is written before the check, so a
-	 * turned-away call leaves the job exactly as deliverable as it was.
+	 * Only the owner the request_id was minted for can answer it. Nothing is written
+	 * before that check, so a turned-away call leaves the job exactly as deliverable as
+	 * it was.
 	 */
-	async deliverAnswer(ref: JobRef, principal: LineUserId, audience: Audience, answer: AgentAnswer): Promise<DeliverResult> {
+	async deliverAnswer(ref: JobRef, principal: LineUserId, answer: AgentAnswer): Promise<DeliverResult> {
 		this.ensureSchema();
 		const found = this.jobByRef(ref);
 		if (!found) return { status: "rejected", reason: "unknown_request" };
 		if (found.ownerId !== principal) return { status: "rejected", reason: "not_owner" };
-		if (audienceOf(found.requester) !== audience) return { status: "rejected", reason: "wrong_tool" };
 		const owner = await this.deps.store.getUser(principal);
 		const job = this.jobByRef(ref);
 		if (!job) return { status: "rejected", reason: "unknown_request" };
@@ -161,21 +157,6 @@ export class ChatDO extends DurableObject<Env> {
 		return { prompt, state: job.state.s };
 	}
 
-	async pendingRequests(principal: LineUserId): Promise<PendingRequest[]> {
-		this.ensureSchema();
-		const waiting = this.allJobs().flatMap((job) => (job.ownerId === principal && job.state.s === "waiting" && job.request ? [{ job, request: job.request }] : []));
-		const owner = waiting.length > 0 ? await this.deps.store.getUser(principal) : null;
-		if (!owner) return [];
-		const listed = await Promise.all(
-			waiting.map(async ({ job, request }) =>
-				(await this.ownerStillIn(job, principal))
-					? [{ ref: job.ref, prompt: await jobPrompt(this.deps.store, job, owner, request, this.exchanges(principal, job.createdAt)), createdAt: job.createdAt }]
-					: [],
-			),
-		);
-		return listed.flat();
-	}
-
 	private async ownerStillIn(job: Job, owner: LineUserId): Promise<boolean> {
 		return job.origin.kind !== "group" || (await this.deps.line.memberExists(job.origin.groupId, owner)) === true;
 	}
@@ -203,6 +184,15 @@ export class ChatDO extends DurableObject<Env> {
 	async cancelBySource(messageId: LineMessageId): Promise<void> {
 		this.ensureSchema();
 		await this.runAndSchedule(this.cancelSource(messageId));
+	}
+
+	/**
+	 * The owner unlinked their agent, so nothing can answer their jobs any more: stop the
+	 * ones still running and drop the mail thread and the exchanges kept for them.
+	 */
+	async forgetOwner(owner: LineUserId): Promise<void> {
+		this.ensureSchema();
+		await this.runAndSchedule(this.forgetMembers([owner], "owner_unlinked"));
 	}
 
 	async purge(): Promise<void> {
@@ -518,14 +508,14 @@ export class ChatDO extends DurableObject<Env> {
 		return true;
 	}
 
-	private forgetMembers(userIds: readonly LineUserId[]): Work[] {
+	private forgetMembers(userIds: readonly LineUserId[], ownerReason: FailReason = "owner_left"): Work[] {
 		for (const userId of userIds) {
 			this.keepThread(userId, null);
 			this.sql.exec("DELETE FROM exchanges WHERE owner_id = ?1 OR requester_id = ?1", userId);
 		}
 		const leavers = new Set<string>(userIds);
 		return this.allJobs().flatMap((job) => {
-			if (leavers.has(job.ownerId ?? "")) return this.apply(job.id, { e: "memberGone", reason: "owner_left" });
+			if (leavers.has(job.ownerId ?? "")) return this.apply(job.id, { e: "memberGone", reason: ownerReason });
 			if (leavers.has(requesterUserId(job) ?? "")) return this.apply(job.id, { e: "memberGone", reason: "requester_left" });
 			return [];
 		});

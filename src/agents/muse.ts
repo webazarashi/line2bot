@@ -11,7 +11,6 @@ const connectionSchema = z.object({
 		.refine((s) => s.toLowerCase().endsWith("@muse.ai"), "an @muse.ai address")
 		.transform((s) => s.toLowerCase()),
 	relayLocal: z.string().refine(isRelayLocal, "m- and 16 base32 letters"),
-	wake: z.enum(["mail", "poll"]),
 });
 
 const SUBJECT_LABEL: Record<Origin["kind"], string> = { dm: "LINE からの依頼", miniapp: "LINE からの依頼", group: "LINE グループからの依頼" };
@@ -43,7 +42,6 @@ export function museAdapter(deps: AgentDeps): AgentAdapter<"muse"> {
 		parseConnection: parseMuseConnection,
 		answerTimeoutMs: JOB_TTL_MS,
 		async wake(conn, req) {
-			if (conn.wake === "poll") return { ok: true, runRef: null, thread: null };
 			const from = `${conn.relayLocal}@${deps.mailDomain}`;
 			const to = conn.museAddress;
 			const thread = req.thread?.from === from && req.thread.to === to ? req.thread : null;

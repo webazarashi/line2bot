@@ -1,21 +1,24 @@
-import type { ApprovalMode } from "./approval.ts";
 import type { BotName, JobId, JobRef, LineGroupId, LineMessageId, LineUserId, TokenRowId } from "./ids.ts";
+import type { Permissions } from "./permissions.ts";
 
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 export type FieldError = { field: string; message: string };
 
-export type Access = "none" | "read" | "readwrite";
-export type Permissions = { calendar: Access; actions: Access };
 /** Muse comes first wherever the two are listed, the mini app's own picker included. */
 export type AgentKind = "muse" | "grok";
 export const AGENT_KINDS: readonly AgentKind[] = ["muse", "grok"];
+
+/**
+ * The one tool that puts an answer in LINE. The owner allows it outright in their agent,
+ * so an allowed request is answered without a confirmation step. Who asked is still
+ * line2bot's call, read off the LINE event and written into the prompt.
+ */
+export const SEND_TOOL = "reply_to_line";
 
 export type UserSettings = {
 	userId: LineUserId;
 	botName: BotName;
 	permissions: Permissions;
-	/** Which replies the owner wants to confirm in their agent before they are sent. */
-	approval: ApprovalMode;
 	status: "active" | "blocked";
 	agent: AgentKind | null;
 	/** Local part of the owner's relay address, set the first time a Muse handoff is prepared. */
@@ -23,7 +26,7 @@ export type UserSettings = {
 };
 
 export type ConnectionByKind = {
-	muse: { kind: "muse"; museAddress: string; relayLocal: string; wake: "mail" | "poll" };
+	muse: { kind: "muse"; museAddress: string; relayLocal: string };
 	grok: { kind: "grok"; webhookUrl: string; webhookKey: string };
 };
 export type AgentConnection = ConnectionByKind[AgentKind];

@@ -101,27 +101,32 @@ h3 {
 	color: var(--text-sub);
 }
 
-.progress {
-	appearance: none;
-	inline-size: 100%;
-	block-size: 4px;
-	border: none;
-	border-radius: 2px;
-	background: var(--divider);
-	overflow: hidden;
+.icon {
+	inline-size: 1.4em;
+	block-size: 1.4em;
+	flex: none;
 }
 
-.progress::-webkit-progress-bar {
-	background: var(--divider);
+.step-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
 }
 
-.progress::-webkit-progress-value {
-	background: var(--text);
-	transition: inline-size var(--motion-fast) ease-out;
+.step-badge {
+	display: grid;
+	place-items: center;
+	inline-size: 40px;
+	block-size: 40px;
+	border-radius: 50%;
+	background: var(--primary-pale);
+	color: var(--ok);
 }
 
-.progress::-moz-progress-bar {
-	background: var(--text);
+.step-count {
+	font-size: var(--fs-sub);
+	font-weight: 700;
+	color: var(--text-sub);
 }
 
 .card,
@@ -161,9 +166,32 @@ h3 {
 .facts {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 12px;
 	margin: 0;
-	padding-inline-start: 1.2em;
+	padding: 0;
+	list-style: none;
+}
+
+.facts > li {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	line-height: var(--lh-text);
+}
+
+.fact-mark {
+	display: grid;
+	place-items: center;
+	inline-size: 32px;
+	block-size: 32px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--primary-pale);
+	color: var(--ok);
+}
+
+.facts-plain > li {
+	gap: 8px;
 }
 
 .actions {
@@ -179,6 +207,18 @@ h3 {
 
 .actions-hint {
 	flex-basis: 100%;
+}
+
+a {
+	color: inherit;
+	text-underline-offset: 2px;
+}
+
+/* Links in the small print still have to clear the 44px tap target. The padding grows the
+   hit area without opening up the line box, so the sentence keeps its own spacing. */
+.actions-hint a {
+	display: inline-block;
+	padding-block: 12px;
 }
 
 .btn {
@@ -458,7 +498,9 @@ textarea {
 	accent-color: var(--primary);
 }
 
-.choice input {
+/* Nudged down to sit on the first line of text. A card centres its row instead, so the
+   nudge would leave the radio hanging between the logo and the description. */
+.choice:not(.choice-card) input {
 	margin-block-start: 2px;
 }
 
@@ -470,6 +512,33 @@ textarea {
 
 .choice-title {
 	font-weight: 700;
+}
+
+/* The agent picker: one big tap target each, with the service's own mark. */
+.choices-cards {
+	gap: 12px;
+}
+
+.choice-card {
+	min-block-size: 112px;
+	align-items: center;
+	padding: 20px 16px;
+}
+
+.choice-card .choice-body {
+	gap: 4px;
+}
+
+.choice-card .choice-title {
+	font-size: var(--fs-head);
+}
+
+.choice-logo {
+	inline-size: 48px;
+	block-size: 48px;
+	object-fit: contain;
+	border-radius: var(--radius-field);
+	background: var(--bg);
 }
 
 .choice-text {
@@ -526,10 +595,13 @@ textarea {
 	cursor: pointer;
 }
 
+/* The tap minimum is the floor, not the height: the padding keeps a wrapped label from
+   squeezing the target back under it. */
 .segment span {
 	display: grid;
 	place-items: center;
 	min-block-size: var(--tap-min);
+	padding-block: 6px;
 	padding-inline: 4px;
 	border-radius: 6px;
 	color: var(--text-sub);
@@ -580,6 +652,24 @@ textarea {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 	text-wrap: pretty;
+}
+
+.preview-plain .preview-body {
+	inline-size: 100%;
+}
+
+/* How the group chooser's button looks in LINE, so the owner sees their own name in it. */
+.chooser-button {
+	display: grid;
+	place-items: center;
+	min-block-size: var(--tap-min);
+	padding: 10px 14px;
+	border: 1px solid var(--divider);
+	border-radius: var(--radius-button);
+	background: var(--bg);
+	color: var(--text-sub);
+	font-size: var(--fs-sub);
+	font-weight: 700;
 }
 
 .steps {
@@ -653,8 +743,14 @@ textarea {
 	color: var(--ok);
 }
 
+/* The generated prompt runs to thousands of lines, and nobody reads it on a phone: cap the
+   box so it scrolls inside (it is focusable, so the keyboard reaches it) instead of burying
+   the next step under a page several screens tall. */
 .copy-value {
 	margin: 0;
+	max-block-size: 40vh;
+	overflow: auto;
+	overscroll-behavior: contain;
 	padding: 12px 14px;
 	border: 1px solid var(--divider);
 	border-radius: var(--radius-field);
@@ -863,6 +959,20 @@ dialog.confirm[open] {
 
 dialog.confirm .actions .btn {
 	flex: 1;
+}
+
+/* The list of what a confirmed delete takes with it. */
+dialog.confirm ul {
+	margin: 0;
+	padding-inline-start: 1.25em;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+/* Last on the page, and set apart: nothing here is part of the daily settings. */
+.danger-zone {
+	border-color: var(--error);
 }
 
 dialog:modal {

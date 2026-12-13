@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { SEND_TOOL } from "../../src/domain/approval.ts";
+import { SEND_TOOL } from "../../src/domain/types.ts";
 import { callTool } from "./fake-agent.ts";
 import { lineUserId, type ReplyCall, type Source, type WebhookEvent } from "./fake-line.ts";
 import { botLabel, button, check, linkMuse, mentions, PICKUP_LABEL, RAW_LINE_ID, type Ctx } from "./harness.ts";
@@ -78,8 +78,6 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	check(!line.findSent("[MAILREPLY]"), "Muse's mail reply reached LINE");
 }
 
-const SEND_TOOL_IN_MAIL = /reply_to_line_asked_by_\w+/;
-
 function accepted(routed: Routed): boolean {
 	return routed.outcome === "ok" && !routed.rejectReason;
 }
@@ -88,12 +86,11 @@ async function museAnswers(ctx: Ctx, bearer: string, mail: SentMail, text: strin
 	const requestId = /request_id: "([^"]+)"/.exec(mail.text ?? "")?.[1];
 	check(requestId, `the wake-up mail carries no request_id: ${JSON.stringify(mail.text)}`);
 	check(ctx.agent.mcpUrl, "no MCP url for the fake Muse");
-	// M asked, so the mail must name the owner tool. Reading it out of the mail is the
-	// same thing a real Muse does with the prompt it was woken with.
-	const tool = SEND_TOOL_IN_MAIL.exec(mail.text ?? "")?.[0];
-	check(tool === SEND_TOOL.owner, `the wake-up mail names ${tool}, want ${SEND_TOOL.owner}`);
-	const outcome = await callTool(ctx.agent.mcpUrl, bearer, tool, { request_id: requestId, text });
-	check(outcome.status === "delivered" || outcome.status === "queued_for_pickup", `Muse's ${tool} answered ${JSON.stringify(outcome)}`);
+	// Reading the tool out of the mail is the same thing a real Muse does with the prompt
+	// it was woken with.
+	check(mail.text?.includes(SEND_TOOL), `the wake-up mail does not name ${SEND_TOOL}: ${JSON.stringify(mail.text)}`);
+	const outcome = await callTool(ctx.agent.mcpUrl, bearer, SEND_TOOL, { request_id: requestId, text });
+	check(outcome.status === "delivered" || outcome.status === "queued_for_pickup", `Muse's ${SEND_TOOL} answered ${JSON.stringify(outcome)}`);
 }
 
 async function expectAnswer(ctx: Ctx, ask: WebhookEvent, dm: Source, marker: string): Promise<void> {

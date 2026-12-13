@@ -13,7 +13,13 @@ function loadLiff(): Promise<Liff> {
 	});
 }
 
-export async function liffIdToken(liffId: string): Promise<string | null> {
+/**
+ * The display name only ever opens the nickname field, so a profile LINE will not hand
+ * over costs nothing: the field starts empty and the owner types their own.
+ */
+export type LiffLogin = { idToken: string; displayName: string };
+
+export async function liffLogin(liffId: string): Promise<LiffLogin | null> {
 	const liff = await loadLiff();
 	await liff.init({ liffId });
 	if (!liff.isLoggedIn()) {
@@ -22,7 +28,8 @@ export async function liffIdToken(liffId: string): Promise<string | null> {
 	}
 	const idToken = liff.getIDToken();
 	if (!idToken) throw new Error("LIFF returned no ID token");
-	return idToken;
+	const profile = await liff.getProfile().catch(() => null);
+	return { idToken, displayName: profile?.displayName ?? "" };
 }
 
 const DEV_USER_KEY = "line2bot.devUser";

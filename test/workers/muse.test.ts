@@ -22,11 +22,11 @@ afterEach(() => {
 
 const relayOf = (id: LineUserId) => `m-${[...id.slice(-16)].map((c) => "abcdefghijklmnop"[Number.parseInt(c, 16)]).join("")}`;
 
-async function museOwner(id: LineUserId, wake: "mail" | "poll"): Promise<void> {
+async function museOwner(id: LineUserId): Promise<void> {
 	const store = await freshDb();
 	await store.putUser(user(id, "はなこ", "muse"), Date.now());
 	await store.setRelayLocal(id, relayOf(id));
-	await store.putConnection(id, { kind: "muse", museAddress: MUSE, relayLocal: relayOf(id), wake }, Date.now());
+	await store.putConnection(id, { kind: "muse", museAddress: MUSE, relayLocal: relayOf(id) }, Date.now());
 }
 
 function spySend() {
@@ -47,7 +47,7 @@ describe("Muse wake", () => {
 		fakeNetwork();
 		const send = spySend();
 		const a = userId(0xd1);
-		await museOwner(a, "mail");
+		await museOwner(a);
 		await postWebhook(dmText(a, "明日の予定は？", "rt-d1"));
 		await runAlarm(`u:${a}`);
 
@@ -60,18 +60,6 @@ describe("Muse wake", () => {
 		expect(await jobRunRefs(`u:${a}`)).toEqual([runRef]);
 	});
 
-	it("only marks the job waiting in poll mode", async () => {
-		fakeNetwork();
-		const send = spySend();
-		const a = userId(0xd2);
-		await museOwner(a, "poll");
-		await postWebhook(dmText(a, "明日の予定は？", "rt-d2"));
-		await runAlarm(`u:${a}`);
-
-		expect(send).not.toHaveBeenCalled();
-		expect(await jobStates(`u:${a}`)).toEqual([{ s: "waiting", dispatchedAt: Date.now() }]);
-		expect(await jobRunRefs(`u:${a}`)).toEqual([null]);
-	});
 });
 
 type SentMail = { subject: string; headers?: Record<string, string>; messageId: string };
@@ -94,7 +82,7 @@ describe("Muse mail threads", () => {
 		const send = spySend();
 		const a = userId(0xd7);
 		const g = groupId(0xd7);
-		await museOwner(a, "mail");
+		await museOwner(a);
 		const ask = async (event: object, key: string) => {
 			await postWebhook(event);
 			await runAlarm(key);
@@ -131,7 +119,7 @@ describe("Muse mail threads", () => {
 		const send = spySend();
 		const a = userId(0xdb);
 		const g = groupId(0xdb);
-		await museOwner(a, "mail");
+		await museOwner(a);
 		const store = await freshDb();
 		await store.registerLink(g, a, Date.now());
 		const textOf = (i: number) => {
@@ -143,7 +131,7 @@ describe("Muse mail threads", () => {
 		await runAlarm(`g:${g}`);
 		const ref = parseJobRef(/request_id: "([^"]+)"/.exec(textOf(0))?.[1] ?? "");
 		if (!ref) throw new Error("no request_id in the wake mail");
-		await chat(`g:${g}`).deliverAnswer(ref, a, "owner", { text: "駅前の店です", buttons: [] });
+		await chat(`g:${g}`).deliverAnswer(ref, a, { text: "駅前の店です", buttons: [] });
 
 		net.setAbsent(a);
 		await postWebhook(groupMention(g, userId(0xdc), "Aさんに聞いて", "rt-k2"));
@@ -164,7 +152,7 @@ describe("Muse mail threads", () => {
 		fakeNetwork();
 		const send = spySend();
 		const a = userId(0xd8);
-		await museOwner(a, "mail");
+		await museOwner(a);
 		const store = await freshDb();
 		const ask = async (text: string, token: string) => {
 			await postWebhook(dmText(a, text, token));
@@ -172,9 +160,9 @@ describe("Muse mail threads", () => {
 		};
 
 		await ask("明日の予定は？", "rt-n1");
-		await store.putConnection(a, { kind: "muse", museAddress: "hanako.new@muse.ai", relayLocal: relayOf(a), wake: "mail" }, Date.now());
+		await store.putConnection(a, { kind: "muse", museAddress: "hanako.new@muse.ai", relayLocal: relayOf(a) }, Date.now());
 		await ask("あさっては？", "rt-n2");
-		await store.putConnection(a, { kind: "muse", museAddress: "hanako.new@muse.ai", relayLocal: "m-qrstuvwxyz234567", wake: "mail" }, Date.now());
+		await store.putConnection(a, { kind: "muse", museAddress: "hanako.new@muse.ai", relayLocal: "m-qrstuvwxyz234567" }, Date.now());
 		await ask("その次は？", "rt-n3");
 		const [first, moved, relayed] = await sentMails(send);
 
@@ -226,7 +214,7 @@ async function storedMailRows(id: LineUserId): Promise<number> {
 describe("Muse mail in", () => {
 	it("keeps only the code from Muse's verification mail to the relay address, for 15 minutes, when DMARC passed", async () => {
 		const a = userId(0xd6);
-		await museOwner(a, "mail");
+		await museOwner(a);
 		const to = `${relayOf(a)}@line2bot.com`;
 
 		expect(await sendMail({ to, from: "verify@muse.ai", subject: VERIFY, body: VERIFY_BODY, authResults: CF_FAIL })).toEqual([]);
@@ -255,7 +243,7 @@ describe("Muse mail in", () => {
 
 	it("takes the code only from a listed Muse domain that DMARC aligned, under the exact masked subject", async () => {
 		const a = userId(0xd9);
-		await museOwner(a, "mail");
+		await museOwner(a);
 		const to = `${relayOf(a)}@line2bot.com`;
 		const ignored: Mail[] = [
 			{ to, from: "verify@evil.example", subject: VERIFY, body: VERIFY_BODY, authResults: cfPass("evil.example") },
@@ -275,7 +263,7 @@ describe("Muse mail in", () => {
 		const net = fakeNetwork();
 		const send = spySend();
 		const a = userId(0xd3);
-		await museOwner(a, "mail");
+		await museOwner(a);
 		await postWebhook(dmText(a, "いつ空いてる？", "rt-d3"));
 		await runAlarm(`u:${a}`);
 		const [wake] = send.mock.calls[0] ?? [];
@@ -290,7 +278,7 @@ describe("Muse mail in", () => {
 
 	it("accepts and drops mail nested deeper than the MIME parser allows", async () => {
 		const a = userId(0xda);
-		await museOwner(a, "mail");
+		await museOwner(a);
 		let part = `Content-Type: text/plain\r\n\r\n${VERIFY_BODY}`;
 		for (let i = 300; i > 0; i--) part = `Content-Type: multipart/mixed; boundary="b${i}"\r\n\r\n--b${i}\r\n${part}\r\n--b${i}--`;
 		const deep = { body: `--b0\r\n${part}\r\n--b0--`, contentType: 'multipart/mixed; boundary="b0"' };
@@ -300,7 +288,7 @@ describe("Muse mail in", () => {
 
 	it("rejects mail to any address other than a relay address, including the old r+<ref> answer address", async () => {
 		const a = userId(0xd4);
-		await museOwner(a, "mail");
+		await museOwner(a);
 		for (const to of [`r+${newJobRef()}@line2bot.com`, "hello@line2bot.com", `${relayOf(a)}@example.com`]) {
 			expect(await sendMail({ to, from: MUSE, subject: VERIFY, body: "" }), to).toEqual(["Unknown recipient"]);
 		}

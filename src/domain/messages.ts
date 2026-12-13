@@ -86,7 +86,7 @@ function pickupAction(job: JobId): PostbackAction {
 }
 
 export function pendingMessage(job: JobId, botName: BotName | null, baseUrl: string): LineMessage {
-	return bubble(`${labelOf(botName)}が返信を準備しています。持ち主の承認を待っているかもしれません。`, [pickupAction(job)], senderOf(botName, baseUrl));
+	return bubble(`${labelOf(botName)}が返信を準備しています。持ち主の確認を待っているかもしれません。`, [pickupAction(job)], senderOf(botName, baseUrl));
 }
 
 export function orphanMessage(job: JobId, botName: BotName | null, baseUrl: string): LineMessage {
@@ -108,7 +108,7 @@ const FAILURE_TEXT: Record<FailReason, (label: string, ctx: FailureContext) => s
 	agent_busy: () => "混み合っています。少し待ってから、もう一度呼んでください。",
 	dispatch_exhausted: (l) => `${l}につながりませんでした。少し待ってから、もう一度呼んでください。`,
 	member_unknown: () => "グループの参加者を確かめられなかったので、依頼を送れませんでした。少し待ってから、もう一度呼んでください。",
-	no_answer: () => "承認されなかったので、返信できませんでした。もう一度呼んでください。",
+	no_answer: () => "回答が間に合いませんでした。もう一度呼んでください。",
 	owner_left: (l) => `${l}の持ち主がこのグループにいないので、依頼を取り消しました。`,
 	owner_unlinked: (l) => `${l}はこのグループでオフになっているので、依頼を取り消しました。`,
 	requester_left: () => "依頼した人がこのグループにいないので、依頼を取り消しました。",

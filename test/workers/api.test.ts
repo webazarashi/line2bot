@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_TTL_MS } from "../../src/api/session.ts";
 import { type LineUserId, parseJobRef } from "../../src/domain/ids.ts";
 import { RELAY_CODE_TTL_MS } from "../../src/api/contract.ts";
+import { DEFAULT_PERMISSIONS } from "../../src/domain/permissions.ts";
 import { saveRelayCode } from "../../src/email/relay-inbox.ts";
 import { ownerOfMcpToken } from "../../src/mcp/tokens.ts";
 import { chat, dmText, env, fakeNetwork, GROK_KEY, GROK_URL, groupMention, groupName, postWebhook, runAlarm, unfollow } from "./fakes.ts";
 import { config, freshDb, groupId, userId } from "./helpers.ts";
 
 const HOUR = 60 * 60 * 1000;
-const SETTINGS = { botName: "たくや", permissions: { calendar: "read", actions: "none" } };
 const GROK = { kind: "grok", webhookUrl: GROK_URL, webhookKey: GROK_KEY };
 
 let base = 0;
@@ -45,7 +45,7 @@ async function login(user: LineUserId): Promise<string> {
 
 async function onboard(user: LineUserId): Promise<string> {
 	const session = await login(user);
-	expect((await api("PUT", "/api/me/settings", { session, body: SETTINGS })).status).toBe(200);
+	expect((await api("PUT", "/api/me/name", { session, body: { botName: "たくや" } })).status).toBe(200);
 	return session;
 }
 
@@ -89,40 +89,41 @@ describe("session auth", () => {
 });
 
 describe("/api/me", () => {
-	it("shows defaults to a new user and saves settings", async () => {
+	it("shows defaults to a new user and saves the nickname", async () => {
 		fakeNetwork();
 		const session = await login(userId(0xb4));
 		expect((await api("GET", "/api/me", { session })).json).toEqual({
 			botName: null,
-			permissions: { calendar: "none", actions: "none" },
-			approval: "others",
+			permissions: { calendar: "read", actions: "read" },
 			agent: null,
 			connected: false,
 			mcpUrl: "https://line2bot.test/mcp",
 		});
-		expect((await api("PUT", "/api/me/settings", { session, body: SETTINGS })).status).toBe(200);
-		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ ...SETTINGS, agent: null, connected: false });
+		expect((await api("PUT", "/api/me/name", { session, body: { botName: "たくや" } })).status).toBe(200);
+		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ botName: "たくや", permissions: DEFAULT_PERMISSIONS, agent: null, connected: false });
 	});
 
-	it("saves the approval choice on its own, and keeps it when the name and permissions are saved", async () => {
+	it("saves the permissions on their own, and keeps them when the nickname is saved", async () => {
 		fakeNetwork();
 		const session = await onboard(userId(0xb9));
-		expect((await api("PUT", "/api/me/approval", { session, body: { approval: "always" } })).json).toMatchObject({ approval: "always" });
-		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ approval: "always" });
+		const tight = { calendar: "read", actions: "none" } as const;
+		expect((await api("PUT", "/api/me/permissions", { session, body: { permissions: tight } })).json).toMatchObject({ permissions: tight });
+		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ permissions: tight });
 
-		// Saving the name must not widen what the owner agreed to send unconfirmed.
-		expect((await api("PUT", "/api/me/settings", { session, body: { ...SETTINGS, botName: "たくや2" } })).json).toMatchObject({ botName: "たくや2", approval: "always" });
-		expect((await api("PUT", "/api/me/approval", { session, body: { approval: "never" } })).json).toMatchObject({ approval: "never" });
-		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ approval: "never" });
+		// Saving the nickname must not widen what the owner let the agent do.
+		expect((await api("PUT", "/api/me/name", { session, body: { botName: "たくや2" } })).json).toMatchObject({ botName: "たくや2", permissions: tight });
+		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ permissions: tight });
 	});
 
-	it("refuses an approval value it does not know, and one sent before any settings exist", async () => {
+	it("refuses a permission it does not know, keeps 'none' off the calendar, and needs a nickname first", async () => {
 		fakeNetwork();
 		const session = await onboard(userId(0xba));
-		expect(await api("PUT", "/api/me/approval", { session, body: { approval: "sometimes" } })).toEqual({ status: 400, json: { error: "invalid_body", field: "approval" } });
-		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ approval: "others" });
+		const put = (permissions: object) => api("PUT", "/api/me/permissions", { session, body: { permissions } });
+		expect(await put({ calendar: "all", actions: "none" })).toEqual({ status: 400, json: { error: "invalid_body", field: "permissions.calendar" } });
+		expect(await put({ calendar: "none", actions: "none" })).toEqual({ status: 400, json: { error: "invalid_body", field: "permissions.calendar" } });
+		expect((await api("GET", "/api/me", { session })).json).toMatchObject({ permissions: DEFAULT_PERMISSIONS });
 		const fresh = await login(userId(0xbb));
-		expect(await api("PUT", "/api/me/approval", { session: fresh, body: { approval: "never" } })).toEqual({ status: 400, json: { error: "settings_required" } });
+		expect(await api("PUT", "/api/me/permissions", { session: fresh, body: { permissions: DEFAULT_PERMISSIONS } })).toEqual({ status: 400, json: { error: "settings_required" } });
 	});
 
 	it("keeps a user who unfollowed before saving settings blocked", async () => {
@@ -138,12 +139,11 @@ describe("/api/me", () => {
 	it("rejects a bot name over 14 characters or containing LINE, and ignores an icon an old client sends", async () => {
 		fakeNetwork();
 		const session = await login(userId(0xb5));
-		const put = (patch: object) => api("PUT", "/api/me/settings", { session, body: { ...SETTINGS, ...patch } });
+		const put = (patch: object) => api("PUT", "/api/me/name", { session, body: { botName: "たくや", ...patch } });
 		expect(await put({ botName: "あ".repeat(15) })).toEqual({ status: 400, json: { error: "invalid_body", field: "botName" } });
 		expect((await put({ botName: "あ".repeat(14) })).status).toBe(200);
 		expect(await put({ botName: "ＬＩＮＥ係" })).toEqual({ status: 400, json: { error: "invalid_body", field: "botName" } });
 		expect((await put({ icon: "pink" })).status).toBe(200);
-		expect(await put({ permissions: { calendar: "all", actions: "none" } })).toEqual({ status: 400, json: { error: "invalid_body", field: "permissions.calendar" } });
 	});
 
 	it("links Grok after settings, never echoes the key, and asks for settings first", async () => {
@@ -193,7 +193,7 @@ describe("/api/me", () => {
 		fakeNetwork();
 		const user = userId(0xd3);
 		const session = await onboard(user);
-		const muse = { kind: "muse", museAddress: "taku@muse.ai", wake: "poll" };
+		const muse = { kind: "muse", museAddress: "taku@muse.ai" };
 		expect((await api("PUT", "/api/me/connection", { session, body: GROK })).status).toBe(200);
 		const grokBearer = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "grok" } })).json.token;
 		expect((await api("PUT", "/api/me/connection", { session, body: GROK })).status).toBe(200);
@@ -207,7 +207,7 @@ describe("/api/me", () => {
 		expect((await api("PUT", "/api/me/connection", { session, body: muse })).json).toMatchObject({ agent: "muse" });
 		expect(await ownerOfMcpToken(env.DB, museBearer)).toBe(user);
 
-		expect((await api("PUT", "/api/me/connection", { session, body: { ...muse, wake: "mail" } })).status).toBe(200);
+		expect((await api("PUT", "/api/me/connection", { session, body: { ...muse } })).status).toBe(200);
 		expect(await ownerOfMcpToken(env.DB, museBearer)).toBe(user);
 		expect((await api("PUT", "/api/me/connection", { session, body: GROK })).status).toBe(200);
 		expect(await ownerOfMcpToken(env.DB, museBearer)).toBeNull();
@@ -216,7 +216,7 @@ describe("/api/me", () => {
 	it("gives a Muse owner a stable relay address, before the connection is saved and never of their choosing", async () => {
 		fakeNetwork();
 		const session = await onboard(userId(0xb9));
-		const muse = { kind: "muse", museAddress: "taku@muse.ai", wake: "mail", relayLocal: "attacker1" };
+		const muse = { kind: "muse", museAddress: "taku@muse.ai", relayLocal: "attacker1" };
 		expect((await api("POST", "/api/me/mcp-token", { session, body: { kind: "grok" } })).json.relayAddress).toBeUndefined();
 		const handoff = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "muse" } })).json;
 		expect(handoff.relayAddress).toMatch(/^m-[a-z2-7]{16}@line2bot\.com$/);
@@ -228,7 +228,7 @@ describe("/api/me", () => {
 			field: "museAddress",
 		});
 		expect((await api("PUT", "/api/me/connection", { session, body: muse })).json).toMatchObject({ agent: "muse", connected: true, relayAddress: handoff.relayAddress });
-		const again = (await api("PUT", "/api/me/connection", { session, body: { ...muse, wake: "poll" } })).json;
+		const again = (await api("PUT", "/api/me/connection", { session, body: muse })).json;
 		expect(again.relayAddress).toBe(handoff.relayAddress);
 	});
 
@@ -244,6 +244,62 @@ describe("/api/me", () => {
 		expect(await stored()).toBe(1);
 		expect((await api("GET", "/api/me/relay-inbox", { session })).status).toBe(404);
 		expect(await stored()).toBe(0);
+	});
+});
+
+describe("DELETE /api/me/connection", () => {
+	it("takes the connection, the key, the group links and the relay address, and leaves the nickname and the permissions", async () => {
+		fakeNetwork();
+		const store = await freshDb();
+		const user = userId(0xf1);
+		const other = userId(0xf2);
+		const session = await onboard(user);
+		await onboard(other);
+		expect((await api("PUT", "/api/me/permissions", { session, body: { permissions: { calendar: "readwrite", actions: "none" } } })).status).toBe(200);
+		expect((await api("PUT", "/api/me/connection", { session, body: { kind: "muse", museAddress: "taku@muse.ai" } })).status).toBe(200);
+		const bearer = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "muse" } })).json.token;
+		const relayAddress = (await api("GET", "/api/me", { session })).json.relayAddress;
+		await saveRelayCode(env.DB, user, { code: "482913", receivedAt: base });
+		const [mine, theirs] = [groupId(0xf1), groupId(0xf2)];
+		await store.registerLink(mine, user, base);
+		await store.registerLink(theirs, other, base);
+
+		expect(await api("DELETE", "/api/me/connection", { session })).toEqual({ status: 204, json: null });
+
+		expect(await ownerOfMcpToken(env.DB, bearer)).toBeNull();
+		// Clearing users.agent alone already makes the bearer fail the lookup, so count the
+		// rows too: the hashed key has to be gone, not merely inert.
+		expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_tokens WHERE user_id = ?").bind(user).first("n")).toBe(0);
+		expect(await store.getConnection(user)).toBeNull();
+		expect(await store.getLink(mine, user, base)).toBeNull();
+		expect(await store.userByRelayLocal(relayAddress.split("@")[0])).toBeNull();
+		expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM relay_inbox WHERE user_id = ?").bind(user).first("n")).toBe(0);
+		// Someone else's link in another group is not theirs to delete.
+		expect(await store.getLink(theirs, other, base)).not.toBeNull();
+
+		const me = (await api("GET", "/api/me", { session })).json;
+		expect(me).toMatchObject({ botName: "たくや", agent: null, connected: false, permissions: { calendar: "readwrite", actions: "none" } });
+		expect(me.relayAddress).toBeUndefined();
+	});
+
+	it("stops the owner's running requests and answers again when there is nothing left to unlink", async () => {
+		const net = fakeNetwork();
+		const user = userId(0xf3);
+		const session = await onboard(user);
+		await api("PUT", "/api/me/connection", { session, body: GROK });
+		const bearer = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "grok" } })).json.token;
+		const ref = parseJobRef((await api("POST", "/api/me/test", { session })).json.ref);
+		if (!ref) throw new Error("no ref");
+		expect(net.wakes().map((w) => w.request_id)).toEqual([ref]);
+
+		expect((await api("DELETE", "/api/me/connection", { session })).status).toBe(204);
+
+		// The job the agent was still working on is over, and its answer has nowhere to go.
+		expect((await api("GET", `/api/me/test/${ref}`, { session })).json).toEqual({ state: "failed", reason: "owner_unlinked" });
+		expect(await chat(`u:${user}`).deliverAnswer(ref, user, { text: "遅れました", buttons: [] })).toEqual({ status: "rejected", reason: "owner_unlinked" });
+		expect(await ownerOfMcpToken(env.DB, bearer)).toBeNull();
+		// Pressing it twice is the same as pressing it once.
+		expect((await api("DELETE", "/api/me/connection", { session })).status).toBe(204);
 	});
 });
 
@@ -266,7 +322,7 @@ describe("test send", () => {
 		expect((await api("GET", "/api/me/test/not-a-ref", { session })).status).toBe(404);
 
 		const answer = { text: "テスト成功", buttons: [] };
-		expect(await chat(`u:${user}`).deliverAnswer(ref, user, "owner", answer)).toEqual({ status: "queued_for_pickup" });
+		expect(await chat(`u:${user}`).deliverAnswer(ref, user, answer)).toEqual({ status: "queued_for_pickup" });
 		expect((await api("GET", `/api/me/test/${ref}`, { session })).json).toEqual({ state: "delivered", answer });
 		expect(net.replies()).toEqual([]);
 	});

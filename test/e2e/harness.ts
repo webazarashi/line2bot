@@ -75,7 +75,7 @@ export async function linkMuse(ctx: Ctx, userId: string, botName: string, museAd
 	const handoff = await ctx.app.call(session, "POST", "/api/me/mcp-token", { kind: "muse" });
 	check(typeof handoff.token === "string", "POST /api/me/mcp-token returned no token for the Muse user");
 	check(typeof handoff.relayAddress === "string", `the Muse handoff has no relayAddress: ${JSON.stringify(handoff)}`);
-	await ctx.app.call(session, "PUT", "/api/me/connection", { kind: "muse", museAddress, wake: "mail" });
+	await ctx.app.call(session, "PUT", "/api/me/connection", { kind: "muse", museAddress });
 	const me = await ctx.app.call(session, "GET", "/api/me");
 	check(me.connected === true && me.agent === "muse", `GET /api/me after linking ${botName}: ${JSON.stringify(me)}`);
 	check(me.relayAddress === handoff.relayAddress, `GET /api/me moved the relay address after saving: ${JSON.stringify(me)}`);
@@ -84,7 +84,8 @@ export async function linkMuse(ctx: Ctx, userId: string, botName: string, museAd
 
 async function saveSettings(ctx: Ctx, userId: string, botName: string): Promise<string> {
 	const session = await ctx.app.session(userId);
-	await ctx.app.call(session, "PUT", "/api/me/settings", { botName, permissions: PERMISSIONS });
+	await ctx.app.call(session, "PUT", "/api/me/name", { botName });
+	await ctx.app.call(session, "PUT", "/api/me/permissions", { permissions: PERMISSIONS });
 	return session;
 }
 

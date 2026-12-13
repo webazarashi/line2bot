@@ -21,7 +21,35 @@ export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>
 	return { run, busy, error, setError };
 }
 
-export function Page(props: { title: string; step?: number; steps?: number; children: ComponentChildren }) {
+/** One table of line icons. Every screen and every fact picks its mark from here. */
+const ICON_PATHS = {
+	mention: ["M4 5h16v11H9l-5 4z", "M12 8v5", "M10 10h4"],
+	id: ["M4 6h16v12H4z", "M8 10h3", "M8 14h8", "M4 20 20 4"],
+	lock: ["M7 11V8a5 5 0 0 1 10 0v3", "M5 11h14v9H5z"],
+	clock: ["M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16", "M12 8v4l3 2"],
+	shield: ["M12 3l7 3v5c0 4.4-2.9 7.8-7 9-4.1-1.2-7-4.6-7-9V6z"],
+	shieldCheck: ["M12 3l7 3v5c0 4.4-2.9 7.8-7 9-4.1-1.2-7-4.6-7-9V6z", "m9 12 2 2 4-4"],
+	code: ["m9 8-4 4 4 4", "m15 8 4 4-4 4"],
+	sparkle: ["M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"],
+	person: ["M12 4a4 4 0 1 0 0 8 4 4 0 1 0 0-8", "M5 20a7 7 0 0 1 14 0"],
+	link: ["M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"],
+	send: ["M21 3 10.5 13.5", "M21 3l-7 18-3.5-7.5L3 10z"],
+	trash: ["M4 7h16", "M10 11v6", "M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3"],
+} as const;
+
+export type IconName = keyof typeof ICON_PATHS;
+
+export function Icon({ name }: { name: IconName }) {
+	return (
+		<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			{ICON_PATHS[name].map((d) => (
+				<path key={d} d={d} />
+			))}
+		</svg>
+	);
+}
+
+export function Page(props: { title: string; icon?: IconName; step?: number; steps?: number; children: ComponentChildren }) {
 	const heading = useRef<HTMLHeadingElement>(null);
 	useEffect(() => {
 		heading.current?.focus();
@@ -29,7 +57,18 @@ export function Page(props: { title: string; step?: number; steps?: number; chil
 	}, [props.title]);
 	return (
 		<main class="page">
-			{props.step !== undefined && props.steps !== undefined && <progress class="progress" max={props.steps} value={props.step} aria-label="設定の進み具合" />}
+			{/* The badge belongs to the counted first run. Opened from home the same screen has
+			    no step, so the mark would hang there alone with nothing to mark. */}
+			{props.icon && props.step !== undefined && props.steps !== undefined && (
+				<div class="step-head">
+					<span class="step-badge">
+						<Icon name={props.icon} />
+					</span>
+					<span class="step-count">
+						ステップ {props.step} / {props.steps}
+					</span>
+				</div>
+			)}
 			<h1 ref={heading} tabIndex={-1}>
 				{props.title}
 			</h1>
@@ -136,6 +175,18 @@ export function CopyField(props: { label: string; value: string; secret?: boolea
 			<pre class="copy-value" tabIndex={0} aria-labelledby={labelId}>
 				{props.value}
 			</pre>
+		</div>
+	);
+}
+
+/** The other place the nickname shows up: the chooser LINE puts in a group. */
+export function ChooserPreview({ label }: { label: string }) {
+	return (
+		<div class="preview preview-plain" aria-label="グループで誰の bot か聞くボタンの見え方">
+			<div class="preview-body">
+				<p class="bubble">誰のbotで答える？</p>
+				<span class="chooser-button">{label}</span>
+			</div>
 		</div>
 	);
 }

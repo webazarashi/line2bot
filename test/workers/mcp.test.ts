@@ -1,7 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { SEND_TOOL } from "../../src/domain/approval.ts";
+import { SEND_TOOL } from "../../src/domain/types.ts";
 import type { LineUserId } from "../../src/domain/ids.ts";
 import { issueMcpToken } from "../../src/mcp/tokens.ts";
 import { dmText, env, fakeNetwork, groupMention, linkedUser, postWebhook, runAlarm } from "./fakes.ts";
@@ -79,10 +79,21 @@ describe("MCP auth", () => {
 		await (await freshDb()).setUserStatus(a, "blocked", Date.now());
 		expect((await rpc(token, list)).status).toBe(401);
 	});
+
+	it("answers 401 once the owner unlinks, because the key is gone with the connection", async () => {
+		const b = userId(0xc2);
+		const token = await ownerWithToken(b, "たくや");
+		const list = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
+		expect((await rpc(token, list)).status).toBe(200);
+
+		await (await freshDb()).unlinkConnection(b, Date.now());
+
+		expect((await rpc(token, list)).status).toBe(401);
+	});
 });
 
 describe("tools/list", () => {
-	it("marks both send tools as writes to LINE and the two readers as read-only", async () => {
+	it("marks the send tool as a write to LINE and the reader as read-only", async () => {
 		fakeNetwork();
 		const token = await ownerWithToken(userId(0xc9), "たくや");
 		const res = await rpc(token, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
@@ -91,15 +102,10 @@ describe("tools/list", () => {
 			.object({ result: z.object({ tools: z.array(z.object({ name: z.string(), description: z.string(), annotations: z.record(z.string(), z.unknown()) })) }) })
 			.parse(JSON.parse(data.slice("data: ".length)));
 		const tools = new Map(listed.result.tools.map((tool) => [tool.name, tool]));
-		for (const name of [SEND_TOOL.owner, SEND_TOOL.other]) {
-			expect(tools.get(name)?.annotations, name).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
-			expect(tools.get(name)?.description, name).toMatch(/^LINE にメッセージを送信する（書き込み）。.*Sends a message to LINE \(write\)/);
-		}
-		// Each description names the other tool, so an agent turned away knows where to go.
-		expect(tools.get(SEND_TOOL.owner)?.description).toContain(SEND_TOOL.other);
-		expect(tools.get(SEND_TOOL.other)?.description).toContain(SEND_TOOL.owner);
+		expect([...tools.keys()].sort()).toEqual([SEND_TOOL, "get_request"].sort());
+		expect(tools.get(SEND_TOOL)?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+		expect(tools.get(SEND_TOOL)?.description).toMatch(/^LINE にメッセージを送信する（書き込み）。.*Sends a message to LINE \(write\)/);
 		expect(tools.get("get_request")?.annotations).toMatchObject({ readOnlyHint: true });
-		expect(tools.get("list_pending_requests")?.annotations).toMatchObject({ readOnlyHint: true });
 	});
 });
 
@@ -110,13 +116,13 @@ describe("the send tools", () => {
 		const token = await ownerWithToken(a, "たくや");
 		const ref = await dmJob(net, a, "明日の予定は？", "rt-c2");
 
-		const first = await callTool(token, SEND_TOOL.owner, { request_id: ref, text: "10時から会議です", buttons: [{ label: "詳しく", value: "details" }] });
+		const first = await callTool(token, SEND_TOOL, { request_id: ref, text: "10時から会議です", buttons: [{ label: "詳しく", value: "details" }] });
 		expect(first.structuredContent).toEqual({ status: "delivered" });
 		const [reply] = net.replies();
 		expect(reply?.replyToken).toBe("rt-c2");
 		expect(reply?.messages[0]?.altText ?? reply?.messages[0]?.text).toContain("10時から会議です");
 
-		const again = await callTool(token, SEND_TOOL.owner, { request_id: ref, text: "もう一度" });
+		const again = await callTool(token, SEND_TOOL, { request_id: ref, text: "もう一度" });
 		expect(again.structuredContent).toEqual({ status: "duplicate" });
 		expect(net.replies()).toHaveLength(1);
 	});
@@ -129,12 +135,12 @@ describe("the send tools", () => {
 		vi.setSystemTime(base + config.replyWindowMs + 1_000);
 		await runAlarm(`u:${a}`);
 
-		const res = await callTool(token, SEND_TOOL.owner, { request_id: ref, text: "駅前の店です" });
+		const res = await callTool(token, SEND_TOOL, { request_id: ref, text: "駅前の店です" });
 		expect(res.structuredContent).toEqual({ status: "queued_for_pickup" });
 		expect(net.replies()).toHaveLength(1);
 	});
 
-	it("lets each kind of requester be answered only through its own tool", async () => {
+	it("answers the owner's own request and a group member's through the same tool, and says which is which", async () => {
 		const net = fakeNetwork();
 		const a = userId(0xca);
 		const c = userId(0xcb);
@@ -149,22 +155,13 @@ describe("the send tools", () => {
 		const guestRef = net.wakes().at(-1)?.request_id ?? "";
 		expect(guestRef).not.toBe(ownRef);
 
-		// The prompt names the tool each request needs, so the agent never has to guess.
-		expect(net.wakes().at(-2)?.prompt).toContain(SEND_TOOL.owner);
-		expect(net.wakes().at(-1)?.prompt).toContain(SEND_TOOL.other);
+		// Who asked is line2bot's call, written into the prompt. The agent never says.
+		expect(net.wakes().at(-2)?.prompt).toContain("この依頼の依頼者は持ち主自身です。");
+		expect(net.wakes().at(-1)?.prompt).toContain("この依頼の依頼者は持ち主ではありません。");
 
 		const sentBefore = net.replies().length;
-		const forGuest = await callTool(token, SEND_TOOL.owner, { request_id: guestRef, text: "確認を通さずに送ります" });
-		expect(forGuest.isError).toBe(true);
-		expect(forGuest.content[0]?.text).toContain(SEND_TOOL.other);
-		const forOwn = await callTool(token, SEND_TOOL.other, { request_id: ownRef, text: "こちらでも送れますか" });
-		expect(forOwn.isError).toBe(true);
-		expect(forOwn.content[0]?.text).toContain(SEND_TOOL.owner);
-		expect(net.replies()).toHaveLength(sentBefore);
-
-		// Being turned away costs nothing: both answers still go through the right tool.
-		expect((await callTool(token, SEND_TOOL.other, { request_id: guestRef, text: "駅前の店です" })).structuredContent).toEqual({ status: "delivered" });
-		expect((await callTool(token, SEND_TOOL.owner, { request_id: ownRef, text: "10時から会議です" })).structuredContent).toEqual({ status: "delivered" });
+		expect((await callTool(token, SEND_TOOL, { request_id: guestRef, text: "駅前の店です" })).structuredContent).toEqual({ status: "delivered" });
+		expect((await callTool(token, SEND_TOOL, { request_id: ownRef, text: "10時から会議です" })).structuredContent).toEqual({ status: "delivered" });
 		expect(net.replies()).toHaveLength(sentBefore + 2);
 	});
 
@@ -176,13 +173,13 @@ describe("the send tools", () => {
 		const bToken = await ownerWithToken(b, "はなこ");
 		const ref = await dmJob(net, a, "秘密の予定", "rt-c4");
 
-		expect((await callTool(bToken, SEND_TOOL.owner, { request_id: ref, text: "横取り" })).structuredContent).toEqual({ status: "rejected", reason: "not_owner" });
-		expect((await callTool(bToken, SEND_TOOL.owner, { request_id: "a".repeat(26), text: "x" })).structuredContent).toEqual({ status: "rejected", reason: "unknown_request" });
+		expect((await callTool(bToken, SEND_TOOL, { request_id: ref, text: "横取り" })).structuredContent).toEqual({ status: "rejected", reason: "not_owner" });
+		expect((await callTool(bToken, SEND_TOOL, { request_id: "a".repeat(26), text: "x" })).structuredContent).toEqual({ status: "rejected", reason: "unknown_request" });
 		expect(net.replies()).toHaveLength(0);
 	});
 });
 
-describe("get_request and list_pending_requests", () => {
+describe("get_request", () => {
 	it("reads the owner's own request and hides other users' requests", async () => {
 		const net = fakeNetwork();
 		const a = userId(0xc6);
@@ -198,7 +195,7 @@ describe("get_request and list_pending_requests", () => {
 		const other = await callTool(bToken, "get_request", { request_id: ref });
 		expect(other.isError).toBe(true);
 
-		await callTool(aToken, SEND_TOOL.owner, { request_id: ref, text: "晴れです" });
+		await callTool(aToken, SEND_TOOL, { request_id: ref, text: "晴れです" });
 		expect((await callTool(aToken, "get_request", { request_id: ref })).structuredContent).toEqual({ prompt: null, state: "delivered" });
 	});
 
@@ -217,33 +214,5 @@ describe("get_request and list_pending_requests", () => {
 		if (membership === "absent") net.setAbsent(a);
 		else net.setMemberStatus(membership);
 		expect((await callTool(aToken, "get_request", { request_id: ref })).structuredContent).toEqual({ prompt: null, state: "waiting" });
-		expect((await callTool(aToken, "list_pending_requests", {})).structuredContent).toEqual({ requests: [] });
-	});
-
-	it("lists the owner's waiting requests across chats, oldest first", async () => {
-		const net = fakeNetwork();
-		const a = userId(0xc8);
-		const b = userId(0xc9);
-		const g = groupId(0xc8);
-		const aToken = await ownerWithToken(a, "たくや");
-		await ownerWithToken(b, "はなこ");
-
-		const dmRef = await dmJob(net, a, "一つ目", "rt-c8-1");
-		vi.setSystemTime(base + 1_000);
-		await postWebhook(groupMention(g, a, "二つ目", "rt-c8-2"));
-		await runAlarm(`g:${g}`);
-		const groupRef = net.wakes().at(-1)?.request_id;
-		vi.setSystemTime(base + 2_000);
-		const answeredRef = await dmJob(net, a, "三つ目", "rt-c8-3");
-		await callTool(aToken, SEND_TOOL.owner, { request_id: answeredRef, text: "済み" });
-		await dmJob(net, b, "はなこの依頼", "rt-c9");
-
-		const listed = await callTool(aToken, "list_pending_requests", {});
-		expect(listed.structuredContent).toEqual({
-			requests: [
-				{ request_id: dmRef, prompt: net.wakes()[0]?.prompt, created_at: new Date(base).toISOString() },
-				{ request_id: groupRef, prompt: net.wakes()[1]?.prompt, created_at: new Date(base + 1_000).toISOString() },
-			],
-		});
 	});
 });

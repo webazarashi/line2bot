@@ -9,7 +9,7 @@ import {
 	parseLineGroupId,
 	parseLineUserId,
 } from "../../src/domain/ids.ts";
-import { type ApprovalMode, DEFAULT_APPROVAL } from "../../src/domain/approval.ts";
+import type { Permissions } from "../../src/domain/permissions.ts";
 import type { AgentKind, UserSettings } from "../../src/domain/types.ts";
 import { D1Store } from "../../src/store/d1.ts";
 
@@ -29,12 +29,11 @@ export async function freshDb(): Promise<D1Store> {
 	return new D1Store(env.DB, config);
 }
 
-export function user(id: LineUserId, name: string, agent: AgentKind | null = "grok", approval: ApprovalMode = DEFAULT_APPROVAL): UserSettings {
+export function user(id: LineUserId, name: string, agent: AgentKind | null = "grok", permissions: Permissions = { calendar: "read", actions: "none" }): UserSettings {
 	return {
 		userId: id,
 		botName: botName(name),
-		permissions: { calendar: "read", actions: "none" },
-		approval,
+		permissions,
 		status: "active",
 		agent,
 		relayLocal: null,

@@ -3,9 +3,9 @@ import type { LineGroupId, LineUserId } from "../domain/ids.ts";
 import { groupExpiry, type RetentionMode } from "../domain/retention.ts";
 import { parseAgentConnection } from "../agents/adapter.ts";
 import { open, seal } from "../crypto/seal.ts";
+import type { Permissions } from "../domain/permissions.ts";
 import type { ActiveLink, AgentConnection, GroupLink, UserSettings, WakeFailure } from "../domain/types.ts";
-import type { ApprovalMode } from "../domain/approval.ts";
-import { zAccess, zAgentKind, zApprovalMode, zBotName, zConnectionFailure, zLineGroupId, zLineUserId } from "../schemas.ts";
+import { zAccess, zAgentKind, zBotName, zConnectionFailure, zLineGroupId, zLineUserId, zStoredCalendarAccess } from "../schemas.ts";
 
 export const GROUP_LINK_CAP = 12;
 
@@ -13,9 +13,8 @@ const userRow = z
 	.object({
 		user_id: zLineUserId,
 		bot_name: zBotName,
-		perm_calendar: zAccess,
+		perm_calendar: zStoredCalendarAccess,
 		perm_actions: zAccess,
-		approval: zApprovalMode,
 		status: z.enum(["active", "blocked"]),
 		agent: zAgentKind.nullable(),
 		relay_local: z.string().nullable(),
@@ -25,7 +24,6 @@ const userRow = z
 			userId: r.user_id,
 			botName: r.bot_name,
 			permissions: { calendar: r.perm_calendar, actions: r.perm_actions },
-			approval: r.approval,
 			status: r.status,
 			agent: r.agent,
 			relayLocal: r.relay_local,
@@ -58,7 +56,6 @@ const groupLinkRow = z
 	);
 
 const jobRefRow = z.object({ chat_id: z.string().min(1), owner_id: zLineUserId.nullable() }).transform((r) => ({ chatId: r.chat_id, ownerId: r.owner_id }));
-const chatIdRow = z.object({ chat_id: z.string().min(1) });
 const userIdRow = z.object({ user_id: zLineUserId });
 
 export type LinkResult = "registered" | "refreshed" | "capped";
@@ -101,9 +98,9 @@ export class D1Store {
 		return row ? userRow.parse(row) : null;
 	}
 
-	/** Leaves `approval` alone: only setApproval writes it, so saving the name and the
-	 *  permissions can never quietly widen what the owner agreed to send unconfirmed. */
-	async putUser(user: Omit<UserSettings, "status" | "approval">, now: number): Promise<void> {
+	/** The row is born here, with the nickname. `users.approval` keeps the default its
+	 *  migration gave it; nothing reads that column any more. */
+	async putUser(user: Omit<UserSettings, "status">, now: number): Promise<void> {
 		await this.db
 			.prepare(
 				`INSERT INTO users (user_id, bot_name, icon, perm_calendar, perm_actions, agent, updated_at)
@@ -116,8 +113,12 @@ export class D1Store {
 			.run();
 	}
 
-	async setApproval(userId: LineUserId, approval: ApprovalMode, now: number): Promise<boolean> {
-		const { meta } = await this.db.prepare("UPDATE users SET approval = ?, updated_at = ? WHERE user_id = ?").bind(approval, now, userId).run();
+	/** Its own write, so saving the nickname cannot carry a stale permission back. */
+	async setPermissions(userId: LineUserId, permissions: Permissions, now: number): Promise<boolean> {
+		const { meta } = await this.db
+			.prepare("UPDATE users SET perm_calendar = ?, perm_actions = ?, updated_at = ? WHERE user_id = ?")
+			.bind(permissions.calendar, permissions.actions, now, userId)
+			.run();
 		return meta.changes > 0;
 	}
 
@@ -159,6 +160,24 @@ export class D1Store {
 				.bind(userId, conn.kind, sealed, now),
 			this.db.prepare("UPDATE users SET agent = ?, updated_at = ? WHERE user_id = ?").bind(conn.kind, now, userId),
 		]);
+	}
+
+	/**
+	 * Undoes the handoff. The sealed connection, every MCP key, every group link and the
+	 * relay address go, so the agent's Bearer stops working, the bot drops out of every
+	 * group's candidate list, and mail to the relay address is no longer accepted. The
+	 * `users` row stays: the nickname and the permissions are the owner's own settings,
+	 * and keeping them makes relinking one screen instead of five.
+	 */
+	async unlinkConnection(userId: LineUserId, now: number): Promise<boolean> {
+		const [connections] = await this.db.batch([
+			this.db.prepare("DELETE FROM connections WHERE user_id = ?").bind(userId),
+			this.db.prepare("DELETE FROM mcp_tokens WHERE user_id = ?").bind(userId),
+			this.db.prepare("DELETE FROM group_links WHERE user_id = ?").bind(userId),
+			this.db.prepare("DELETE FROM relay_inbox WHERE user_id = ?").bind(userId),
+			this.db.prepare("UPDATE users SET agent = NULL, relay_local = NULL, updated_at = ? WHERE user_id = ?").bind(now, userId),
+		]);
+		return (connections?.meta.changes ?? 0) > 0;
 	}
 
 	async wakeFailure(userId: LineUserId): Promise<WakeFailure | null> {
@@ -277,11 +296,6 @@ export class D1Store {
 	async getJobRef(ref: string, now: number): Promise<JobRefTarget | null> {
 		const row = await this.db.prepare("SELECT chat_id, owner_id FROM job_refs WHERE ref = ? AND expires_at > ?").bind(ref, now).first();
 		return row ? jobRefRow.parse(row) : null;
-	}
-
-	async chatsWithJobsOf(ownerId: LineUserId, now: number): Promise<string[]> {
-		const { results } = await this.db.prepare("SELECT DISTINCT chat_id FROM job_refs WHERE owner_id = ? AND expires_at > ?").bind(ownerId, now).all();
-		return results.map((row) => chatIdRow.parse(row).chat_id);
 	}
 
 	async purgeExpired(now: number): Promise<void> {

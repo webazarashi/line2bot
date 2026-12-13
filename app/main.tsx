@@ -1,44 +1,46 @@
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { MeView } from "../src/api/contract.ts";
+import { fitBotName } from "../src/domain/ids.ts";
 import { AGENT_KINDS, type AgentKind } from "../src/domain/types.ts";
 import { api, errorText, startSession } from "./api.ts";
-import { Approval } from "./approval.tsx";
 import { GrokConnect, MuseConnect } from "./connect.tsx";
 import { Home } from "./home.tsx";
-import { devIdToken, devUserId, LIFF_ID, liffIdToken } from "./login.ts";
-import { AgentPick, Intro, type Nav, Profile } from "./onboarding.tsx";
+import { devIdToken, devUserId, LIFF_ID, liffLogin } from "./login.ts";
+import { AgentPick, Intro, type Nav, PermissionsPage, Profile, Unlinked } from "./onboarding.tsx";
 import "./style.css";
 import { TestSend } from "./test.tsx";
 import { Button, ErrorText, Loading, Page, useAction } from "./ui.tsx";
 
-type Step = "intro" | "agent" | "profile" | "approval" | "connect" | "test" | "home";
+type Step = "intro" | "agent" | "profile" | "permissions" | "connect" | "test" | "home" | "unlinked";
 type Route = { next: Step; back?: Step; label: string };
 
-const ONBOARDING: Step[] = ["intro", "agent", "profile", "approval", "connect", "test"];
+// The counted steps. `intro` is the cover, so it carries no number.
+const ONBOARDING: Step[] = ["agent", "profile", "permissions", "connect", "test"];
 
-// The approval choice comes before connect, because step 4 of connect and the prompt in
-// step 1 both spell out what the owner picked here.
+// Permissions come before connect, because step 4 of connect and the prompt in step 1
+// both spell out the rules that follow from them.
 const FIRST_RUN: Record<Step, Route> = {
 	intro: { next: "agent", label: "はじめる" },
 	agent: { next: "profile", back: "intro", label: "次へ" },
-	profile: { next: "approval", back: "agent", label: "保存して次へ" },
-	approval: { next: "connect", back: "profile", label: "保存して次へ" },
-	connect: { next: "test", back: "approval", label: "テスト送信へ" },
+	profile: { next: "permissions", back: "agent", label: "保存して次へ" },
+	permissions: { next: "connect", back: "profile", label: "保存して次へ" },
+	connect: { next: "test", back: "permissions", label: "テスト送信へ" },
 	test: { next: "home", back: "connect", label: "完了" },
 	home: { next: "home", label: "" },
+	unlinked: { next: "agent", label: "連携をはじめからやり直す" },
 };
 
 const FROM_HOME: Record<Step, Route> = {
 	...FIRST_RUN,
 	agent: { next: "connect", back: "home", label: "次へ" },
 	profile: { next: "home", back: "home", label: "保存する" },
-	approval: { next: "home", back: "home", label: "保存する" },
+	permissions: { next: "home", back: "home", label: "保存する" },
 	connect: { next: "test", back: "agent", label: "テスト送信へ" },
 	test: { next: "home", back: "home", label: "完了" },
 };
 
-function Flow({ initial }: { initial: MeView }) {
+function Flow({ initial, suggestion }: { initial: MeView; suggestion: string }) {
 	const [me, setMe] = useState(initial);
 	const [step, setStep] = useState<Step>(initial.connected ? "home" : "intro");
 	const [fromHome, setFromHome] = useState(initial.connected);
@@ -64,21 +66,39 @@ function Flow({ initial }: { initial: MeView }) {
 		case "agent":
 			return <AgentPick nav={nav} agent={agent} onPick={setAgent} />;
 		case "profile":
-			return <Profile nav={nav} me={me} onSaved={setMe} />;
-		case "approval":
-			return <Approval nav={nav} me={me} onMe={setMe} />;
+			return <Profile nav={nav} me={me} suggestion={suggestion} onSaved={setMe} />;
+		case "permissions":
+			return <PermissionsPage nav={nav} me={me} onSaved={setMe} />;
 		case "connect":
 			return agent === "muse" ? <MuseConnect nav={nav} me={me} onMe={setMe} /> : <GrokConnect nav={nav} me={me} onMe={setMe} />;
 		case "test":
 			return <TestSend nav={nav} me={me} />;
 		case "home":
-			return <Home me={me} links={{ profile: () => go("profile"), approval: () => go("approval"), connection: () => go("agent"), test: () => go("test") }} />;
+			return (
+				<Home
+					me={me}
+					onMe={setMe}
+					links={{ profile: () => go("profile"), permissions: () => go("permissions"), connection: () => go("agent"), test: () => go("test"), unlinked: () => go("unlinked") }}
+				/>
+			);
+		case "unlinked":
+			// The first run starts over from the agent picker, not from home: there is no
+			// connection to go back to.
+			return (
+				<Unlinked
+					agent={agent}
+					onRestart={() => {
+						setFromHome(false);
+						setStep("agent");
+					}}
+				/>
+			);
 	}
 }
 
-function DevLogin({ onToken }: { onToken: (idToken: string) => Promise<void> }) {
+function DevLogin({ onToken }: { onToken: (idToken: string, displayName: string) => Promise<void> }) {
 	const [userId, setUserId] = useState(devUserId);
-	const login = useAction(() => onToken(devIdToken(userId.trim())));
+	const login = useAction(() => onToken(devIdToken(userId.trim()), ""));
 	return (
 		<Page title="開発用ログイン">
 			<p class="lead">VITE_LIFF_ID が無いので、LINE を使わずにログインします。偽の LINE が受け付ける ID トークン idt:&lt;userId&gt; を送ります。</p>
@@ -111,29 +131,29 @@ function DevLogin({ onToken }: { onToken: (idToken: string) => Promise<void> }) 
 	);
 }
 
-type Phase = { p: "boot" } | { p: "devLogin" } | { p: "failed"; message: string } | { p: "expired" } | { p: "ready"; me: MeView };
+type Phase = { p: "boot" } | { p: "devLogin" } | { p: "failed"; message: string } | { p: "expired" } | { p: "ready"; me: MeView; suggestion: string };
 
 function App() {
 	const [phase, setPhase] = useState<Phase>({ p: "boot" });
-	async function enter(idToken: string) {
+	async function enter(idToken: string, displayName: string) {
 		const { session } = await api.session(idToken);
 		startSession(session, () => setPhase({ p: "expired" }));
-		setPhase({ p: "ready", me: await api.me() });
+		setPhase({ p: "ready", me: await api.me(), suggestion: fitBotName(displayName) });
 	}
 	useEffect(() => {
 		if (!LIFF_ID) {
 			setPhase({ p: "devLogin" });
 			return;
 		}
-		liffIdToken(LIFF_ID)
-			.then((idToken) => (idToken ? enter(idToken) : undefined))
+		liffLogin(LIFF_ID)
+			.then((login) => (login ? enter(login.idToken, login.displayName) : undefined))
 			.catch((e) => setPhase({ p: "failed", message: errorText(e) }));
 	}, []);
 	switch (phase.p) {
 		case "boot":
 			return (
 				<main class="page page-center">
-					<Loading label="LINE で確かめています" />
+					<Loading label="LINEアカウント認証中" />
 				</main>
 			);
 		case "devLogin":
@@ -147,7 +167,7 @@ function App() {
 				</Page>
 			);
 		case "ready":
-			return <Flow initial={phase.me} />;
+			return <Flow initial={phase.me} suggestion={phase.suggestion} />;
 	}
 }
 

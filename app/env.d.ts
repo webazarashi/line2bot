@@ -7,6 +7,7 @@ type Liff = {
 	isLoggedIn(): boolean;
 	login(config?: { redirectUri?: string }): void;
 	getIDToken(): string | null;
+	getProfile(): Promise<{ displayName?: string }>;
 };
 
 interface Window {

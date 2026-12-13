@@ -73,6 +73,17 @@ export function parseBotName(s: string): BotName | null {
 	return name as BotName;
 }
 
+/**
+ * Squeezes a LINE display name into something parseBotName accepts, so the nickname
+ * field can open with it. Returns "" when no amount of trimming helps, which the field
+ * shows as empty rather than as a name the owner never chose.
+ */
+export function fitBotName(displayName: string): string {
+	const flattened = displayName.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ");
+	const cut = [...flattened.trim()].slice(0, BOT_NAME_MAX).join("").trim();
+	return parseBotName(cut) ?? "";
+}
+
 function randomChars(alphabet: string, count: number): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(count));
 	let out = "";

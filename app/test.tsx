@@ -3,7 +3,7 @@ import type { MeView, TestView } from "../src/api/contract.ts";
 import type { AgentKind } from "../src/domain/types.ts";
 import { api, errorText } from "./api.ts";
 import type { Nav } from "./onboarding.tsx";
-import { APPROVAL_HINT, failureText, TIMEOUT_HINT } from "./texts.ts";
+import { CONFIRM_HINT, failureText, TIMEOUT_HINT } from "./texts.ts";
 import { BotPreview, Button, ErrorText, Loading, Note, Page, useAction } from "./ui.tsx";
 
 const POLL_MS = 3000;
@@ -70,7 +70,7 @@ export function TestSend({ nav, me }: { nav: Nav; me: MeView }) {
 	usePoll(run, setRun, agent);
 
 	return (
-		<Page title="テスト送信" step={nav.step} steps={nav.steps}>
+		<Page title="テスト送信" icon="send" step={nav.step} steps={nav.steps}>
 			<p class="lead">AI に「テスト成功」と返すよう頼みます。LINE のトークには何も送りません。</p>
 			{run.s === "idle" && (
 				<Button busy={start.busy} onClick={() => start.run()}>
@@ -80,7 +80,7 @@ export function TestSend({ nav, me }: { nav: Nav; me: MeView }) {
 			{run.s === "waiting" && (
 				<section class="card" aria-live="polite">
 					<Loading label="回答を待っています" />
-					<Note title="AI で承認してください">{APPROVAL_HINT[agent]}</Note>
+					<Note title="確認を求められたときは">{CONFIRM_HINT[agent]}</Note>
 					{run.glitch && <p class="help">{run.glitch}（そのまま待っています）</p>}
 				</section>
 			)}

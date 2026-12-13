@@ -1,25 +1,38 @@
 import { describe, expect, it } from "vitest";
 import {
-	APPROVAL_CHOICE,
 	CONNECTOR_NAME,
 	GROK_ROUTINE_INSTRUCTION,
-	grokAskFirstRule,
 	grokPrompt,
+	grokRules,
 	type Handoff,
 	maskKey,
 	musePrompt,
+	museRules,
+	permissionLine,
 	readGrokHandback,
 	readMuseHandback,
 	SERVICE_NAME,
 } from "../../app/handoff.ts";
-import { APPROVAL_MODES, heldForApproval, SEND_TOOL } from "../../src/domain/approval.ts";
+import type { Permissions } from "../../src/domain/permissions.ts";
+import { SEND_TOOL } from "../../src/domain/types.ts";
 
 const handoff: Handoff = {
 	mcpUrl: "https://line2bot.com/mcp",
 	token: "l2c_abcdefghijklmnopqrstuvwxyz234567",
-	approval: "others",
+	permissions: { calendar: "read", actions: "read" },
 	relayAddress: "m-abcdefghijklmnop@line2bot.com",
 };
+
+const ALL_PERMISSIONS: Permissions[] = [
+	{ calendar: "read", actions: "none" },
+	{ calendar: "read", actions: "read" },
+	{ calendar: "read", actions: "readwrite" },
+	{ calendar: "readwrite", actions: "none" },
+	{ calendar: "readwrite", actions: "read" },
+	{ calendar: "readwrite", actions: "readwrite" },
+];
+
+const asked = (permissions: Permissions) => grokRules(permissions).filter((rule) => rule.decision === "ask");
 
 const WEBHOOK = "https://api2.cursor.sh/automations/webhook/0b9c1d2e-3f40-4a51-b627-8c9d0e1f2a3b";
 const KEY = "crsr_9f8e7d6c5b4a39281706";
@@ -49,8 +62,7 @@ describe("the Grok prompt", () => {
 		const [event, reply, privacy, scope, rules] = points;
 		expect(event).toContain("<webhook_event>");
 		expect(event).toContain("LINE から来た依頼");
-		expect(reply).toContain(SEND_TOOL.owner);
-		expect(reply).toContain(SEND_TOOL.other);
+		expect(reply).toContain(SEND_TOOL);
 		expect(reply).toContain("request_id");
 		expect(reply).toContain("チャットへの報告だけで終わらせない");
 		expect(privacy).toContain("持ち主の個人情報");
@@ -60,44 +72,90 @@ describe("the Grok prompt", () => {
 	});
 });
 
-describe("what the owner chose about confirmation", () => {
-	it("tells both agents which choice it was, and keeps the privacy rule under every one", () => {
-		for (const approval of APPROVAL_MODES) {
-			for (const prompt of [musePrompt({ ...handoff, approval }), grokPrompt({ ...handoff, approval })]) {
-				expect(prompt, approval).toContain(APPROVAL_CHOICE[approval].title);
-				expect(prompt, approval).toContain("持ち主の個人情報");
-			}
+describe("the Auto-review rules built from the permissions", () => {
+	it("always lets the reply tool and every read through, whatever the owner allowed", () => {
+		for (const permissions of ALL_PERMISSIONS) {
+			const allowed = grokRules(permissions).filter((rule) => rule.decision === "allow");
+			expect(allowed.map((rule) => rule.action), JSON.stringify(permissions)).toEqual([
+				`${CONNECTOR_NAME} の ${SEND_TOOL} で LINE に返信する`,
+				"カレンダーやメールなどを読むだけの操作をする",
+			]);
 		}
 	});
 
-	it("asks Muse to hold the writes the choice calls for, and nothing more", () => {
-		expect(musePrompt({ ...handoff, approval: "always" })).toContain("書き込みアクションの権限を「Ask」にしてください");
-		// Muse's documented permissions are per connector, so the fallback has to be said.
-		const others = musePrompt({ ...handoff, approval: "others" });
-		expect(others).toContain("権限をツールごとに選べるか見てください");
-		expect(others).toContain(`${SEND_TOOL.other} だけを「Ask」`);
-		expect(others).toContain("ツールごとに選べないなら、書き込みアクションをすべて「Ask」");
-		expect(musePrompt({ ...handoff, approval: "never" })).toContain("「Ask」にしないでください");
+	it("asks first for exactly the writes the owner did not allow", () => {
+		expect(asked({ calendar: "read", actions: "read" }).map((rule) => rule.action)).toEqual([
+			"カレンダーに予定を追加・変更・削除する",
+			`カレンダー以外のサービスで送信・作成・変更・削除をする（${CONNECTOR_NAME} の ${SEND_TOOL} は除く）`,
+		]);
+		expect(asked({ calendar: "readwrite", actions: "read" }).map((rule) => rule.action)).toEqual([
+			`カレンダー以外のサービスで送信・作成・変更・削除をする（${CONNECTOR_NAME} の ${SEND_TOOL} は除く）`,
+		]);
+		expect(asked({ calendar: "read", actions: "readwrite" }).map((rule) => rule.action)).toEqual(["カレンダーに予定を追加・変更・削除する"]);
+		expect(asked({ calendar: "readwrite", actions: "readwrite" })).toEqual([]);
+		// "操作禁止" still only asks: the prompt is what tells the agent to stay away.
+		expect(asked({ calendar: "readwrite", actions: "none" }).map((rule) => rule.action)).toEqual([
+			`カレンダー以外のサービスで送信・作成・変更・削除をする（${CONNECTOR_NAME} の ${SEND_TOOL} は除く）`,
+		]);
 	});
 
-	it("writes one Auto-review rule per send tool, and none when nothing is held", () => {
-		expect(heldForApproval("always").map(grokAskFirstRule)).toEqual([
-			`${CONNECTOR_NAME} の ${SEND_TOOL.owner} ツールを使って、私自身の依頼への返信を LINE に送るとき`,
-			`${CONNECTOR_NAME} の ${SEND_TOOL.other} ツールを使って、ほかの人の依頼への返信を LINE に送るとき`,
+	it("writes one plain operation per rule, so Auto-review cannot read one as the other", () => {
+		for (const rule of grokRules({ calendar: "read", actions: "read" })) {
+			expect(rule.action, rule.action).not.toContain("。");
+			expect(rule.action.split("\n"), rule.action).toHaveLength(1);
+		}
+	});
+});
+
+describe("the Muse connector permissions built from the permissions", () => {
+	it("allows line2bot's own writes, and holds the writes the owner did not allow", () => {
+		expect(museRules({ calendar: "read", actions: "read" })).toEqual([
+			{ connector: `${CONNECTOR_NAME}（このコネクタ）`, permission: "読み取りも書き込みも「許可」にする" },
+			{ connector: "カレンダーのコネクタ", permission: "読み取りは「許可」、書き込みは「Ask」にする" },
+			{ connector: "そのほかのコネクタ", permission: "読み取りは「許可」、書き込みは「Ask」にする" },
 		]);
-		expect(heldForApproval("others").map(grokAskFirstRule)).toEqual([`${CONNECTOR_NAME} の ${SEND_TOOL.other} ツールを使って、ほかの人の依頼への返信を LINE に送るとき`]);
-		expect(heldForApproval("never")).toEqual([]);
+		expect(museRules({ calendar: "readwrite", actions: "readwrite" }).every((rule) => rule.permission === "読み取りも書き込みも「許可」にする")).toBe(true);
+	});
+
+	it("never asks for line2bot's own writes, whatever the owner allowed", () => {
+		for (const permissions of ALL_PERMISSIONS) {
+			const own = museRules(permissions)[0];
+			expect(own?.connector, JSON.stringify(permissions)).toContain(CONNECTOR_NAME);
+			expect(own?.permission, JSON.stringify(permissions)).toBe("読み取りも書き込みも「許可」にする");
+		}
+	});
+});
+
+describe("what both prompts say about the permissions", () => {
+	it("names the owner's choice and carries the agent's own rules, under every permission", () => {
+		for (const permissions of ALL_PERMISSIONS) {
+			const label = JSON.stringify(permissions);
+			const grok = grokPrompt({ ...handoff, permissions });
+			expect(grok, label).toContain(permissionLine(permissions));
+			expect(grok, label).toContain("持ち主の個人情報");
+			for (const rule of grokRules(permissions)) expect(grok, label).toContain(rule.action);
+
+			const muse = musePrompt({ ...handoff, permissions });
+			expect(muse, label).toContain(permissionLine(permissions));
+			for (const rule of museRules(permissions)) expect(muse, label).toContain(rule.permission);
+		}
+	});
+
+	it("tells both agents to stop and ask rather than act unasked", () => {
+		for (const prompt of [grokPrompt(handoff), musePrompt(handoff)]) {
+			expect(prompt).toContain("許可していない操作に当たるときは、黙って実行せず私に確認を求めてください。");
+		}
 	});
 });
 
 describe("the Muse prompt", () => {
-	it("carries the connector, the API key, the relay address and the Ask permission", () => {
+	it("carries the connector, the API key, the relay address and the connector permissions", () => {
 		const prompt = musePrompt(handoff);
 		expect(prompt).toContain(`名前: ${CONNECTOR_NAME}`);
 		expect(prompt).toContain(`URL: ${handoff.mcpUrl}`);
 		expect(prompt).toContain(`API キー: ${handoff.token}`);
 		expect(prompt).toContain("「Ask」");
-		expect(prompt).toContain(SEND_TOOL.other);
+		expect(prompt).toContain(SEND_TOOL);
 		expect(prompt).toContain(handoff.relayAddress ?? "no relay address");
 		expect(prompt).toContain("6桁の認証コード");
 	});

@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { GROUP_PROMPT_MAX, type GroupView, type MeView } from "../src/api/contract.ts";
 import { api } from "./api.ts";
-import { AGENT_NAME, APPROVAL_CHOICE, SERVICE_NAME } from "./handoff.ts";
+import { permissionSummary } from "../src/domain/permissions.ts";
+import { AGENT_NAME, SERVICE_NAME } from "./handoff.ts";
 import { WAKE_FAILURE } from "./texts.ts";
 import { BotPreview, Button, ErrorText, Loading, Note, Page, useAction } from "./ui.tsx";
 
-export type HomeLinks = { profile: () => void; approval: () => void; connection: () => void; test: () => void };
+export type HomeLinks = { profile: () => void; permissions: () => void; connection: () => void; test: () => void; unlinked: () => void };
 
 function PromptEditor({ group, onSaved }: { group: GroupView; onSaved: (prompt: string | null) => void }) {
 	const id = useId();
@@ -187,7 +188,57 @@ function WakeFailureNote({ failure, onFix }: { failure: NonNullable<MeView["wake
 	);
 }
 
-export function Home({ me, links }: { me: MeView; links: HomeLinks }) {
+/**
+ * The owner's own undo. The dialog names what goes and what stays, because the nickname and
+ * the permissions surviving is the part nobody expects.
+ */
+function UnlinkConnection({ agent, onDone }: { agent: NonNullable<MeView["agent"]>; onDone: () => Promise<void> }) {
+	const id = useId();
+	const dialog = useRef<HTMLDialogElement>(null);
+	const unlink = useAction(async () => {
+		await api.unlinkConnection();
+		await onDone();
+	});
+	return (
+		<section class="card danger-zone" aria-labelledby={`${id}-title`}>
+			<h2 id={`${id}-title`}>連携を解除する</h2>
+			<p class="help">{AGENT_NAME[agent]} とのつながりを切ります。ニックネームと許可は残るので、またすぐにつなげます。</p>
+			<Button kind="danger" busy={unlink.busy} onClick={() => dialog.current?.showModal()}>
+				連携を解除する
+			</Button>
+			<ErrorText message={unlink.error} />
+			<dialog
+				ref={dialog}
+				class="confirm"
+				aria-labelledby={`${id}-confirm`}
+				onClose={() => {
+					const choice = dialog.current?.returnValue;
+					if (dialog.current) dialog.current.returnValue = "";
+					if (choice === "unlink") unlink.run();
+				}}
+			>
+				<h2 id={`${id}-confirm`}>{AGENT_NAME[agent]} との連携を解除しますか？</h2>
+				<p>取り消せません。これから消えるもの:</p>
+				<ul>
+					<li>{AGENT_NAME[agent]} へのつなぎ先（キーやアドレス）</li>
+					<li>{AGENT_NAME[agent]} が返信に使っていたキー（すぐに使えなくなります）</li>
+					<li>グループとのつながりと、グループごとの指示</li>
+				</ul>
+				<p>残るもの: ニックネームと、AI に許すことの設定。</p>
+				<form method="dialog" class="actions">
+					<button type="submit" class="btn btn-quiet" value="cancel" autofocus>
+						やめる
+					</button>
+					<button type="submit" class="btn btn-danger" value="unlink">
+						解除する
+					</button>
+				</form>
+			</dialog>
+		</section>
+	);
+}
+
+export function Home({ me, links, onMe }: { me: MeView; links: HomeLinks; onMe: (me: MeView) => void }) {
 	return (
 		<Page title={SERVICE_NAME}>
 			{me.wakeFailure && <WakeFailureNote failure={me.wakeFailure} onFix={links.connection} />}
@@ -195,10 +246,10 @@ export function Home({ me, links }: { me: MeView; links: HomeLinks }) {
 				<BotPreview label={`${me.botName ?? "○○"}さんのbot`} text={me.agent ? `${AGENT_NAME[me.agent]} とつながっています。` : "まだ AI とつながっていません。"} />
 				<div class="links">
 					<Button kind="secondary" onClick={links.profile}>
-						あなたの名前と権限
+						あなたのニックネーム
 					</Button>
-					<Button kind="secondary" onClick={links.approval}>
-						返信する前の確認
+					<Button kind="secondary" onClick={links.permissions}>
+						AI に許すこと
 					</Button>
 					<Button kind="secondary" onClick={links.connection}>
 						連携をやり直す
@@ -207,9 +258,18 @@ export function Home({ me, links }: { me: MeView; links: HomeLinks }) {
 						テスト送信
 					</Button>
 				</div>
-				<p class="help">返信する前の確認: {APPROVAL_CHOICE[me.approval].title}</p>
+				<p class="help">{permissionSummary(me.permissions)}</p>
 			</section>
 			<Groups />
+			{me.agent && (
+				<UnlinkConnection
+					agent={me.agent}
+					onDone={async () => {
+						onMe(await api.me());
+						links.unlinked();
+					}}
+				/>
+			)}
 		</Page>
 	);
 }

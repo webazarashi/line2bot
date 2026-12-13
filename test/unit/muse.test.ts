@@ -18,12 +18,16 @@ function mailer(fail?: unknown) {
 
 const coded = (code: string) => Object.assign(new Error(code), { code });
 
-const conn: ConnectionByKind["muse"] = { kind: "muse", museAddress: "taro@muse.ai", relayLocal: "m-abcdefghijklmnop", wake: "mail" };
+const conn: ConnectionByKind["muse"] = { kind: "muse", museAddress: "taro@muse.ai", relayLocal: "m-abcdefghijklmnop" };
 
 describe("muse connection", () => {
 	it("needs the relay address the caller claimed, and lowercases the Muse address", () => {
-		expect(parseMuseConnection({ kind: "muse", museAddress: "Taro@Muse.ai", wake: "poll" })).toMatchObject({ ok: false, error: { field: "relayLocal" } });
+		expect(parseMuseConnection({ kind: "muse", museAddress: "Taro@Muse.ai" })).toMatchObject({ ok: false, error: { field: "relayLocal" } });
 		expect(parseMuseConnection({ ...conn, museAddress: "Taro@Muse.ai" })).toEqual({ ok: true, value: conn });
+	});
+
+	it("drops a wake field left over from when Muse could be polled", () => {
+		expect(parseMuseConnection({ ...conn, wake: "poll" })).toEqual({ ok: true, value: conn });
 	});
 
 	it("rejects other domains and malformed relay locals", () => {
@@ -73,12 +77,6 @@ describe("muse wake", () => {
 
 	it("waits for an answer as long as the job lives", () => {
 		expect(mailer().adapter.answerTimeoutMs).toBe(24 * 60 * 60_000);
-	});
-
-	it("does nothing and keeps no thread in poll mode", async () => {
-		const { sent, adapter } = mailer();
-		expect(await adapter.wake({ ...conn, wake: "poll" }, request("x"))).toEqual({ ok: true, runRef: null, thread: null });
-		expect(sent).toHaveLength(0);
 	});
 
 	it("retries transient Email Service errors, answers busy at the daily quota, and rejects the rest", async () => {

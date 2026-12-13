@@ -1,5 +1,5 @@
-import type { ApprovalMode } from "../domain/approval.ts";
-import type { AgentAnswer, AgentKind, ConnectionByKind, FailReason, JobState, Permissions, WakeFailure } from "../domain/types.ts";
+import type { Permissions } from "../domain/permissions.ts";
+import type { AgentAnswer, AgentKind, ConnectionByKind, FailReason, JobState, WakeFailure } from "../domain/types.ts";
 
 export type ApiErrorCode =
 	| "invalid_json"
@@ -17,7 +17,6 @@ export type SessionView = { session: string; expiresAt: number };
 export type MeView = {
 	botName: string | null;
 	permissions: Permissions;
-	approval: ApprovalMode;
 	agent: AgentKind | null;
 	connected: boolean;
 	relayAddress?: string;
@@ -25,9 +24,9 @@ export type MeView = {
 	wakeFailure?: WakeFailure;
 };
 
-export type SettingsInput = { botName: string; permissions: Permissions };
-/** Its own call, so saving the name and the permissions cannot move it by accident. */
-export type ApprovalInput = { approval: ApprovalMode };
+/** One screen, one call: saving the nickname cannot carry a stale permission with it. */
+export type NameInput = { botName: string };
+export type PermissionsInput = { permissions: Permissions };
 export type ConnectionInput = Omit<ConnectionByKind["muse"], "relayLocal"> | ConnectionByKind["grok"];
 
 /**
@@ -45,4 +44,3 @@ export type GroupPatch = { enabled?: boolean; groupPrompt?: string | null };
 
 export const GROUP_PROMPT_MAX = 500;
 export const RELAY_CODE_TTL_MS = 15 * 60 * 1000;
-export const DEFAULT_PERMISSIONS: Permissions = { calendar: "none", actions: "none" };
