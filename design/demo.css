@@ -562,7 +562,7 @@
 		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 0.2s backwards;
 	}
 
-	/* --- 2. 閲覧は許可しているので、bot がそのまま答える --- */
+	/* --- 2. 持ち主自身の依頼。閲覧は確認なしなので、bot がそのまま答える --- */
 	.stage[data-demo="play"] .sc-row--b3 {
 		animation: sc-open 0.38s cubic-bezier(0.25, 0.8, 0.25, 1) 1.1s backwards;
 	}
@@ -605,7 +605,7 @@
 		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 3.9s backwards;
 	}
 
-	/* --- 4. カレンダーの編集は許可ずみ。確認は入らず、そのまま返る --- */
+	/* --- 4. 友だちからの依頼。カレンダーは「操作を許可」なので、確認は入らず返る --- */
 	.stage[data-demo="play"] .sc-row--b6 {
 		animation: sc-open 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 4.8s backwards;
 	}
@@ -623,7 +623,7 @@
 		animation: sc-rise 0.42s cubic-bezier(0.25, 0.8, 0.25, 1) 5.9s backwards;
 	}
 
-	/* --- 6. メールの送信は許可していない。ここだけ Muse から確認の通知が届く --- */
+	/* --- 6. 持ち主自身の依頼だが、メールの送信は Muse 側で確認する設定。通知が届く --- */
 	.stage[data-demo="play"] .sc-note--2 {
 		animation:
 			sc-note-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 6.7s both,

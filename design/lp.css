@@ -335,13 +335,23 @@ a {
 	color: var(--text-sub);
 }
 
-/* 見出しは「完全無料でLINEに」「Muse、Grok Botを連携」の2行（スマホでは「完全無料で」を外す）。
-   列に入る大きさまで字を小さくするので、2行目の中では折らない。 */
+/* 見出しは「Muse、Grok Botを」「LINEで動かそう。」の2行。パソコンでは2行目の末尾に
+   「完全無料」の緑のピルが付く（スマホでは出さない。すぐ下の3点の先頭にあるため）。
+   列に入る大きさまで字を小さくするので、どちらの行の中でも折らない。 */
 .hero-text h1 {
 	display: grid;
 	gap: 0.18em;
 	font-size: min(var(--lp-display), 8.6cqw);
 	line-height: 1.25;
+}
+
+/* ピルが付くぶん2行目は約 12.4em 分の幅がいる。8.6cqw のままだと、2列になった
+   直後（1024px あたり）に列が 534px まで縮んでピルだけ3行目に落ちるので、
+   ピルを出す幅では上限を 7.7cqw に下げて、列の 96% に収まるようにしておく。 */
+@media (min-width: 620px) {
+	.hero-text h1 {
+		font-size: min(var(--lp-display), 7.7cqw);
+	}
 }
 
 .hero-line {
@@ -356,16 +366,24 @@ a {
 	gap: 0.18em 0;
 }
 
-/* 「完全無料」は緑のピルにして、見出しの中で最初に目に入るようにする。 */
+/* 「完全無料」は緑のピル。2行目の文のあとに札として添えるので、地の文より一回り
+   小さくして、句点との間を少し空ける。スマホでは出さない（下の3点の先頭にある）。 */
 .hero-free {
-	display: inline-flex;
+	display: none;
 	align-items: center;
-	padding: 0.1em 0.36em 0.12em;
-	margin-inline-end: 0.08em;
+	padding: 0.14em 0.46em 0.16em;
+	margin-inline-start: 0.3em;
 	border-radius: 999px;
 	background: var(--lp-green);
 	color: #ffffff;
+	font-size: 0.68em;
 	line-height: 1.15;
+}
+
+@media (min-width: 620px) {
+	.hero-free {
+		display: inline-flex;
+	}
 }
 
 .hero-brand,
@@ -427,10 +445,16 @@ a {
 	color: var(--text-sub);
 }
 
+/* 1つずつ白い座布団に載せる。ヒーローの地はうっすら緑なので、白が浮いて見える。
+   枠線ではなく柔らかい影だけにして、見出しの中の白いチップと見分けがつくようにする。 */
 .hero-points li {
 	display: flex;
 	align-items: center;
 	gap: 10px;
+	padding: 11px 14px;
+	border-radius: var(--radius-card);
+	background: var(--bg);
+	box-shadow: 0 1px 2px rgb(17 17 17 / 0.05), 0 6px 16px -10px rgb(17 17 17 / 0.3);
 	line-height: 1.55;
 }
 
@@ -461,11 +485,9 @@ a {
 	color: var(--text-sub);
 }
 
-/* スマホではファーストビューを見出しとデモに絞る。見出しの「完全無料で」、リード文、
-   ボタン、注記を出さず、押す場所はいつも見えているヘッダーの「今すぐ利用」に任せる。
-   「完全無料」はすぐ下の3つのポイントの先頭にある。
+/* スマホではファーストビューを見出しとデモに絞る。リード文、ボタン、注記を出さず、
+   押す場所はいつも見えているヘッダーの「今すぐ利用」に任せる。
    境目は、この LP が既に小さい画面の区切りに使っている 620px（.facts）。 */
-.hero-lead-in,
 .hero-text .lead,
 .hero-text .actions,
 .hero-text .note {
@@ -473,13 +495,8 @@ a {
 }
 
 @media (min-width: 620px) {
-	.hero-lead-in,
 	.hero-text .actions {
 		display: flex;
-	}
-
-	.hero-lead-in {
-		align-items: center;
 	}
 
 	.hero-text .lead,
@@ -1131,6 +1148,7 @@ a {
 	.sc-note-btn,
 	.hero-agent,
 	.hero-free,
+	.hero-points li,
 	.steps-prompt,
 	.m-btn {
 		border: 1px solid CanvasText;
