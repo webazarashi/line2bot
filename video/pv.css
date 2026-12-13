@@ -1757,8 +1757,8 @@ img {
 .phone {
 	animation:
 		pop-in 0.6s var(--ease-out) 17.62s both,
-		phone-step 0.5s var(--ease-out) 23.75s forwards,
-		phone-back 0.5s var(--ease-out) 26.5s forwards;
+		phone-step 0.5s var(--ease-out) 25.75s forwards,
+		phone-back 0.5s var(--ease-out) 28.5s forwards;
 }
 
 .row {
@@ -1806,11 +1806,11 @@ img {
 }
 
 .r8 {
-	animation-delay: 26.9s;
+	animation-delay: 24s;
 }
 
 .r9 {
-	animation-delay: 27.9s;
+	animation-delay: 25.2s;
 }
 
 .r10 {
@@ -1830,11 +1830,11 @@ img {
 }
 
 .r8 .row-in {
-	animation-delay: 26.9s;
+	animation-delay: 24s;
 }
 
 .r9 .row-in {
-	animation-delay: 27.9s;
+	animation-delay: 25.2s;
 }
 
 .r10 .row-in {
@@ -1864,12 +1864,12 @@ img {
 .d-cap-1 {
 	animation:
 		pv-in 0.4s var(--ease-out) 20.3s both,
-		sc-hide 0.3s linear 23.3s forwards;
+		sc-hide 0.3s linear 25.3s forwards;
 }
 
 .d-cap-2 {
 	animation:
-		pv-in 0.4s var(--ease-out) 23.45s both,
+		pv-in 0.4s var(--ease-out) 25.45s both,
 		sc-hide 0.3s linear 30.35s forwards;
 }
 
@@ -1879,16 +1879,16 @@ img {
 
 .note {
 	animation:
-		note-in 0.56s var(--ease-pop) 23.9s both,
-		note-out 0.5s var(--ease-out) 26.5s forwards;
+		note-in 0.56s var(--ease-pop) 25.9s both,
+		note-out 0.5s var(--ease-out) 28.5s forwards;
 }
 
 .note-roll span {
-	animation: roll-up 0.34s var(--ease-out) 25.6s both;
+	animation: roll-up 0.34s var(--ease-out) 27.6s both;
 }
 
 .note-touch {
-	animation: touch 0.5s var(--ease-out) 25.4s forwards;
+	animation: touch 0.5s var(--ease-out) 27.4s forwards;
 }
 
 /* --- 5. 安心の4つ 33.0-37.8 --- */

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<title>プライバシーポリシー｜LINE Bot連携</title>
+<meta name="description" content="LINE Bot連携（line2bot.com）のプライバシーポリシー。預かる情報と保存期間、AI へ送る内容、使っている基盤、消し方を、ソースコードの実際の値に合わせて書いています。">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://line2bot.com/privacy/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap">
+<style>
+/* 法務ページ。LP（design/tokens.css）と同じ色と書体で、読むことだけに寄せた1段組み。
+   public/ の中なので Vite を通らない。色と書体の値は tokens.css から写している。 */
+:root{color-scheme:light;--primary:#06c755;--text:#111111;--text-sub:#5a5a5a;--text-weak:#9a9a9a;--bg:#ffffff;--bg-sub:#f7f8fa;--divider:#edeef0;--sans:"LINE Seed JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.85 var(--sans);overflow-x:clip;word-break:auto-phrase}
+.shell{inline-size:100%;max-inline-size:760px;margin-inline:auto;padding-inline:max(5vw,18px)}
+a{color:inherit;text-underline-offset:3px}
+a:hover{color:#05873a}
+:focus-visible{outline:3px solid var(--primary);outline-offset:3px;border-radius:4px}
+.top{border-block-end:1px solid var(--divider)}
+.top .shell{display:flex;align-items:center;min-block-size:56px;gap:12px}
+.home{font-weight:700;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;min-block-size:44px}
+.home:hover{text-decoration:underline}
+main{padding-block:clamp(28px,5vw,56px) clamp(32px,6vw,72px)}
+h1{font-size:clamp(26px,5.4vw,38px);font-weight:800;line-height:1.3;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+.meta{margin:0 0 6px;font-size:14px;color:var(--text-sub)}
+.meta dl{display:flex;flex-wrap:wrap;gap:2px 20px;margin:0}
+.meta dt{font-weight:700}
+.meta dt::after{content:"："}
+.meta dd{margin:0}
+.meta div{display:flex}
+.intro{margin:22px 0 0;color:var(--text-sub)}
+.toc{margin:30px 0 0;padding:18px 20px;background:var(--bg-sub);border-radius:12px}
+.toc h2{font-size:14px;font-weight:700;margin:0 0 8px;padding:0;border:0;color:var(--text-sub)}
+.toc ol{margin:0;padding-inline-start:1.5em;font-size:15px;line-height:1.7}
+.toc li{margin:2px 0}
+.toc a{text-decoration:none}
+.toc a:hover{text-decoration:underline}
+section{margin-block-start:clamp(30px,5vw,44px);scroll-margin-block-start:68px}
+h2{font-size:clamp(19px,2.6vw,23px);font-weight:800;line-height:1.45;margin:0 0 10px;padding-block-start:14px;border-block-start:3px solid var(--primary);display:inline-block;text-wrap:balance}
+h3{font-size:16px;font-weight:700;margin:22px 0 6px}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 14px;padding-inline-start:1.5em}
+li{margin:6px 0}
+li>ul,li>ol{margin-block:6px 0}
+strong{font-weight:700}
+.callout{margin:0 0 16px;padding:16px 18px;background:var(--bg-sub);border-inline-start:4px solid var(--primary);border-radius:0 10px 10px 0}
+.callout :last-child{margin-block-end:0}
+.sub{color:var(--text-sub);font-size:14px}
+.items{margin:0 0 14px}
+.items>div{padding-block:13px;border-block-end:1px solid var(--divider)}
+.items>div:first-child{border-block-start:1px solid var(--divider)}
+.items dt{font-weight:700}
+.items dd{margin:4px 0 0}
+.items code{font-size:.92em}
+.why{display:block;margin-block-start:4px;font-size:13px;color:var(--text-sub)}
+@media (min-width:640px){
+ .items>div{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:0 24px;align-items:start}
+ .items dd{margin:0}
+}
+.foot{border-block-start:1px solid var(--divider);padding-block:26px 40px;font-size:14px;color:var(--text-sub)}
+.foot nav{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 14px}
+.foot nav a{display:inline-flex;align-items:center;min-block-size:44px;font-weight:700}
+.foot p{margin:0}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="shell"><a class="home" href="/">← LINE Bot連携のトップへ</a></div>
+</header>
+
+<main>
+<div class="shell">
+<h1>プライバシーポリシー</h1>
+<div class="meta">
+ <dl>
+  <div><dt>施行日</dt><dd>2026年12月13日</dd></div>
+  <div><dt>運営者</dt><dd>webazarashi（個人）</dd></div>
+ </dl>
+</div>
+<p class="intro">「LINE Bot連携」（<a href="https://line2bot.com/">line2bot.com</a>）が、どんな情報を、何のために預かり、いつ消すのかを書いたものです。公式アカウント、ミニアプリ、このサイトのすべてに当てはまります。書いてある保存期間は、<a href="https://github.com/webazarashi/line2bot">公開しているソースコード</a>の値そのものです。</p>
+
+<nav class="toc" aria-labelledby="toc-h">
+ <h2 id="toc-h">目次</h2>
+ <ol>
+  <li><a href="#promise">いちばん大事な約束</a></li>
+  <li><a href="#collect">預かる情報と、その使い道</a></li>
+  <li><a href="#keep">保存期間と、自動の削除</a></li>
+  <li><a href="#not">預からないもの</a></li>
+  <li><a href="#toai">AI へ送る内容</a></li>
+  <li><a href="#third">第三者への提供と、使っている基盤</a></li>
+  <li><a href="#site">このサイトとミニアプリで起きる通信</a></li>
+  <li><a href="#guard">情報の守り方</a></li>
+  <li><a href="#delete">消し方</a></li>
+  <li><a href="#rights">開示・訂正・削除の求め</a></li>
+  <li><a href="#minors">未成年の方の利用</a></li>
+  <li><a href="#revise">このポリシーの変更</a></li>
+  <li><a href="#contact">お問い合わせ</a></li>
+ </ol>
+</nav>
+
+<section id="promise">
+<h2>1. いちばん大事な約束</h2>
+<div class="callout">
+ <p><strong>預かった情報は、本サービスを動かすためだけに使います。</strong></p>
+</div>
+<ul>
+ <li>広告には使いません。広告や解析のタグも入れていません。</li>
+ <li>誰にも売りません。名簿にもしません。</li>
+ <li>AI の学習には使いません。</li>
+ <li>運営者が依頼や返事の中身を読むことはしません。障害の記録（ログ）にも、依頼の文や答えの文は書き出していません。書き出すのは、どの種類の処理が失敗したかと、その理由だけです。</li>
+</ul>
+</section>
+
+<section id="collect">
+<h2>2. 預かる情報と、その使い道</h2>
+<p>本サービスが預かるのは、次のものだけです。どれも、本サービスを動かすのに要るから預かっています。</p>
+<dl class="items">
+ <div>
+  <dt>LINE の内部 ID</dt>
+  <dd>LINE が公式アカウントごとに作る文字列（userId）。LINE ID や電話番号ではなく、ほかの事業者と共通の ID でもありません。<span class="why">誰の設定で、誰の AI に渡すかを決めるため</span></dd>
+ </div>
+ <div>
+  <dt>ニックネーム</dt>
+  <dd>利用者がミニアプリで決めた名前。初期値として LINE の表示名が入りますが、そのまま使うかどうかは利用者が決めます。<span class="why">「○○さんのbot」の表示と、グループの「誰の bot で答える？」のボタンに使うため</span></dd>
+ </div>
+ <div>
+  <dt>権限の設定</dt>
+  <dd>カレンダーの「閲覧のみ／閲覧と編集」と、その他の操作の「操作禁止／閲覧のみ／閲覧と編集を許可」。<span class="why">依頼といっしょに AI へ伝えるため</span></dd>
+ </div>
+ <div>
+  <dt>選んだエージェント</dt>
+  <dd>Muse か Grok Bot か。<span class="why">依頼の届け方を決めるため</span></dd>
+ </div>
+ <div>
+  <dt>AI との接続情報</dt>
+  <dd>Muse なら Muse のメールアドレス、Grok Bot なら webhook の URL と鍵。<strong>暗号化して</strong>保管します。<span class="why">依頼を AI に届けるため</span></dd>
+ </div>
+ <div>
+  <dt>Muse 用の中継アドレス</dt>
+  <dd><code>m-</code> で始まる <code>@line2bot.com</code> のアドレス。利用者ごとに鍵から作ります。<span class="why">Muse との間でメールをやりとりするため</span></dd>
+ </div>
+ <div>
+  <dt>MCP のキー</dt>
+  <dd>AI が返事を送り返すときに使うキー。<strong>保存するのは SHA-256 のハッシュだけ</strong>で、キーそのものは保存しません。<span class="why">返事を送ってきたのが本人の AI だと確かめるため</span></dd>
+ </div>
+ <div>
+  <dt>bot 宛ての発言と、bot の返信</dt>
+  <dd>依頼の文、答えの文、依頼者の区分、押されたボタン。トークごとに分けて置きます。<span class="why">依頼を処理し、続きの会話をつなげるため</span></dd>
+ </div>
+ <div>
+  <dt>受け取られなかった結果</dt>
+  <dd>LINE の応答の期限（既定50秒）に間に合わなかった答えと、「結果を見る」ボタンのための控え。<span class="why">あとから結果を見られるようにするため</span></dd>
+ </div>
+ <div>
+  <dt>グループとの紐付け</dt>
+  <dd>グループの ID と利用者の ID の組、有効か無効か、そのグループだけの指示（500文字まで）。<span class="why">そのグループで誰の bot が答えるかを決めるため</span></dd>
+ </div>
+ <div>
+  <dt>Muse の認証コード</dt>
+  <dd>Muse から中継アドレスに届く6桁の数字<strong>だけ</strong>。メールの差出人や本文のほかの部分は保存しません。<span class="why">連携の手順でコードを表示するため</span></dd>
+ </div>
+ <div>
+  <dt>ブロックの状態</dt>
+  <dd>公式アカウントを友だち追加しているか、ブロックしているか。<span class="why">ブロックした人の bot をグループで動かさないため</span></dd>
+ </div>
+ <div>
+  <dt>連携の失敗の記録</dt>
+  <dd>AI を起こせなかったときの理由（鍵が無効、停止中）と、その時刻。<span class="why">ミニアプリで直し方を案内するため</span></dd>
+ </div>
+</dl>
+</section>
+
+<section id="keep">
+<h2>3. 保存期間と、自動の削除</h2>
+<p>やりとりに関わるものは、すべて期限つきです。期限が切れたものは、1時間おきの片付けと、トークごとのタイマーで消します。</p>
+<dl class="items">
+ <div>
+  <dt>LINE から届いた生のイベント</dt>
+  <dd>本文は処理が終わった時点で消します。同じ通知を二重に処理しないための ID だけが1時間残ります。</dd>
+ </div>
+ <div>
+  <dt>LINE の応答トークン</dt>
+  <dd>1時間</dd>
+ </div>
+ <div>
+  <dt>依頼の文、答えの文、依頼の状態</dt>
+  <dd>24時間</dd>
+ </div>
+ <div>
+  <dt>bot が送った発言の ID</dt>
+  <dd>23時間</dd>
+ </div>
+ <div>
+  <dt>Muse とのメールのスレッド情報</dt>
+  <dd>最後のやりとりから24時間</dd>
+ </div>
+ <div>
+  <dt>「結果を見る」ボタンのための控え</dt>
+  <dd>24時間</dd>
+ </div>
+ <div>
+  <dt>グループとの紐付け</dt>
+  <dd>そのグループで最後に @bot が呼ばれてから23時間。1時間おきの片付けで消えるので、遅くとも24時間以内になくなります。</dd>
+ </div>
+ <div>
+  <dt>Muse の認証コード</dt>
+  <dd>15分。ミニアプリが読み取った時点でも消します。</dd>
+ </div>
+ <div>
+  <dt>ニックネーム、権限、接続情報、MCP のキーのハッシュ</dt>
+  <dd>期限はありません。<a href="#delete">消し方</a>を見てください。</dd>
+ </div>
+</dl>
+<p>bot をグループから退出させたときは、そのグループの紐付けと、そのグループで処理中だった依頼を、その場で消します。</p>
+</section>
+
+<section id="not">
+<h2>4. 預からないもの</h2>
+<ul>
+ <li><strong>LINE の表示名とプロフィール画像。</strong>連携の画面では、ニックネームの初期値として LINE の表示名が入ります。これは利用者の端末の中（ミニアプリ）で LINE から受け取って入れているだけで、サーバーには送りません。保存されるのは、利用者が決めたニックネームだけです。</li>
+ <li><strong>グループの名前とアイコン。</strong>ミニアプリで一覧を出すたびに LINE から取ります。保存しません。</li>
+ <li><strong>グループで bot 宛てではない発言。</strong>受け取るのは、@bot へのメンション、引用返信、bot が出したボタンの操作だけです。それ以外の発言は、届いた時点で捨てます。引用返信のうち、bot の発言を引用していないものは、答えずにそのまま捨てます。</li>
+ <li><strong>メールアドレス、電話番号、位置情報、支払い情報。</strong>集めません。Muse のメールアドレスは接続情報として預かりますが、利用者ご自身のメールアドレスは集めません。</li>
+ <li><strong>中継アドレスに届いたメールの中身。</strong>Muse からの認証メールは、差出人のドメインと DMARC を確かめたうえで、6桁の数字だけを取り出します。ほかは保存せずに捨てます。条件に合わないメールは、何も残さずに捨てます。</li>
+ <li><strong>cookie。</strong>本サービスは cookie を置きません。ミニアプリのログインのトークンも、ブラウザのメモリにだけ置きます。ただし、ミニアプリが読み込む LINE の LIFF SDK は、LINE のログインの状態をブラウザに保存することがあります。これは LINE のポリシーによります。</li>
+</ul>
+</section>
+
+<section id="toai">
+<h2>5. AI へ送る内容</h2>
+<p>依頼を AI（利用者が選んだ Muse / Grok Bot）へ渡すとき、次のものを一緒に送ります。利用者の依頼としてその AI に渡すものなので、AI 側での扱いは Muse / Grok Bot のポリシーによります。</p>
+<ul>
+ <li>持ち主のニックネームと、権限の設定</li>
+ <li>依頼が来た場所の種類（1対1のトーク、グループ、ミニアプリのテスト送信）</li>
+ <li>依頼者が持ち主本人か、ほかの人か。ほかの人で、その人も連携しているときは、その人のニックネーム</li>
+ <li>そのトークでの直近3往復の依頼と答え</li>
+ <li>依頼の文と、押されたボタン</li>
+ <li>そのグループだけの指示（設定しているとき）</li>
+</ul>
+<div class="callout">
+ <p><strong>LINE の内部 ID は、送る前に <code>[LINE ID]</code> に置き換えます。</strong>グループの名前も送りません。依頼者が持ち主本人でないときは、持ち主の個人情報（予定の中身、連絡先、居場所、記憶）を出さないように、AI へ書いて伝えます。</p>
+</div>
+<p>Muse へは、利用者ごとの中継アドレスから、Muse のアドレス宛てのメールとして送ります。Grok Bot へは、利用者が登録した webhook の URL へ送ります。</p>
+</section>
+
+<section id="third">
+<h2>6. 第三者への提供と、使っている基盤</h2>
+<p>利用者の同意なく、第三者に情報を渡すことはしません。次の場面だけは、本サービスを動かすために情報が外へ出ます。</p>
+<h3>利用者が選んだ AI</h3>
+<p>Muse（Meta）または Grok Bot へ、利用者の依頼として<a href="#toai">上に書いた内容</a>を送ります。どちらを使うかは利用者が選びます。</p>
+<h3>運営の基盤（委託先）</h3>
+<ul>
+ <li><strong>LINEヤフー株式会社</strong>（LINE）。公式アカウントの発言の受け取りと返信、ミニアプリのログインの確認、グループの名前の取得に使います。</li>
+ <li><strong>Cloudflare, Inc.</strong>（アメリカ）。サーバー（Workers、Durable Objects）、データベース（D1）、メールの送受信に使います。預かった情報はここに置きます。</li>
+</ul>
+<p class="sub">Cloudflare は日本国外にもデータセンターを持つため、情報が国外で処理されることがあります。</p>
+<h3>法令にもとづく場合</h3>
+<p>法令で求められたときは、必要な範囲で応じることがあります。</p>
+</section>
+
+<section id="site">
+<h2>7. このサイトとミニアプリで起きる通信</h2>
+<ul>
+ <li><strong>文字（フォント）。</strong>このサイトを開くと、閲覧者のブラウザから Google の <code>fonts.googleapis.com</code> と <code>fonts.gstatic.com</code> へ通信が起きます。書体を読み込むためで、Google に IP アドレスなどが渡ります。</li>
+ <li><strong>GitHub の Star の数。</strong>トップページを開くと、閲覧者のブラウザから <code>api.github.com</code> へ、リポジトリの Star の数を読むための通信が1回起きます。認証なしの公開 API への読み取りだけで、閲覧者の情報は送りません。</li>
+ <li><strong>ミニアプリのログイン。</strong>LINE の LIFF SDK を <code>static.line-scdn.net</code> から読み込み、LINE が発行した ID トークンを受け取ります。サーバーはそれを LINE に照会して利用者を確かめ、1時間で切れる署名つきのトークンを返します。このトークンはブラウザのメモリ（JavaScript の変数）にだけ置き、cookie やローカルストレージには保存しません。</li>
+ <li><strong>費用の試算のページ。</strong><a href="/cost/">費用の試算</a>は、動かした数値を閲覧者のブラウザの中（ローカルストレージ）に覚えます。サーバーには送りません。</li>
+ <li><strong>アクセス解析。</strong>入れていません。</li>
+</ul>
+</section>
+
+<section id="guard">
+<h2>8. 情報の守り方</h2>
+<ul>
+ <li><strong>接続情報の暗号化。</strong>AI との接続情報は、鍵から利用者ごとに別の鍵を作り（HKDF-SHA256）、AES-GCM 256 ビットで暗号化して保管します。もとの鍵はデータベースではなく Cloudflare の秘密値として置いています。</li>
+ <li><strong>キーはハッシュだけ。</strong>AI が返事を送り返すときのキーは、SHA-256 のハッシュだけを保存します。キーそのものは保存しないので、運営者も読み出せません。</li>
+ <li><strong>発言の出どころの確認。</strong>LINE からの通知は、毎回署名を確かめてから処理します。</li>
+ <li><strong>メールの確認。</strong>中継アドレスに届いたメールは、差出人のドメインと DMARC を確かめます。</li>
+ <li><strong>トークごとの分離。</strong>やりとりの記録は、トークごとに別々の置き場に分けます。</li>
+ <li><strong>自動の削除。</strong>やりとりに関わるものは、すべて<a href="#keep">期限つき</a>です。</li>
+ <li><strong>ソースコードの公開。</strong>ここに書いたことは <a href="https://github.com/webazarashi/line2bot">GitHub</a> で確かめられます。</li>
+</ul>
+<p class="sub">個人が無料で運営しているため、安全対策には限りがあります。漏えいが絶対に起きないことは約束できません（<a href="/terms/#disclaimer">利用規約 8</a>）。</p>
+</section>
+
+<section id="delete">
+<h2>9. 消し方</h2>
+<ul>
+ <li><strong>グループとの紐付け。</strong>ミニアプリの一覧から、グループごとに消せます。bot をグループから退出させても消えます。何もしなくても、最後に @bot が呼ばれてから24時間以内に消えます。</li>
+ <li><strong>やりとりの記録。</strong>24時間以内に自動で消えます。操作は要りません。</li>
+ <li><strong>公式アカウントのブロック。</strong>ブロックすると、その後は bot が答えなくなり、グループでも動かなくなります。ニックネームと接続情報は残ります。</li>
+ <li><strong>ニックネームと接続情報をすべて消したいとき。</strong>X の <a href="https://x.com/webazarashi">@webazarashi</a> に DM をください。確かめたうえで消します。</li>
+</ul>
+<p class="sub">AI の側（Muse / Grok Bot）に残った履歴は、本サービスからは消せません。各社の画面から消してください。</p>
+</section>
+
+<section id="rights">
+<h2>10. 開示・訂正・削除の求め</h2>
+<p>自分の情報について、何を預かっているかの確認、訂正、利用の停止、削除を求められます。X の <a href="https://x.com/webazarashi">@webazarashi</a> に DM をください。本人かどうかを確かめたうえで、やりとりの記録のように期限が来て消えているものを除き、できる範囲で応じます。個人で運営しているため、返事までに時間がかかることがあります。</p>
+</section>
+
+<section id="minors">
+<h2>11. 未成年の方の利用</h2>
+<p>未成年の方は、保護者の同意を得てから使ってください。本サービスは、AI に他人の情報を渡す場面があります。</p>
+</section>
+
+<section id="revise">
+<h2>12. このポリシーの変更</h2>
+<p>運営者は、このポリシーを変えることがあります。変えたときは、このページの内容と施行日を書き換えます。預かる情報や使い道が大きく変わるときは、公式アカウントのトークでも知らせるようにします。</p>
+</section>
+
+<section id="contact">
+<h2>13. お問い合わせ</h2>
+<p>運営者は webazarashi（個人）です。X の <a href="https://x.com/webazarashi">@webazarashi</a> に DM をください。</p>
+</section>
+</div>
+</main>
+
+<footer class="foot">
+ <div class="shell">
+  <nav aria-label="関連ページ">
+   <a href="/">トップ</a>
+   <a href="/terms/">利用規約</a>
+   <a href="/cost/">費用の試算</a>
+   <a href="https://github.com/webazarashi/line2bot">GitHub</a>
+  </nav>
+  <p>LINE Bot連携 / line2bot.com</p>
+ </div>
+</footer>
+</body>
+</html>
