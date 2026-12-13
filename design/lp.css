@@ -198,15 +198,19 @@ a {
 	white-space: nowrap;
 }
 
-/* 320px だと「友だち追加（無料）」がボタンの中で2行に割れるので、狭いときは
-   （無料）を外す。360px からは1行に収まる（345px で高さが 45px、360px で 44px）。 */
-.head-cta-free {
+/* ヘッダーのボタンは、スマホ（620px 未満）では「今すぐ利用」、パソコンでは
+   「友だち追加（無料）」。境目はファーストビューのボタンを消す幅と同じ。 */
+.head-cta-pc {
 	display: none;
 }
 
-@media (min-width: 360px) {
-	.head-cta-free {
+@media (min-width: 620px) {
+	.head-cta-pc {
 		display: inline;
+	}
+
+	.head-cta-sp {
+		display: none;
 	}
 }
 
@@ -1183,21 +1187,9 @@ a {
 }
 
 /* ロゴと、ミニアプリと同じ線のアイコン。緑は白地で 4.5:1 を取れる --lp-green を使う。 */
-/* ロゴを足したぶんヘッダーが詰まるので、狭い幅では名前を画面から外してロゴだけにする。
-   名前は読み上げ用に残す。ボタンの文字は折らない。 */
+/* ボタンの文字は折らない。スマホでは「今すぐ利用」と短いので、320px でもロゴと名前が並ぶ。 */
 .head-cta {
 	white-space: nowrap;
-}
-
-@media (max-width: 439px) {
-	.brand > span {
-		position: absolute;
-		inline-size: 1px;
-		block-size: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 }
 
 .brand-logo {
