@@ -335,7 +335,7 @@ a {
 	color: var(--text-sub);
 }
 
-/* 見出しは「完全無料でLINEに」「Muse、Grok Botを連携」の2行。
+/* 見出しは「完全無料でLINEに」「Muse、Grok Botを連携」の2行（スマホでは「完全無料で」を外す）。
    列に入る大きさまで字を小さくするので、2行目の中では折らない。 */
 .hero-text h1 {
 	display: grid;
@@ -442,9 +442,18 @@ a {
 	font-weight: 700;
 }
 
-.hero-by {
+/* 作者の表記は、スマホだけデモのすぐ下に「supported by @webazarashi」と小さく出す。
+   パソコンでは出さない。 */
+.hero-support {
+	justify-self: center;
 	font-size: var(--lp-small);
 	color: var(--text-sub);
+}
+
+@media (min-width: 620px) {
+	.hero-support {
+		display: none;
+	}
 }
 
 .note {
@@ -452,19 +461,28 @@ a {
 	color: var(--text-sub);
 }
 
-/* スマホではファーストビューのボタンと注記を出さない。縦に長くなるぶん、
-   いつも見えているヘッダーの「友だち追加（無料）」に押す場所を任せる。
+/* スマホではファーストビューを見出しとデモに絞る。見出しの「完全無料で」、リード文、
+   ボタン、注記を出さず、押す場所はいつも見えているヘッダーの「今すぐ利用」に任せる。
+   「完全無料」はすぐ下の3つのポイントの先頭にある。
    境目は、この LP が既に小さい画面の区切りに使っている 620px（.facts）。 */
+.hero-lead-in,
+.hero-text .lead,
 .hero-text .actions,
 .hero-text .note {
 	display: none;
 }
 
 @media (min-width: 620px) {
+	.hero-lead-in,
 	.hero-text .actions {
 		display: flex;
 	}
 
+	.hero-lead-in {
+		align-items: center;
+	}
+
+	.hero-text .lead,
 	.hero-text .note {
 		display: block;
 	}
@@ -476,22 +494,31 @@ a {
 	min-inline-size: 0;
 }
 
-/* ---------- 動画で見る ---------- */
+/* ---------- 紹介動画 ---------- */
+
+/* 4つの取り組みのすぐ下に続けて置くので、上の余白は詰める。スマホでは出さない。 */
+#watch {
+	display: none;
+}
+
+@media (min-width: 620px) {
+	#watch {
+		display: block;
+		padding-block-start: 0;
+	}
+}
 
 .watch {
 	display: grid;
 	justify-items: center;
-	gap: 18px;
-	text-align: center;
 }
 
-/* 16:9 のまま、節の幅いっぱいまで。自動では再生しない。 */
+/* 16:9 のまま、節の幅いっぱいまで。半分ほど見えたら音なしで流れる（index.html の script）。 */
 .watch-video {
 	inline-size: 100%;
 	max-inline-size: 56rem;
 	block-size: auto;
 	aspect-ratio: 16 / 9;
-	margin-block-start: 10px;
 	border: 1px solid var(--lp-edge);
 	border-radius: var(--lp-radius-panel);
 	background: var(--bg-sub);
