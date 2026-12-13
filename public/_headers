@@ -1,0 +1,7 @@
+# Vite が名前に中身のハッシュを入れたファイルは、中身が変われば名前も変わるので長く持たせる。
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 自前で配信する LINE Seed JP。名前は固定なので、1日で確かめ直す（文字を足したら pnpm run fonts）。
+/fonts/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

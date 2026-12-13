@@ -1,0 +1,26 @@
+/* LINE Seed JP（SIL Open Font License 1.1、© LY Corporation。全文は /fonts/OFL.txt）を、
+   このサイトのページとミニアプリで使う文字だけに絞ったもの。作り直しは pnpm run fonts。
+   入っていない文字（利用者が入れた名前の珍しい漢字など）は、各ページの代わりの書体で出る。 */
+@font-face {
+	font-family: "LINE Seed JP";
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url("/fonts/line-seed-jp-400.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LINE Seed JP";
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url("/fonts/line-seed-jp-700.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "LINE Seed JP";
+	font-style: normal;
+	font-weight: 800;
+	font-display: swap;
+	src: url("/fonts/line-seed-jp-800.woff2") format("woff2");
+}

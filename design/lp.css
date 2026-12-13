@@ -165,6 +165,13 @@ a {
 	background: var(--bg);
 }
 
+/* ファーストビューより下の節は、画面に近づくまで描かない。高さは一度描いた実寸を覚え、
+   まだのうちは目安の高さで場所を取る。ページ内検索とアンカーへの移動はそのまま効く。 */
+.hero ~ .section {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 900px;
+}
+
 .section--mist {
 	background: var(--bg-sub);
 }
@@ -176,8 +183,9 @@ a {
 	inset-block-start: 0;
 	z-index: 10;
 	border-block-end: 1px solid var(--divider);
-	background: color-mix(in oklab, var(--bg) 86%, transparent);
-	backdrop-filter: blur(12px);
+	/* 背景のぼかし（backdrop-filter）は、スクロールのたびに下の絵を描き直すので
+	   スマホで重い。ほぼ不透明の白で足りる。 */
+	background: color-mix(in oklab, var(--bg) 96%, transparent);
 }
 
 .head-row {

@@ -11,9 +11,9 @@
 <meta name="description" content="LINE Bot連携（line2bot.com）のプライバシーポリシー。預かる情報と保存期間、AI へ送る内容、使っている基盤、消し方を、ソースコードの実際の値に合わせて書いています。">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://line2bot.com/privacy/">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap">
+<link rel="preload" href="/fonts/line-seed-jp-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/line-seed-jp-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/line-seed-jp.css">
 <style>
 /* 法務ページ。LP（design/tokens.css）と同じ色と書体で、読むことだけに寄せた1段組み。
    public/ の中なので Vite を通らない。色と書体の値は tokens.css から写している。 */
@@ -270,7 +270,7 @@ strong{font-weight:700}
 <section id="site">
 <h2>7. このサイトとミニアプリで起きる通信</h2>
 <ul>
- <li><strong>文字（フォント）。</strong>このサイトを開くと、閲覧者のブラウザから Google の <code>fonts.googleapis.com</code> と <code>fonts.gstatic.com</code> へ通信が起きます。書体を読み込むためで、Google に IP アドレスなどが渡ります。</li>
+ <li><strong>文字（フォント）。</strong>トップページ、規約、このページ、ミニアプリの書体（LINE Seed JP）は、line2bot.com から配信しています。<a href="/cost/">費用の試算</a>のページだけは、書体を Google の <code>fonts.googleapis.com</code> と <code>fonts.gstatic.com</code> から読み込みます。そのページを開くと、Google に IP アドレスなどが渡ります。</li>
  <li><strong>GitHub の Star の数。</strong>トップページを開くと、閲覧者のブラウザから <code>api.github.com</code> へ、リポジトリの Star の数を読むための通信が1回起きます。認証なしの公開 API への読み取りだけで、閲覧者の情報は送りません。</li>
  <li><strong>ミニアプリのログイン。</strong>LINE の LIFF SDK を <code>static.line-scdn.net</code> から読み込み、LINE が発行した ID トークンを受け取ります。サーバーはそれを LINE に照会して利用者を確かめ、1時間で切れる署名つきのトークンを返します。このトークンはブラウザのメモリ（JavaScript の変数）にだけ置き、cookie やローカルストレージには保存しません。</li>
  <li><strong>費用の試算のページ。</strong><a href="/cost/">費用の試算</a>は、動かした数値を閲覧者のブラウザの中（ローカルストレージ）に覚えます。サーバーには送りません。</li>

@@ -9,6 +9,7 @@
 		"test": "vitest run",
 		"db:migrate:local": "cf d1 migrations apply ${D1_DATABASE_ID:-00000000-0000-4000-8000-000000000000} --local",
 		"e2e": "node test/e2e/run.ts",
+		"fonts": "node scripts/fonts.ts",
 		"e2e:selftest": "node --test test/e2e/selftest.ts"
 	},
 	"devDependencies": {

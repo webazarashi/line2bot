@@ -8,9 +8,11 @@
 		<link rel="icon" type="image/png" href="/favicon.png" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<title>LINE Bot連携</title>
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" />
+		<!-- LIFF SDK は app/login.ts が script 要素で読む。本体の JS を待たずに読み始めておく。 -->
+		<link rel="preload" href="https://static.line-scdn.net/liff/edge/2/sdk.js" as="script" />
+		<link rel="preload" href="/fonts/line-seed-jp-400.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href="/fonts/line-seed-jp-800.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="stylesheet" href="/fonts/line-seed-jp.css" />
 	</head>
 	<body>
 		<div id="app"></div>
