@@ -17,9 +17,45 @@ export type FlexBubble = {
 		contents: { type: "button"; style: "secondary"; height: "sm"; action: PostbackAction }[];
 	};
 };
+/** The welcome card sent on follow. Only the parts of the Flex schema it uses. */
+export type WelcomeBubble = {
+	type: "bubble";
+	size: "mega";
+	hero: { type: "image"; url: string; size: "full"; aspectRatio: "2:1"; aspectMode: "cover"; backgroundColor: string };
+	body: { type: "box"; layout: "vertical"; spacing: "md"; contents: WelcomePart[] };
+	footer: { type: "box"; layout: "vertical"; spacing: "sm"; contents: WelcomeButton[] };
+};
+type WelcomeText = { type: "text"; text: string; wrap: true; size: "xl" | "sm"; weight?: "bold"; color?: string };
+type WelcomeStep = {
+	type: "box";
+	layout: "horizontal";
+	spacing: "md";
+	contents: [
+		{
+			type: "box";
+			layout: "vertical";
+			width: "22px";
+			height: "22px";
+			cornerRadius: "11px";
+			backgroundColor: string;
+			justifyContent: "center";
+			contents: [{ type: "text"; text: string; size: "xs"; weight: "bold"; color: "#FFFFFF"; align: "center" }];
+		},
+		{ type: "text"; text: string; size: "sm"; wrap: true; color: string; flex: 1; gravity: "center" },
+	];
+};
+type WelcomePart = WelcomeText | { type: "separator"; margin: "md" } | { type: "box"; layout: "vertical"; spacing: "sm"; margin: "md"; contents: WelcomeStep[] };
+type WelcomeButton = {
+	type: "button";
+	style: "primary" | "link";
+	height: "sm";
+	color?: string;
+	action: { type: "uri"; label: string; uri: string };
+};
+
 export type LineMessage =
 	| { type: "text"; text: string; quoteToken?: string; sender?: Sender }
-	| { type: "flex"; altText: string; contents: FlexBubble; sender?: Sender };
+	| { type: "flex"; altText: string; contents: FlexBubble | WelcomeBubble; sender?: Sender };
 
 export const REPLY_MESSAGES_MAX = 5;
 const ALT_TEXT_MAX = 400;
@@ -147,8 +183,63 @@ export function staleMessage(): LineMessage {
 	return text("このボタンはもう使えません。期限が切れたか、すでに選ばれています。", undefined);
 }
 
-export function welcomeMessage(appUrl: string): LineMessage {
-	return text(`友だち追加ありがとうございます。あなたの AI（Muse・Grok Bot）とつなぐと、ここで話せます。\n${appUrl}`, undefined);
+/** Deep enough to carry white text at 4.5:1; the LP's buttons use the same green. */
+const WELCOME_GREEN = "#0B8540";
+const WELCOME_SUB = "#5A5A5A";
+const WELCOME_STEPS = ["ミニアプリで、あなたの AI とつなぐ", "このトークで話しかける", "グループに招待して「@bot」と呼ぶ"];
+
+/** Sent on follow (and on unblocking, which LINE also reports as a follow). One card: the
+ *  logo, what this is, the three steps, and the button that opens the mini app. */
+export function welcomeMessage(appUrl: string, baseUrl: string): LineMessage {
+	const contents: WelcomeBubble = {
+		type: "bubble",
+		size: "mega",
+		hero: { type: "image", url: `${baseUrl}/brand/welcome.png`, size: "full", aspectRatio: "2:1", aspectMode: "cover", backgroundColor: "#0BC456" },
+		body: {
+			type: "box",
+			layout: "vertical",
+			spacing: "md",
+			contents: [
+				{ type: "text", text: "LINE Bot連携へようこそ", wrap: true, size: "xl", weight: "bold" },
+				{ type: "text", text: "あなたの AI（Muse / Grok Bot）とつなぐと、このトークやグループで話せます。", wrap: true, size: "sm", color: WELCOME_SUB },
+				{ type: "separator", margin: "md" },
+				{
+					type: "box",
+					layout: "vertical",
+					spacing: "sm",
+					margin: "md",
+					contents: WELCOME_STEPS.map((step, index) => ({
+						type: "box",
+						layout: "horizontal",
+						spacing: "md",
+						contents: [
+							{
+								type: "box",
+								layout: "vertical",
+								width: "22px",
+								height: "22px",
+								cornerRadius: "11px",
+								backgroundColor: WELCOME_GREEN,
+								justifyContent: "center",
+								contents: [{ type: "text", text: String(index + 1), size: "xs", weight: "bold", color: "#FFFFFF", align: "center" }],
+							},
+							{ type: "text", text: step, size: "sm", wrap: true, color: "#111111", flex: 1, gravity: "center" },
+						],
+					})),
+				},
+			],
+		},
+		footer: {
+			type: "box",
+			layout: "vertical",
+			spacing: "sm",
+			contents: [
+				{ type: "button", style: "primary", height: "sm", color: WELCOME_GREEN, action: { type: "uri", label: "ミニアプリで設定する", uri: appUrl } },
+				{ type: "button", style: "link", height: "sm", color: WELCOME_GREEN, action: { type: "uri", label: "使い方を見る", uri: `${baseUrl}/#how` } },
+			],
+		},
+	};
+	return { type: "flex", altText: "LINE Bot連携へようこそ。ミニアプリで、あなたの AI（Muse / Grok Bot）とつなぐと、ここで話せます。", contents };
 }
 
 export function joinMessages(): LineMessage[] {

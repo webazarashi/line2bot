@@ -105,7 +105,7 @@ async function bodyMessages(deps: Deps, plan: ReplyPlan): Promise<Tagged[]> {
 		case "stale":
 			return untagged([staleMessage()]);
 		case "welcome":
-			return untagged([welcomeMessage(deps.config.appUrl)]);
+			return untagged([welcomeMessage(deps.config.appUrl, deps.config.publicBaseUrl)]);
 		case "join":
 			return untagged(joinMessages());
 	}

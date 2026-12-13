@@ -11,7 +11,7 @@ const job = jobId("A");
 
 function actions(message: LineMessage | undefined) {
 	if (message?.type !== "flex") throw new Error("not a flex message");
-	return (message.contents.footer?.contents ?? []).map((b) => b.action);
+	return (message.contents.footer?.contents ?? []).flatMap((b) => (b.action.type === "postback" ? [b.action] : []));
 }
 
 describe("messages", () => {
