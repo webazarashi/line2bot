@@ -289,10 +289,12 @@
 
 			<section class="section section--mist" id="how">
 				<div class="shell">
-					<h2>使い方は3ステップ</h2>
+					<h2>使い方は<span>3ステップ</span></h2>
 					<ol class="flow" role="list">
 						<li class="flow-step">
 							<span class="flow-num">1</span>
+							<h3>公式アカウントを追加</h3>
+							<p>公式アカウントを友だち追加するだけ。数秒で終わります。</p>
 							<span class="flow-mock flow-mock--add" aria-hidden="true">
 								<span class="m-cover"></span>
 								<img class="m-avatar" src="/brand/line2bot-icon.webp" alt="" width="128" height="128" decoding="async" />
@@ -302,20 +304,20 @@
 									<span class="m-btn m-btn--ghost">トーク</span>
 								</span>
 							</span>
-							<h3>友だち追加</h3>
-							<p>公式アカウントを友だち追加するだけ。数秒で終わります。</p>
 						</li>
 						<li class="flow-step">
 							<span class="flow-num">2</span>
+							<h3>ミニアプリから設定</h3>
+							<p>ミニアプリを開き、Muse か <span class="phrase">Grok Bot</span> の接続情報を登録します。</p>
 							<span class="flow-mock flow-mock--setup" aria-hidden="true">
 								<span class="m-row m-row--on"><img src="/brand/muse.svg" alt="" width="18" height="18" decoding="async" />Muse<span class="m-check"></span></span>
 								<span class="m-row"><img src="/brand/grokbot.webp" alt="" width="18" height="18" decoding="async" />Grok Bot<span class="m-check m-check--off"></span></span>
 							</span>
-							<h3>ミニアプリで設定</h3>
-							<p>ミニアプリを開き、Muse か Grok Bot の接続情報を登録します。</p>
 						</li>
 						<li class="flow-step">
 							<span class="flow-num">3</span>
+							<h3>グループトークに追加</h3>
+							<p>友だちとのグループに招待します。<span class="phrase">1対1</span>のトークだけで使うこともできます。</p>
 							<span class="flow-mock flow-mock--group" aria-hidden="true">
 								<span class="m-gtitle">飲み会の相談</span>
 								<span class="m-members">
@@ -327,8 +329,6 @@
 								</span>
 								<span class="m-sys">LINE Bot連携が参加しました</span>
 							</span>
-							<h3>グループに招待</h3>
-							<p>友だちとのグループに招待します。<span class="phrase">1対1</span>のトークだけで使うこともできます。</p>
 						</li>
 					</ol>
 					<div class="steps-done">
@@ -344,24 +344,43 @@
 			<section class="section" id="trust">
 				<div class="shell trust-grid">
 					<div class="trust-intro">
-						<h2>安心して使ってもらえるための4つの取り組み</h2>
+						<h2>安心して使ってもらえるための<span>4つの取り組み</span></h2>
 					</div>
 
 					<ul class="facts" role="list">
 						<li>
-							<span class="lp-icon lp-icon--lg" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v6H4z"/><path d="M4 13h16v6H4z"/><path d="M8 8h.01"/><path d="M8 16h.01"/></svg></span><h3>自分でもセルフホストできる</h3>
+							<svg class="fact-icon" viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path class="fact-fill" d="M9 19a6 6 0 0 1-1-12 8 8 0 0 1 15 2 5 5 0 0 1 0 10Z" />
+								<rect x="5" y="15" width="22" height="14" rx="3" fill="var(--bg)" />
+								<path d="M5 22h22M9 18.5h2m-2 7h2" />
+							</svg>
+							<h3>自分でもセルフホストできる</h3>
 							<p>自分の Cloudflare アカウントと LINE 公式アカウントを用意すれば、同じものを自分で動かせます。</p>
 						</li>
 						<li>
-							<span class="lp-icon lp-icon--lg" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16"/><path d="M12 8v4l3 2"/></svg></span><h3>24時間で自動削除</h3>
+							<svg class="fact-icon" viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<circle class="fact-fill" cx="16" cy="16" r="9" stroke="none" />
+								<path d="M5 10a12.5 12.5 0 1 1-1 10M5 4v6h6M16 9v7l5 3" />
+							</svg>
+							<h3>24時間で自動削除</h3>
 							<p>トークの往復、受け取られなかった結果、グループとの紐付けは24時間で消えます。連携の設定（ニックネームと接続情報）は、ミニアプリで連携を解除するまで残ります（<a href="/privacy/#delete">消し方</a>）。</p>
 						</li>
 						<li>
-							<span class="lp-icon lp-icon--lg" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v5"/><path d="M10 10h4"/></svg></span><h3>自分宛て以外の発言は読まない</h3>
+							<svg class="fact-icon" viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path class="fact-fill" d="M10 4h12a7 7 0 0 1 7 7v7a7 7 0 0 1-7 7h-9l-7 4v-5a7 7 0 0 1-3-6v-7a7 7 0 0 1 7-7Z" />
+								<circle cx="16" cy="14.5" r="3" />
+								<path d="M19 12v4a1.75 1.75 0 0 0 3.5 0v-1.5a6.5 6.5 0 1 0-3 5.5" />
+							</svg>
+							<h3>自分宛て以外の発言は読まない</h3>
 							<p>グループで受け取るのは、@bot へのメンション、bot の発言への引用返信、bot が出したボタンの操作だけです。ほかの発言は保存せずに捨てます。</p>
 						</li>
 						<li>
-							<span class="lp-icon lp-icon--lg" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4"/><path d="m15 8 4 4-4 4"/></svg></span><h3>ソースコード公開</h3>
+							<svg class="fact-icon" viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<rect x="3" y="5" width="26" height="22" rx="4" />
+								<path class="fact-fill" d="M3 11V9a4 4 0 0 1 4-4h18a4 4 0 0 1 4 4v2Z" />
+								<path d="M7 8h.1m3 0h.1M11 16l-3 3 3 3m10-6 3 3-3 3m-4-7-2 8" />
+							</svg>
+							<h3>ソースコード公開</h3>
 							<p>何をしているかは GitHub で読んで確かめられます。</p>
 						</li>
 					</ul>
@@ -549,6 +568,36 @@
 		</footer>
 
 		<script>
+			// 画面に入ったものから1回だけ表示する。見出しは最初から見せる。
+			(() => {
+				const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+				if (still.matches || !("IntersectionObserver" in window)) return;
+
+				const observer = new IntersectionObserver((entries) => {
+					let delay = 0;
+					for (const { target, isIntersecting } of entries) {
+						if (!isIntersecting) continue;
+						observer.unobserve(target);
+						target.style.setProperty("--reveal-delay", delay + "ms");
+						target.classList.replace("reveal-wait", "reveal-in");
+						delay = Math.min(delay + 70, 210);
+					}
+				});
+				const items = document.querySelectorAll(
+					".hero-points li, .hero-media, .hero-support, #how h2, .flow-step, .steps-done, #how .actions, " +
+					".trust-intro, .facts > li, #trust .repo-card, .watch, #specs h2, .spec, .spec-doc, " +
+					"#faq h2, .faq details, .foot-row, .foot-links, .foot-legal",
+				);
+				for (const item of items) {
+					observer.observe(item);
+					item.classList.add("reveal-wait");
+				}
+				still.addEventListener("change", () => {
+					observer.disconnect();
+					for (const item of items) item.classList.remove("reveal-wait", "reveal-in");
+				}, { once: true });
+			})();
+
 			// ファーストビューのデモ。動きは design/demo.css が持っていて、
 			// ここは「いつ流すか」だけを決める。この script が動かなくても、
 			// 動きを止めている人にも、最後の1枚（返事が届いて日程が選ばれた状態）が見える。
@@ -588,6 +637,9 @@
 				const video = document.querySelector("video[data-autoplay]");
 				if (!video || !("IntersectionObserver" in window)) return;
 				const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+				still.addEventListener("change", () => {
+					if (still.matches) video.pause();
+				});
 				new IntersectionObserver(
 					([seen]) => {
 						if (seen.intersectionRatio >= 0.5 && !still.matches) {
