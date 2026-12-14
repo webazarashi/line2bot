@@ -50,6 +50,7 @@ pnpm run e2e muse leave     # ファイル名に muse か leave を含むシナ�
 |---|---|
 | `scenario-5-4.ts` | 仕様 5.4（設計 8 節）をそのまま流す。署名違いの webhook は 4xx。A と B がミニアプリ API で連携 → A のメンションに「Aさんのbot」が投票ボタン付きで答える → B がボタンを押すと A の bot へ → C が引用すると A の bot へ（選択なし、前回の回答がプロンプトに入る）→ B のメンションで B が自動登録され「誰のbotで答える？」に A と B → C が押しても無視 → B が A を選ぶ → 起動前に A と B の在籍確認 → エージェントが5秒かかり「準備中」と [結果を見る] → B の依頼を別の持ち主の Bearer で `reply_to_line` に渡すとサーバーが `rejected(not_owner)` で拒否 → A 自身の Bearer なら `queued_for_pickup` → 押すと回答、もう一度押すと再表示 → 再送されたイベントで返信も起動も増えない |
 | `scenario-muse.ts` | Muse を見張り URL で起こし、MCP で答えさせる。偽の Muse（シナリオ自身）がミニアプリと同じ順でプロンプト用のキーと見張り URL を受け取り、接続を保存する → 何も待っていない見張り URL は `{"pending":[]}`（`Cache-Control: no-store`）、知らないキーは 404 → 1対1の依頼でローディングが出て、フック役が見張り URL にまだ見ていない request_id を見つける → `list_pending_requests` の record に request_id・場所・依頼者区分・権限範囲・LINE の本文が入り、生 ID と `reply_to_line` の名前は入らない → `reply_to_line` で答え、回答が「Mさんのbot」で出て、見張り URL から消える → 2つ目の依頼は新しい request_id で、record に1つ目の往復が入る → 古い中継アドレス宛てのメールは拒否され、LINE に出ない（Local Explorer の `/email/routing/send`） |
+| `scenario-card.ts` | エージェントが `reply_to_line` に予定の `card` を付けると、引用なしの Flex のカード1枚で出る（altText は「予定を追加しました：件名 日時」、場所とエージェントの一言がカードに入る）→ 未連携の C がそのカードを引用すると、選択なしで同じ bot へ続き、プロンプトの「前回のあなたの回答」がカードの要約になる |
 | `scenario-leave.ts` | `memberLeft` で B の紐付けだけが消え、次のメンションは選択なしで A の bot が答える。`leave` の後に届いた送信は `rejected` で、グループには何も出ない |
 
 ## 共通の不変条件

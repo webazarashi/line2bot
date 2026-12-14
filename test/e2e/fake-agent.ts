@@ -4,7 +4,7 @@ import { bearer, listen, sendJson, sleep, type Listening } from "./http.ts";
 export type Button = { label: string; value: string };
 /** `tool` forces a send tool; left out, the fake reads the one the prompt names,
  *  which is how a real agent is told which of the two a request needs. */
-export type Script = { delayMs: number; text: string; buttons?: Button[]; tool?: string };
+export type Script = { delayMs: number; text: string; buttons?: Button[]; card?: Record<string, unknown>; tool?: string };
 export type McpOutcome = { status: string | null; result: unknown; error: string | null };
 export type AgentRun = {
 	at: number;
@@ -102,6 +102,7 @@ export class FakeAgent {
 			request_id: run.requestId,
 			text: script.text,
 			...(script.buttons && { buttons: script.buttons }),
+			...(script.card && { card: script.card }),
 		});
 	}
 
