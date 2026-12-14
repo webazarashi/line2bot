@@ -33,6 +33,7 @@ export function createJob(args: {
 		origin: args.origin,
 		requester: args.requester,
 		ownerId: null,
+		agent: null,
 		request: args.request,
 		windowToken: null,
 		hasPickupButton: false,
@@ -77,8 +78,9 @@ export function transition(job: Job, ev: JobEvent, ctx: TransitionCtx): Transiti
 			if (st.s !== "selecting") return same;
 			const next: Job = {
 				...job,
-				ownerId: ev.owner,
-				requester: asOwnerIfSame(job.requester, ev.owner),
+				ownerId: ev.owner.userId,
+				agent: ev.owner.agent,
+				requester: asOwnerIfSame(job.requester, ev.owner.userId),
 				windowToken: ev.window?.token ?? null,
 				state: { s: "dispatching", attempt: 0 },
 			};
@@ -86,12 +88,17 @@ export function transition(job: Job, ev: JobEvent, ctx: TransitionCtx): Transiti
 			if (ev.window) effects.push({ fx: "timer", job: job.id, kind: "deadline", at: ev.window.deadlineAt });
 			return { job: next, effects };
 		}
-		case "dispatchOk":
+		case "dispatchOk": {
 			if (st.s !== "dispatching") return same;
-			return {
-				job: { ...job, runRef: ev.runRef, state: { s: "waiting", dispatchedAt: ctx.now } },
-				effects: [{ fx: "timer", job: job.id, kind: "answerTimeout", at: ev.answerBy }],
-			};
+			const effects: Effect[] = [{ fx: "timer", job: job.id, kind: "answerTimeout", at: ev.answerBy }];
+			// An answer takes over a minute, longer than a group sits waiting in silence, so a
+			// group hears at once that the AI has the request. A 1:1 chat shows the typing
+			// animation instead, and waits out the reply window for the answer itself.
+			if (job.origin.kind === "group" && ctx.tokenOpen && job.windowToken !== null) {
+				effects.push({ fx: "reply", token: job.windowToken, purpose: "pending", job: job.id });
+			}
+			return { job: { ...job, runRef: ev.runRef, state: { s: "waiting", dispatchedAt: ctx.now } }, effects };
+		}
 		case "dispatchRetry": {
 			if (st.s !== "dispatching") return same;
 			const delay = DISPATCH_RETRY_DELAYS_MS[st.attempt];
@@ -123,7 +130,7 @@ export function transition(job: Job, ev: JobEvent, ctx: TransitionCtx): Transiti
 			if (st.s === "delivered" || st.s === "failed") {
 				return { job, effects: [{ fx: "reply", token: ev.token, purpose: "repeat", job: job.id }] };
 			}
-			if (isActive(job)) return { job, effects: [{ fx: "reply", token: ev.token, purpose: "pending", job: job.id }] };
+			if (isActive(job)) return { job, effects: [{ fx: "reply", token: ev.token, purpose: "stillPending", job: job.id }] };
 			return same;
 		case "answerShown":
 			if (st.s !== "ready") return same;

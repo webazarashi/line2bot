@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { MeView } from "../src/api/contract.ts";
 import { BOT_NAME_MAX, parseBotName } from "../src/domain/ids.ts";
-import { botLabel } from "../src/domain/messages.ts";
+import { speakerName } from "../src/domain/messages.ts";
 import {
 	type Access,
 	ACCESS_LABEL,
 	ACCESS_LEVELS,
+	ACCESS_MEANING,
 	ACTION_LEVELS,
 	CALENDAR_LEVELS,
 	type Category,
 	CATEGORY_HELP,
 	CATEGORY_LABEL,
+	OTHERS_TITLE,
 	type Permissions,
 } from "../src/domain/permissions.ts";
-import { AGENT_KINDS, type AgentKind } from "../src/domain/types.ts";
+import { AGENT_KINDS, AGENT_NAME, type AgentKind } from "../src/domain/types.ts";
 import { api } from "./api.ts";
-import { AgentSetup } from "./agent-setup.tsx";
-import { ACCOUNT_NAME, AGENT_NAME, CLEANUP_STEPS, MUSE_REQUESTER_NOTE, SERVICE_NAME } from "./handoff.ts";
+import { ACCOUNT_NAME, CLEANUP_STEPS, SERVICE_NAME } from "./handoff.ts";
 import { PermIcon } from "./perm-icon.tsx";
 import { nicknameError } from "./texts.ts";
 import { BotPreview, Button, ChooserPreview, ErrorText, Icon, type IconName, Note, Page, useAction } from "./ui.tsx";
@@ -234,7 +235,9 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 	const [touched, setTouched] = useState(false);
 	const error = nicknameError(name, touched);
 	const parsed = parseBotName(name);
-	const label = parsed ? botLabel(parsed) : "○○さんのbot";
+	// The first run asks for the nickname before the AI, so it shows the name with either.
+	const agents = props.me.agent ? [props.me.agent] : AGENT_KINDS;
+	const shown = agents.map((agent) => ({ agent, label: parsed ? speakerName({ botName: parsed, agent }) : `○○の${AGENT_NAME[agent]}` }));
 	const save = useAction(async () => {
 		props.onSaved(await api.saveName({ botName: name.trim() }));
 		props.nav.onNext();
@@ -275,11 +278,14 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 				<section class="card">
 					<h2>LINE での見え方</h2>
 					<p>
-						公式アカウントの名前（{ACCOUNT_NAME}）は全員共通で、変わりません。あなたの bot が返事をするときだけ、吹き出しの上に「{label}」と出ます。
+						公式アカウントの名前（{ACCOUNT_NAME}）は全員共通で、変わりません。あなたの AI が返事をするときだけ、吹き出しの上に
+						{shown.length === 1 ? `「${shown[0]?.label}」と出ます。` : "ニックネームと AI の名前が出ます。AI の名前とアイコンは、このあとつなぐ AI のものになります。"}
 					</p>
-					<BotPreview label={label} from={ACCOUNT_NAME} text="金曜19時はどうですか？" />
-					<p class="help">グループで連携している人が2人以上いるときは、誰の bot で答えるかを選ぶボタンにも出ます。</p>
-					<ChooserPreview label={label} />
+					{shown.map(({ agent, label }) => (
+						<BotPreview key={agent} label={label} agent={agent} from={ACCOUNT_NAME} text="金曜19時はどうですか？" />
+					))}
+					<p class="help">グループで連携している人が2人以上いるときは、誰の AI で答えるかを選ぶボタンにも出ます。</p>
+					<ChooserPreview label={shown[0]?.label ?? ""} />
 				</section>
 				<ErrorText message={save.error} />
 				<div class="actions">
@@ -339,11 +345,10 @@ function Segment<T extends Access>(props: { name: string; category: Category; ic
 }
 
 /**
- * What the AI may do **for other people**. The owner's own requests are not limited here,
- * so this screen only ever narrows a request that came from a friend in a group. The
- * dialog that stops anything else comes from the agent's own settings, so a change here is
- * only finished once those are changed too: the setup card below says so, and carries the
- * new wording to paste.
+ * What the AI may do **for other people**. The owner's own requests are never limited, so
+ * this screen only ever narrows a request that came from someone else in a group. The
+ * choice travels with each request (src/domain/prompt.ts), so saving here is the whole
+ * change: the agent's own settings stay as they were set up.
  */
 export function PermissionsPage(props: { nav: Nav; me: MeView; onSaved: (me: MeView) => void }) {
 	const [permissions, setPermissions] = useState<Permissions>(props.me.permissions);
@@ -351,10 +356,10 @@ export function PermissionsPage(props: { nav: Nav; me: MeView; onSaved: (me: MeV
 		props.onSaved(await api.savePermissions({ permissions }));
 		props.nav.onNext();
 	});
-	const changed = permissions.calendar !== props.me.permissions.calendar || permissions.actions !== props.me.permissions.actions;
+	const owner = props.me.botName ? `${props.me.botName}さん` : "あなた";
 	return (
-		<Page title="権限設定" icon="shield" step={props.nav.step} steps={props.nav.steps}>
-			<p class="lead">友だちなど、あなた以外の人が「@bot」に頼んだときに、AI にどこまで許すかを決めます。あなたが頼んだときは、この設定で制限されません。</p>
+		<Page title={OTHERS_TITLE} icon="shield" step={props.nav.step} steps={props.nav.steps}>
+			<p class="lead">あなた自身の依頼は、確認なしで何でもできます。ここでは、グループのほかの人が「@bot」で頼んだときに、どこまでさせるかを決めます。</p>
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();
@@ -371,10 +376,19 @@ export function PermissionsPage(props: { nav: Nav; me: MeView; onSaved: (me: MeV
 				/>
 				<p class="help">カレンダーは「操作禁止」にできません。予定を見られないと、日程の相談に答えられなくなるからです。「閲覧のみ」では、空き時間を調べるためだけに読み、予定の中身は答えに出しません。</p>
 				<Segment name="actions" category="actions" icon="mail" levels={ACTION_LEVELS} value={permissions.actions} onPick={(actions) => setPermissions({ ...permissions, actions })} />
-				<Note title="権限は AI への指示です">
-					<p>権限は AI への指示に含めて伝えるものです。プロンプトインジェクションなどで破られる可能性があることをご了承ください。</p>
-					<p>許可していない操作には Muse / Grok Bot の確認が入るように、このあと設定します。</p>
-					<p class="help">{MUSE_REQUESTER_NOTE}</p>
+				<ul class="facts facts-plain">
+					{ACCESS_LEVELS.map((level) => (
+						<li key={level}>
+							<span>
+								<b>{ACCESS_LABEL[level]}</b>: {ACCESS_MEANING[level]}
+							</span>
+						</li>
+					))}
+				</ul>
+				<p class="help">選んだ範囲の外のことを頼まれたら、AI は実行せずに「{owner}が許可していないので、できません」と短く断ります。あなたに確認は来ません。</p>
+				<Note title="AI への指示として伝えます">
+					<p>ここで選んだ範囲は、依頼のたびに AI への指示に含めて伝えます。プロンプトインジェクションなどで破られる可能性があることをご了承ください。</p>
+					<p>あとで変えても、Muse / Grok Bot 側の設定はそのままでかまいません。</p>
 				</Note>
 				<ErrorText message={save.error} />
 				<div class="actions">
@@ -388,16 +402,6 @@ export function PermissionsPage(props: { nav: Nav; me: MeView; onSaved: (me: MeV
 					</Button>
 				</div>
 			</form>
-			{props.me.connected && props.me.agent && (
-				<section class="card">
-					<h2>{AGENT_NAME[props.me.agent]} 側の設定も変えてください</h2>
-					<p>
-						権限を変えたら、{AGENT_NAME[props.me.agent]}
-						側の設定も同じにしないと、確認のダイアログが出ません。{changed ? "保存したあと、" : ""}次の内容にそろえてください。
-					</p>
-					<AgentSetup kind={props.me.agent} permissions={permissions} botName={props.me.botName} />
-				</section>
-			)}
 		</Page>
 	);
 }
@@ -411,7 +415,7 @@ export function Unlinked({ agent, onRestart }: { agent: AgentKind; onRestart: ()
 	return (
 		<Page title="連携を解除しました">
 			<p class="lead">
-				{AGENT_NAME[agent]} へのつなぎ先、返信に使っていたキー、グループとのつながりを消しました。ニックネームと権限設定は残っています。
+				{AGENT_NAME[agent]} へのつなぎ先、返信に使っていたキー、グループとのつながりを消しました。ニックネームと「{OTHERS_TITLE}」の設定は残っています。
 			</p>
 			<section class="card">
 				<h2>{AGENT_NAME[agent]} 側で消してください</h2>

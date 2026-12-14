@@ -5,14 +5,14 @@ import { parseAgentConnection } from "../agents/adapter.ts";
 import { open, seal } from "../crypto/seal.ts";
 import type { Permissions } from "../domain/permissions.ts";
 import type { ActiveLink, AgentConnection, GroupLink, UserSettings, WakeFailure } from "../domain/types.ts";
-import { zAccess, zAgentKind, zBotName, zConnectionFailure, zJobRef, zLineGroupId, zLineUserId, zStoredCalendarAccess } from "../schemas.ts";
+import { zAccess, zAgentKind, zConnectionFailure, zJobRef, zLineGroupId, zLineUserId, zSavedBotName, zStoredCalendarAccess } from "../schemas.ts";
 
 export const GROUP_LINK_CAP = 12;
 
 const userRow = z
 	.object({
 		user_id: zLineUserId,
-		bot_name: zBotName,
+		bot_name: zSavedBotName,
 		perm_calendar: zStoredCalendarAccess,
 		perm_actions: zAccess,
 		status: z.enum(["active", "blocked"]),
@@ -31,7 +31,9 @@ const userRow = z
 /** users.icon is NOT NULL from migration 0001. Nothing reads it since the icon picker went away. */
 const UNUSED_ICON = "bot";
 
-const activeLinkRow = z.object({ user_id: zLineUserId, bot_name: zBotName }).transform((r): ActiveLink => ({ userId: r.user_id, botName: r.bot_name }));
+const activeLinkRow = z
+	.object({ user_id: zLineUserId, bot_name: zSavedBotName, agent: zAgentKind })
+	.transform((r): ActiveLink => ({ userId: r.user_id, botName: r.bot_name, agent: r.agent }));
 
 const groupLinkRow = z
 	.object({
@@ -223,7 +225,7 @@ export class D1Store {
 	async activeLinks(groupId: LineGroupId, now: number): Promise<ActiveLink[]> {
 		const { results } = await this.db
 			.prepare(
-				`SELECT gl.user_id, u.bot_name FROM group_links gl JOIN users u ON u.user_id = gl.user_id
+				`SELECT gl.user_id, u.bot_name, u.agent FROM group_links gl JOIN users u ON u.user_id = gl.user_id
 				 LEFT JOIN follows f ON f.user_id = gl.user_id
 				 WHERE gl.group_id = ? AND gl.enabled = 1 AND (gl.expires_at IS NULL OR gl.expires_at > ?)
 				   AND COALESCE(f.status, 'active') = 'active' AND u.agent IS NOT NULL

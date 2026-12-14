@@ -7,6 +7,7 @@ export type FieldError = { field: string; message: string };
 /** Muse comes first wherever the two are listed, the mini app's own picker included. */
 export type AgentKind = "muse" | "grok";
 export const AGENT_KINDS: readonly AgentKind[] = ["muse", "grok"];
+export const AGENT_NAME: Record<AgentKind, string> = { muse: "Muse", grok: "Grok Bot" };
 
 /**
  * The one tool that puts an answer in LINE. The owner allows it outright in their agent,
@@ -39,7 +40,10 @@ export type GroupLink = {
 	expiresAt: number | null;
 };
 
-export type ActiveLink = { userId: LineUserId; botName: BotName };
+/** Who a reply speaks as in LINE: the owner's nickname, and the AI that took the request. */
+export type Speaker = { botName: BotName; agent: AgentKind };
+
+export type ActiveLink = Speaker & { userId: LineUserId };
 
 export type Origin = { kind: "dm" } | { kind: "group"; groupId: LineGroupId } | { kind: "miniapp" };
 
@@ -110,6 +114,8 @@ export type Job = {
 	origin: Origin;
 	requester: Requester;
 	ownerId: LineUserId | null;
+	/** The AI the request goes to, fixed with the owner. Null while the owner is still being picked. */
+	agent: AgentKind | null;
 	request: JobRequest | null;
 	windowToken: TokenRowId | null;
 	hasPickupButton: boolean;
@@ -122,7 +128,7 @@ export type Job = {
 export type ReplyWindow = { token: TokenRowId; deadlineAt: number };
 
 export type JobEvent =
-	| { e: "selected"; owner: LineUserId; window: ReplyWindow | null }
+	| { e: "selected"; owner: ActiveLink; window: ReplyWindow | null }
 	| { e: "dispatchOk"; runRef: string | null; answerBy: number }
 	| { e: "dispatchRetry"; reason: FailReason }
 	| { e: "dispatchFail"; reason: FailReason }
@@ -137,7 +143,11 @@ export type JobEvent =
 	| { e: "cancel"; reason: FailReason }
 	| { e: "ttl" };
 
-export type JobReplyPurpose = "answer" | "pending" | "failure" | "repeat";
+/**
+ * `pending` is the first word that the AI is on it, with [結果を見る]. `stillPending` answers
+ * that button while the AI has not answered yet.
+ */
+export type JobReplyPurpose = "answer" | "pending" | "stillPending" | "failure" | "repeat";
 export type TokenPurpose = JobReplyPurpose | "chooser" | "notice" | "guide";
 export type TimerKind = "dispatch" | "deadline" | "answerTimeout" | "ttl";
 

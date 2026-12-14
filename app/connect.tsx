@@ -1,10 +1,10 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { HandoffView, MeView } from "../src/api/contract.ts";
-import type { AgentKind } from "../src/domain/types.ts";
+import { AGENT_NAME, type AgentKind } from "../src/domain/types.ts";
 import { api } from "./api.ts";
 import { AgentSetup } from "./agent-setup.tsx";
-import { AGENT_NAME, grokPrompt, type Handoff, maskKey, musePrompt, readGrokHandback, WATCH_INTERVAL_SECONDS } from "./handoff.ts";
+import { grokPrompt, type Handoff, maskKey, musePrompt, readGrokHandback, WATCH_INTERVAL_SECONDS } from "./handoff.ts";
 import type { Nav } from "./onboarding.tsx";
 import { Button, CopyField, ErrorText, Note, Page, useAction } from "./ui.tsx";
 
@@ -28,7 +28,7 @@ function PromptStep({ kind, me, onPrompt }: { kind: AgentKind; me: MeView; onPro
 	const [token, setToken] = useState<string | null>(null);
 	const make = useAction(async () => {
 		const keys = await api.issueHandoffKeys({ kind });
-		const handoff: Handoff = { mcpUrl: me.mcpUrl, token: keys.token, permissions: me.permissions, botName: me.botName };
+		const handoff: Handoff = { mcpUrl: me.mcpUrl, token: keys.token };
 		setPrompt(promptFor(kind, handoff, keys));
 		setToken(keys.token);
 		await onPrompt();
@@ -47,10 +47,13 @@ function PromptStep({ kind, me, onPrompt }: { kind: AgentKind; me: MeView; onPro
 			) : (
 				<>
 					<CopyField label={`${AGENT_NAME[kind]}に渡すプロンプト`} value={prompt} prose secret />
-					{token && <CopyField label="API キー（キーの入力ページに入れる）" value={token} code secret />}
-					<p class="help">
-						{AGENT_NAME[kind]}がキーの入力ページを出したら、この API キーをコピーして入れてください。あなた専用のキーなので、ほかの人には見せないでください。
-					</p>
+					{/* Only Muse takes the key on a page of its own; Grok Bot's prompt already carries it. */}
+					{kind === "muse" && token && (
+						<>
+							<CopyField label="API キー（キーの入力ページに入れる）" value={token} code secret />
+							<p class="help">Museがキーの入力ページを出したら、この API キーをコピーして入れてください。あなた専用のキーなので、ほかの人には見せないでください。</p>
+						</>
+					)}
 					<Button kind="quiet" busy={make.busy} onClick={() => make.run()}>
 						作り直す
 					</Button>
@@ -162,11 +165,8 @@ export function GrokConnect({ nav, me, onMe }: ConnectProps) {
 				</li>
 				<li>
 					<Optional title="許可の設定を確かめる（任意）">
-						<p>プロンプトで Grok Bot にも頼んでいますが、できていないことがあります。次のとおりになっているか確かめてください。</p>
-						<AgentSetup kind="grok" permissions={me.permissions} botName={me.botName} />
-						<Note tone="warn" title="確認は30分で期限が切れます">
-							許可していない操作の確認を出したまま30分たつと、その回答は LINE に届きません。確認が来たら早めに答えてください。
-						</Note>
+						<p>プロンプトで頼んだ設定です。返事が止まるときは、次のとおりか確かめてください。</p>
+						<AgentSetup kind="grok" />
 					</Optional>
 				</li>
 			</ol>
@@ -199,8 +199,8 @@ export function MuseConnect({ nav, me, onMe }: ConnectProps) {
 				</li>
 				<li>
 					<Optional title="許可の設定を確かめる（任意）">
-						<p>プロンプトで Muse にも頼んでいますが、できていないことがあります。次のとおりになっているか確かめてください。</p>
-						<AgentSetup kind="muse" permissions={me.permissions} botName={me.botName} />
+						<p>プロンプトで頼んだ設定です。返事が止まるときは、次のとおりか確かめてください。</p>
+						<AgentSetup kind="muse" />
 					</Optional>
 				</li>
 			</ol>

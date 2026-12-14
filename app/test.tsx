@@ -1,9 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
 import type { MeView, TestView } from "../src/api/contract.ts";
+import { speakerName } from "../src/domain/messages.ts";
 import type { AgentKind } from "../src/domain/types.ts";
 import { api, errorText } from "./api.ts";
 import type { Nav } from "./onboarding.tsx";
-import { CONFIRM_HINT, failureText, TIMEOUT_HINT } from "./texts.ts";
+import { failureText, TIMEOUT_HINT, WAIT_HINT } from "./texts.ts";
 import { BotPreview, Button, ErrorText, Loading, Note, Page, useAction } from "./ui.tsx";
 
 const POLL_MS = 3000;
@@ -80,14 +81,14 @@ export function TestSend({ nav, me }: { nav: Nav; me: MeView }) {
 			{run.s === "waiting" && (
 				<section class="card" aria-live="polite">
 					<Loading label="回答を待っています" />
-					<Note title="確認を求められたときは">{CONFIRM_HINT[agent]}</Note>
+					<Note title="返事まで1分ほどかかります">{WAIT_HINT[agent]}</Note>
 					{run.glitch && <p class="help">{run.glitch}（そのまま待っています）</p>}
 				</section>
 			)}
 			{run.s === "answered" && (
 				<section class="card" aria-live="polite">
 					<p class="ok">回答が届きました。設定できています。</p>
-					<BotPreview label={`${me.botName ?? "○○"}さんのbot`} text={run.text} />
+					<BotPreview label={speakerName({ botName: me.botName ?? "○○", agent })} agent={agent} text={run.text} />
 				</section>
 			)}
 			{run.s === "failed" && (

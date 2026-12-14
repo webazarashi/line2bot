@@ -13,13 +13,20 @@ import {
 	uriButton,
 	withFooter,
 } from "./flex.ts";
-import type { BotName, JobId } from "./ids.ts";
+import type { JobId } from "./ids.ts";
 import { isStructured, parseMarkdown, plainText } from "./markdown.ts";
 import { encodePostback } from "./postback.ts";
-import type { AgentAnswer, FailReason } from "./types.ts";
+import { AGENT_NAME, type AgentAnswer, type AgentKind, type FailReason, type Speaker } from "./types.ts";
 
-/** Every bot speaks with the same avatar. Only the name tells the owners apart. */
+/** line2bot's own avatar, for the mini app before an AI is chosen. LINE shows it for a reply with no speaker. */
 export const BOT_ICON_PATH = "/icons/bot.png";
+/**
+ * Each AI speaks with its own icon in LINE's green (scripts/agent-icons.py), so the
+ * avatar says which AI answered and the name says whose it is.
+ */
+export const AGENT_ICON_PATH: Record<AgentKind, string> = { muse: "/icons/bot-muse.png", grok: "/icons/bot-grok.png" };
+/** LINE's limit for `sender.name`, and for a button's label. Counted in UTF-16 units. */
+export const SENDER_NAME_MAX = 20;
 
 export type Sender = { name: string; iconUrl: string };
 /** The welcome card sent on follow. Only the parts of the Flex schema it uses. */
@@ -66,16 +73,21 @@ export const REPLY_MESSAGES_MAX = 5;
 /** LINE's limit for the text a Flex message shows in notifications, the chat list and quotes. */
 const ALT_TEXT_MAX = 1500;
 
-export function botLabel(botName: BotName): string {
-	return `${botName}さんのbot`;
+/**
+ * 「たくやのGrok Bot」. The AI's name is kept whole; a nickname saved under the old, longer
+ * limit is cut short with「…」so the whole fits LINE's 20.
+ */
+export function speakerName({ botName, agent }: { botName: string; agent: AgentKind }): string {
+	const suffix = `の${AGENT_NAME[agent]}`;
+	return `${clipUnits(botName, SENDER_NAME_MAX - suffix.length)}${suffix}`;
 }
 
-function labelOf(botName: BotName | null): string {
-	return botName ? botLabel(botName) : "bot";
+function labelOf(speaker: Speaker | null): string {
+	return speaker ? speakerName(speaker) : "bot";
 }
 
-export function senderOf(botName: BotName | null, baseUrl: string): Sender | undefined {
-	return botName ? { name: botLabel(botName), iconUrl: `${baseUrl}${BOT_ICON_PATH}` } : undefined;
+export function senderOf(speaker: Speaker | null, baseUrl: string): Sender | undefined {
+	return speaker ? { name: speakerName(speaker), iconUrl: `${baseUrl}${AGENT_ICON_PATH[speaker.agent]}` } : undefined;
 }
 
 function flex(contents: FlexBubble, altText: string, sender: Sender | undefined): LineMessage {
@@ -110,13 +122,13 @@ function text(body: string, sender: Sender | undefined, quoteToken?: string): Li
 export function answerMessages(args: {
 	job: JobId;
 	answer: AgentAnswer;
-	botName: BotName | null;
+	speaker: Speaker | null;
 	baseUrl: string;
 	quoteToken: string | null;
 	now: number;
 }): LineMessage[] {
 	const { answer, now } = args;
-	const sender = senderOf(args.botName, args.baseUrl);
+	const sender = senderOf(args.speaker, args.baseUrl);
 	const doc = parseMarkdown(answer.text);
 	const plain = text(plainText(doc) || answer.text, sender, args.quoteToken ?? undefined);
 	const choices = answer.buttons.map((b, idx) =>
@@ -141,48 +153,63 @@ function pickupAction(job: JobId): PostbackAction {
 	return { type: "postback", label: "結果を見る", data: encodePostback({ k: "pk", job }) };
 }
 
-export function pendingMessage(job: JobId, botName: BotName | null, baseUrl: string): LineMessage {
-	return bubble(`${labelOf(botName)}が返信を準備しています。持ち主の確認を待っているかもしれません。`, [pickupAction(job)], senderOf(botName, baseUrl));
+/**
+ * How long to wait before pressing. A group hears this as soon as the AI has the request,
+ * and an answer takes over a minute; a 1:1 chat hears it only after the reply window, most
+ * of that minute already gone.
+ */
+const PRESS_AFTER: Record<"dm" | "group", string> = { group: "1分ほどしたら", dm: "少ししたら" };
+
+export function pendingMessage(job: JobId, where: "dm" | "group", speaker: Speaker | null, baseUrl: string): LineMessage {
+	return bubble(`${labelOf(speaker)}が考えています。${PRESS_AFTER[where]}［結果を見る］を押してください。`, [pickupAction(job)], senderOf(speaker, baseUrl));
 }
 
-export function orphanMessage(job: JobId, botName: BotName | null, baseUrl: string): LineMessage {
-	return bubble(`${labelOf(botName)}の回答が届いています`, [pickupAction(job)], senderOf(botName, baseUrl));
+export function stillPendingMessage(job: JobId, speaker: Speaker | null, baseUrl: string): LineMessage {
+	return bubble("まだ考えています。少ししてからもう一度押してください。", [pickupAction(job)], senderOf(speaker, baseUrl));
+}
+
+export function orphanMessage(job: JobId, speaker: Speaker | null, baseUrl: string): LineMessage {
+	return bubble(`${labelOf(speaker)}の回答が届いています`, [pickupAction(job)], senderOf(speaker, baseUrl));
 }
 
 export type FailureContext = { baseUrl: string; appUrl: string; toOwner: boolean };
 
+/** The AI by its reply name, and the person who connected it. */
+type Who = { label: string; owner: string };
+
 // Each one says what happened, then what to do. Only the owner can fix a setup problem,
 // so only the owner gets sent to the mini app.
-function unavailable(label: string, { appUrl, toOwner }: FailureContext): string {
+function unavailable({ label }: Who, { appUrl, toOwner }: FailureContext): string {
 	return toOwner ? `${label}は今は使えません。設定を確かめてください。\n${appUrl}` : `${label}は今は使えません。`;
 }
 
-const FAILURE_TEXT: Record<FailReason, (label: string, ctx: FailureContext) => string> = {
-	wake_rejected: (l, ctx) => (ctx.toOwner ? `${l}に依頼を届けられませんでした。設定を確かめてください。\n${ctx.appUrl}` : `${l}に依頼を届けられませんでした。`),
+const FAILURE_TEXT: Record<FailReason, (who: Who, ctx: FailureContext) => string> = {
+	wake_rejected: ({ label }, ctx) => (ctx.toOwner ? `${label}に依頼を届けられませんでした。設定を確かめてください。\n${ctx.appUrl}` : `${label}に依頼を届けられませんでした。`),
 	agent_key_invalid: unavailable,
 	agent_paused: unavailable,
 	agent_busy: () => "混み合っています。少し待ってから、もう一度呼んでください。",
-	dispatch_exhausted: (l) => `${l}につながりませんでした。少し待ってから、もう一度呼んでください。`,
+	dispatch_exhausted: ({ label }) => `${label}につながりませんでした。少し待ってから、もう一度呼んでください。`,
 	member_unknown: () => "グループの参加者を確かめられなかったので、依頼を送れませんでした。少し待ってから、もう一度呼んでください。",
 	no_answer: () => "回答が間に合いませんでした。もう一度呼んでください。",
-	owner_left: (l) => `${l}の持ち主がこのグループにいないので、依頼を取り消しました。`,
-	owner_unlinked: (l) => `${l}はこのグループでオフになっているので、依頼を取り消しました。`,
+	owner_left: ({ owner }) => `${owner}がこのグループにいないので、依頼を取り消しました。`,
+	owner_unlinked: ({ label }) => `${label}はこのグループでオフになっているので、依頼を取り消しました。`,
 	requester_left: () => "依頼した人がこのグループにいないので、依頼を取り消しました。",
-	owner_blocked: (l) => `${l}は止まっています。`,
+	owner_blocked: ({ label }) => `${label}は止まっています。`,
 	unsent: () => "依頼の発言が取り消されたので、依頼を取り消しました。",
 };
 
-export function failureMessage(reason: FailReason, botName: BotName | null, ctx: FailureContext): LineMessage {
-	return text(FAILURE_TEXT[reason](labelOf(botName), ctx), senderOf(botName, ctx.baseUrl));
+export function failureMessage(reason: FailReason, speaker: Speaker | null, ctx: FailureContext): LineMessage {
+	const who = { label: labelOf(speaker), owner: speaker ? `${speaker.botName}さん` : "AI をつないだ人" };
+	return text(FAILURE_TEXT[reason](who, ctx), senderOf(speaker, ctx.baseUrl));
 }
 
-export function chooserMessage(job: JobId, candidates: BotName[]): LineMessage {
-	const actions: PostbackAction[] = candidates.map((name, idx) => ({
+export function chooserMessage(job: JobId, candidates: Speaker[]): LineMessage {
+	const actions: PostbackAction[] = candidates.map((speaker, idx) => ({
 		type: "postback",
-		label: botLabel(name),
+		label: speakerName(speaker),
 		data: encodePostback({ k: "sel", job, idx }),
 	}));
-	return bubble("誰のbotで答える？", actions, undefined);
+	return bubble("誰の AI で答える？", actions, undefined);
 }
 
 export function guideMessage(where: "dm" | "group", appUrl: string): LineMessage {

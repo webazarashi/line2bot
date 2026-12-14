@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
-import { BOT_ICON_PATH } from "../src/domain/messages.ts";
+import { AGENT_ICON_PATH, BOT_ICON_PATH } from "../src/domain/messages.ts";
+import type { AgentKind } from "../src/domain/types.ts";
 import { errorText } from "./api.ts";
 
 export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
@@ -170,7 +171,8 @@ export function CopyField(props: { label: string; value: string; secret?: boolea
 					コピー
 				</button>
 			</div>
-			<pre class="copy-value" tabIndex={0} aria-labelledby={labelId}>
+			{/* A plain pre may not carry a name; read-only text to copy is what a read-only textbox is. */}
+			<pre class="copy-value" tabIndex={0} role="textbox" aria-readonly="true" aria-multiline="true" aria-labelledby={labelId}>
 				{props.value}
 			</pre>
 		</div>
@@ -181,9 +183,9 @@ export function CopyField(props: { label: string; value: string; secret?: boolea
 export function ChooserPreview({ label }: { label: string }) {
 	return (
 		/* `group`, because a plain div may not carry a name of its own. */
-		<div class="preview preview-plain" role="group" aria-label="グループで誰の bot か聞くボタンの見え方">
+		<div class="preview preview-plain" role="group" aria-label="グループで誰の AI か聞くボタンの見え方">
 			<div class="preview-body">
-				<p class="bubble">誰のbotで答える？</p>
+				<p class="bubble">誰の AI で答える？</p>
 				<span class="chooser-button">{label}</span>
 			</div>
 		</div>
@@ -191,14 +193,15 @@ export function ChooserPreview({ label }: { label: string }) {
 }
 
 /**
- * A message bubble as LINE draws it. `from` is the official account's name, which LINE
- * appends to a substituted display name itself; leaving it off gives a plain bubble for
- * screens that are not claiming to show LINE exactly.
+ * A message bubble as LINE draws it, with the avatar of the AI that answers (line2bot's own
+ * before one is chosen). `from` is the official account's name, which LINE appends to a
+ * substituted display name itself; leaving it off gives a plain bubble for screens that are
+ * not claiming to show LINE exactly.
  */
-export function BotPreview(props: { label: string; text: string; from?: string }) {
+export function BotPreview(props: { label: string; agent: AgentKind | null; text: string; from?: string }) {
 	return (
 		<div class="preview" role="group" aria-label="トークでの見え方">
-			<img class="avatar" src={BOT_ICON_PATH} alt="" width={40} height={40} />
+			<img class="avatar" src={props.agent ? AGENT_ICON_PATH[props.agent] : BOT_ICON_PATH} alt="" width={40} height={40} />
 			<div class="preview-body">
 				<span class="preview-name">
 					{props.label}

@@ -60,8 +60,8 @@ describe("fake LINE", () => {
 		const event = line.follow(lineUserId());
 		assert.equal((await lineApi(line, "POST", "/v2/bot/message/reply", { replyToken: event.replyToken, messages: [{ type: "text", text: "x" }] }, "wrong")).status, 401);
 		assert.equal((await replyWith(line, event, [{ type: "text", text: "x", sender: { name: "LINE公式のbot" } }])).status, 400);
-		assert.equal((await replyWith(line, event, [{ type: "text", text: "x", sender: { name: "とても長い名前のユーザーさんのbotですよね" } }])).status, 400);
-		assert.equal((await replyWith(line, event, [{ type: "text", text: "x", sender: { name: "Aさんのbot" } }])).status, 200);
+		assert.equal((await replyWith(line, event, [{ type: "text", text: "x", sender: { name: "とても長い名前のユーザーのGrok Botですよね" } }])).status, 400);
+		assert.equal((await replyWith(line, event, [{ type: "text", text: "x", sender: { name: "AのGrok Bot" } }])).status, 200);
 		assert.deepEqual(line.repliesTo(event).map((call) => call.status), [400, 400, 200]);
 	});
 
@@ -239,12 +239,13 @@ describe("scenario invariants", () => {
 	const bubble = (name: string) => ({ type: "text", text: "[A1] answer", sender: { name } });
 
 	test("a clean log passes", () => {
-		assert.doesNotThrow(ctxWith([{ replyToken: "t1", messages: [bubble("Aさんのbot")] }], [answered]));
+		assert.doesNotThrow(ctxWith([{ replyToken: "t1", messages: [bubble("AのGrok Bot")] }], [answered]));
 	});
 
 	test("each broken rule is reported", () => {
 		assert.throws(ctxWith([{ replyToken: "t1" }, { replyToken: "t1", status: 400, error: "Invalid reply token" }], []), /used 2 times/);
-		assert.throws(ctxWith([{ messages: [bubble("Bさんのbot")] }], [answered]), /want "Aさんのbot"/);
+		assert.throws(ctxWith([{ messages: [bubble("BのGrok Bot")] }], [answered]), /want "AのGrok Bot"/);
+		assert.throws(ctxWith([{ messages: [bubble("Aさんのbot")] }], []), /is not "<name>のMuse\|Grok Bot"/);
 		assert.throws(ctxWith([], [answered]), /never reached the chat/);
 		assert.throws(ctxWith([], [{ ...answered, mcp: { ...answered.mcp, status: "queued_for_pickup" } }]), /no \[結果を見る\] button/);
 		assert.throws(ctxWith([], [{ body: JSON.stringify({ prompt: `from ${lineUserId()}` }) }]), /raw LINE ID/);

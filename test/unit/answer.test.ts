@@ -17,7 +17,7 @@ const CHOICES = [
 ];
 
 const send = (answer: Partial<AgentAnswer>, quoteToken: string | null = "qt-1") =>
-	answerMessages({ job, answer: { text: "了解です", buttons: [], ...answer }, botName: botName("たくや"), baseUrl: BASE, quoteToken, now: NOW });
+	answerMessages({ job, answer: { text: "了解です", buttons: [], ...answer }, speaker: { botName: botName("たくや"), agent: "grok" }, baseUrl: BASE, quoteToken, now: NOW });
 
 type Node = Record<string, unknown>;
 
@@ -69,7 +69,7 @@ describe("the event card", () => {
 			const [message] = messages;
 			expect(texts(bubbleOf(message).header)).toEqual(["✓", label]);
 			expect(message?.type === "flex" && message.altText).toBe(`${label}：忘年会 12月19日（土）19:00〜21:00`);
-			expect(message?.sender?.name).toBe("たくやさんのbot");
+			expect(message?.sender?.name).toBe("たくやのGrok Bot");
 		}
 	});
 

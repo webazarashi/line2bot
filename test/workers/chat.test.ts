@@ -15,6 +15,7 @@ import {
 	leave,
 	linkedUser,
 	memberLeft,
+	museOwner,
 	postback,
 	postbackData,
 	postWebhook,
@@ -32,6 +33,9 @@ const ANSWER = { text: "金曜19時はどうですか", buttons: [] };
 const PARTY: EventCard = { type: "event", status: "created", title: "忘年会", when: { allDay: false, start: Date.UTC(2099, 11, 19, 10), end: Date.UTC(2099, 11, 19, 12) } };
 const PARTY_SUMMARY = "予定を追加しました：忘年会 2099年12月19日（土）19:00〜21:00";
 const CARD_ANSWER = { text: "当日はリマインドします", buttons: [], card: PARTY };
+const DM_PENDING = "たくやのGrok Botが考えています。少ししたら［結果を見る］を押してください。";
+const GROUP_PENDING = (name: string, agent = "Grok Bot") => `${name}の${agent}が考えています。1分ほどしたら［結果を見る］を押してください。`;
+const STILL_PENDING = "まだ考えています。少ししてからもう一度押してください。";
 
 let base = 0;
 beforeEach(() => {
@@ -83,6 +87,8 @@ describe("ChatDO 1:1", () => {
 		await postWebhook(message);
 		await runAlarm(`u:${a}`);
 		const ref = refOf(net.wakes()[0]?.request_id);
+		// A 1:1 chat shows the typing animation and holds the token for the answer itself.
+		expect(net.replies()).toEqual([]);
 
 		expect(await chat(`u:${a}`).deliverAnswer(ref, a, ANSWER)).toEqual({ status: "delivered" });
 		expect(net.replies()).toEqual([
@@ -93,7 +99,7 @@ describe("ChatDO 1:1", () => {
 						type: "text",
 						text: ANSWER.text,
 						quoteToken: message.message.quoteToken,
-						sender: { name: "たくやさんのbot", iconUrl: `${config.publicBaseUrl}/icons/bot.png` },
+						sender: { name: "たくやのGrok Bot", iconUrl: `${config.publicBaseUrl}/icons/bot-grok.png` },
 					},
 				],
 			},
@@ -119,7 +125,7 @@ describe("ChatDO 1:1", () => {
 		await runAlarm(`u:${a}`);
 		const [pending] = net.replies();
 		expect(pending?.replyToken).toBe("rt-a3");
-		expect(pending?.messages[0]?.altText).toBe("たくやさんのbotが返信を準備しています。持ち主の確認を待っているかもしれません。");
+		expect(pending?.messages[0]?.altText).toBe(DM_PENDING);
 		const [pk] = postbackData(pending?.messages[0]);
 		expect(pk && decodePostback(pk)?.k).toBe("pk");
 
@@ -157,7 +163,7 @@ describe("ChatDO 1:1", () => {
 		await runAlarm(`u:${late}`);
 		const pickedUp = net.replies().at(-1);
 
-		expect(shown).toMatchObject({ type: "flex", altText: PARTY_SUMMARY, sender: { name: "たくやさんのbot" } });
+		expect(shown).toMatchObject({ type: "flex", altText: PARTY_SUMMARY, sender: { name: "たくやのGrok Bot" } });
 		expect(shown?.quoteToken).toBeUndefined();
 		expect(JSON.stringify(shown?.contents)).toContain("当日はリマインドします");
 		expect(pickedUp?.replyToken).toBe("rt-a9-pk");
@@ -225,7 +231,7 @@ describe("ChatDO 1:1", () => {
 		await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[1]?.request_id), a, { text: "二つ目の答え", buttons: [] });
 		const second = net.replies().at(-1);
 		expect(second?.replyToken).toBe("rt-o2");
-		expect(second?.messages.map((m) => m.text ?? m.altText)).toEqual(["二つ目の答え", "たくやさんのbotの回答が届いています"]);
+		expect(second?.messages.map((m) => m.text ?? m.altText)).toEqual(["二つ目の答え", "たくやのGrok Botの回答が届いています"]);
 
 		const [pk] = postbackData(second?.messages[1]);
 		await postWebhook(postback({ type: "user", userId: a }, pk ?? "", "rt-o3"));
@@ -247,7 +253,7 @@ describe("ChatDO 1:1", () => {
 		});
 		await postWebhook(dmText(a, "じっくり考えて", "rt-t1"));
 		await runAlarm(`u:${a}`);
-		expect(net.replies().map((r) => [r.replyToken, r.messages[0]?.altText])).toEqual([["rt-t1", "たくやさんのbotが返信を準備しています。持ち主の確認を待っているかもしれません。"]]);
+		expect(net.replies().map((r) => [r.replyToken, r.messages[0]?.altText])).toEqual([["rt-t1", DM_PENDING]]);
 		expect(limits.length).toBeGreaterThan(0);
 		for (const ms of limits) expect(ms).toBeLessThanOrEqual(10_000);
 	});
@@ -272,7 +278,7 @@ describe("ChatDO 1:1", () => {
 		await postWebhook(dmText(a, "二つ目", "rt-t3"));
 		await runAlarm(`u:${a}`);
 		await chat(`u:${a}`).deliverAnswer(refOf(net.wakes()[1]?.request_id), a, { text: "二つ目の答え", buttons: [] });
-		expect(net.replies().map((r) => [r.replyToken, r.messages.map((m) => m.text ?? m.altText)])).toEqual([["rt-t3", ["二つ目の答え", "たくやさんのbotの回答が届いています"]]]);
+		expect(net.replies().map((r) => [r.replyToken, r.messages.map((m) => m.text ?? m.altText)])).toEqual([["rt-t3", ["二つ目の答え", "たくやのGrok Botの回答が届いています"]]]);
 	});
 
 	it("rejects an answer from someone other than the job's owner", async () => {
@@ -288,6 +294,74 @@ describe("ChatDO 1:1", () => {
 });
 
 describe("ChatDO group", () => {
+	// Answers take over a minute, so a group hears at once instead of sitting in silence.
+	it("says at once that the AI has the request, answers an early [結果を見る] with still thinking, and shows the answer on the next tap", async () => {
+		const net = fakeNetwork();
+		const g = groupId(0x6a);
+		const a = userId(0x6a);
+		const c = userId(0x6b);
+		await linkedUser(a, "たくや");
+		await (await freshDb()).registerLink(g, a, Date.now());
+
+		await postWebhook(groupMention(g, c, "来週あいてる？", "rt-p1"));
+		await runAlarm(`g:${g}`);
+		expect(net.wakes()).toHaveLength(1);
+		const [ack] = net.replies();
+		expect(ack?.replyToken).toBe("rt-p1");
+		// The group's first use also carries the notice that requests go to an outside AI.
+		expect(ack?.messages.map((m) => m.type)).toEqual(["flex", "text"]);
+		expect(ack?.messages[0]).toMatchObject({
+			type: "flex",
+			altText: GROUP_PENDING("たくや"),
+			sender: { name: "たくやのGrok Bot", iconUrl: `${config.publicBaseUrl}/icons/bot-grok.png` },
+		});
+		const pickup = buttonFor(ack?.messages[0], "結果を見る");
+		expect(decodePostback(pickup)?.k).toBe("pk");
+		expect(net.loadings()).toEqual([]);
+
+		// The reply window passing adds nothing: the token already went to the acknowledgement.
+		vi.setSystemTime(base + config.replyWindowMs + 1_000);
+		await runAlarm(`g:${g}`);
+		expect(net.replies()).toHaveLength(1);
+
+		await postWebhook(postback({ type: "group", groupId: g, userId: c }, pickup, "rt-p2"));
+		await runAlarm(`g:${g}`);
+		const early = net.replies().at(-1);
+		expect(early?.replyToken).toBe("rt-p2");
+		expect(early?.messages[0]?.altText).toBe(STILL_PENDING);
+		expect(buttonFor(early?.messages[0], "結果を見る")).toBe(pickup);
+
+		expect(await chat(`g:${g}`).deliverAnswer(refOf(net.wakes()[0]?.request_id), a, ANSWER)).toEqual({ status: "queued_for_pickup" });
+		await postWebhook(postback({ type: "group", groupId: g, userId: c }, pickup, "rt-p3"));
+		await runAlarm(`g:${g}`);
+		expect(net.replies().at(-1)).toMatchObject({ replyToken: "rt-p3", messages: [{ type: "text", text: ANSWER.text, sender: { name: "たくやのGrok Bot" } }] });
+	});
+
+	it("speaks as the owner's Muse, with Muse's icon, when the request went to Muse", async () => {
+		const net = fakeNetwork();
+		const g = groupId(0x6c);
+		const a = userId(0x6c);
+		await museOwner(a, "はなこ");
+		await postWebhook(groupMention(g, a, "今日の予定は？", "rt-m1"));
+		await runAlarm(`g:${g}`);
+		expect(net.replies()[0]?.messages[0]).toMatchObject({
+			altText: GROUP_PENDING("はなこ", "Muse"),
+			sender: { name: "はなこのMuse", iconUrl: `${config.publicBaseUrl}/icons/bot-muse.png` },
+		});
+	});
+
+	it("shortens a nickname saved under the old limit so the reply's name fits LINE's 20", async () => {
+		const net = fakeNetwork();
+		const g = groupId(0x6d);
+		const a = userId(0x6d);
+		await linkedUser(a, "あ".repeat(14));
+		await postWebhook(groupMention(g, a, "予定は？", "rt-l1"));
+		await runAlarm(`g:${g}`);
+		const name = net.replies()[0]?.messages[0]?.sender?.name;
+		expect(name).toBe(`${"あ".repeat(10)}…のGrok Bot`);
+		expect(name).toHaveLength(20);
+	});
+
 	it("a second sel tap is stale and dispatches only once; other members cannot pick", async () => {
 		const net = fakeNetwork();
 		const g = groupId(0x61);
@@ -302,7 +376,7 @@ describe("ChatDO group", () => {
 		await postWebhook(groupMention(g, b, "お店も探して", "rt-g1"));
 		await runAlarm(`g:${g}`);
 		const [chooser] = net.replies();
-		expect(chooser?.messages[0]?.altText).toBe("誰のbotで答える？");
+		expect(chooser?.messages[0]?.altText).toBe("誰の AI で答える？");
 		const [selA] = postbackData(chooser?.messages[0]);
 		expect(selA && decodePostback(selA)?.k).toBe("sel");
 
@@ -315,6 +389,7 @@ describe("ChatDO group", () => {
 		expect(net.wakes()).toHaveLength(1);
 		expect(net.wakes()[0]?.prompt).toContain("依頼者: 別の LINE ユーザー（持ち主ではありません）");
 		expect(net.wakes()[0]?.prompt).toContain("> 依頼者の名前: 「B」");
+		expect(net.replies().at(-1)?.messages[0]?.altText).toBe(GROUP_PENDING("A"));
 
 		await postWebhook(postback({ type: "group", groupId: g, userId: b }, selA ?? "", "rt-g4"));
 		await runAlarm(`g:${g}`);
@@ -322,7 +397,7 @@ describe("ChatDO group", () => {
 		const last = net.replies().at(-1);
 		expect(last?.replyToken).toBe("rt-g4");
 		expect(last?.messages[0]?.text).toBe("このボタンはもう使えません。期限が切れたか、すでに選ばれています。");
-		expect(net.replies().map((r) => r.replyToken)).toEqual(["rt-g1", "rt-g4"]);
+		expect(net.replies().map((r) => r.replyToken)).toEqual(["rt-g1", "rt-g3", "rt-g4"]);
 	});
 
 	it("does not wake a bot from the chooser once its owner turned it off in the group", async () => {
@@ -359,7 +434,7 @@ describe("ChatDO group", () => {
 		vi.setSystemTime(base + 5_000);
 		await runAlarm(`g:${g}`);
 		expect(net.wakeCalls()).toHaveLength(1);
-		expect(net.replies().at(-1)?.messages[0]?.text).toBe("Aさんのbotはこのグループでオフになっているので、依頼を取り消しました。");
+		expect(net.replies().at(-1)?.messages[0]?.text).toBe("AのGrok Botはこのグループでオフになっているので、依頼を取り消しました。");
 	});
 
 	it("a quote of the bot's answer continues with that bot, without a chooser", async () => {
@@ -375,10 +450,13 @@ describe("ChatDO group", () => {
 
 		await postWebhook(groupMention(g, a, "日程調整して", "rt-q1"));
 		await runAlarm(`g:${g}`);
-		const selectA = buttonFor(net.replies()[0]?.messages[0], "Aさんのbot");
+		const selectA = buttonFor(net.replies()[0]?.messages[0], "AのGrok Bot");
 		await postWebhook(postback({ type: "group", groupId: g, userId: a }, selectA, "rt-q2"));
 		await runAlarm(`g:${g}`);
+		const pickup = buttonFor(net.replies().at(-1)?.messages[0], "結果を見る");
 		await chat(`g:${g}`).deliverAnswer(refOf(net.wakes()[0]?.request_id), a, { text: "金曜か土曜はどうですか", buttons: [] });
+		await postWebhook(postback({ type: "group", groupId: g, userId: a }, pickup, "rt-q2-pk"));
+		await runAlarm(`g:${g}`);
 		const answerId = net.sentIds.at(-1)?.[0] ?? "";
 
 		await postWebhook(groupQuote(g, c, "金曜は無理", "rt-q3", answerId));
@@ -390,7 +468,7 @@ describe("ChatDO group", () => {
 		expect(prompt).toContain("依頼者: 連携していないグループのメンバー（持ち主ではありません）");
 		expect(prompt).toContain("前回のあなたの回答: 「金曜か土曜はどうですか」");
 		expect(prompt).toContain("依頼: 「金曜は無理」");
-		expect(net.replies().map((r) => r.replyToken)).toEqual(["rt-q1", "rt-q2"]);
+		expect(net.replies().map((r) => r.replyToken)).toEqual(["rt-q1", "rt-q2", "rt-q2-pk", "rt-q3"]);
 	});
 
 	// LINE returns an id for every message it sent, a Flex card's included, and lets people
@@ -426,7 +504,7 @@ describe("ChatDO group", () => {
 		expect(net.wakes()).toHaveLength(0);
 		const [reply] = net.replies();
 		expect(reply?.messages.map((m) => m.text)).toEqual([
-			"Aさんのbotの持ち主がこのグループにいないので、依頼を取り消しました。",
+			"Aさんがこのグループにいないので、依頼を取り消しました。",
 			"bot を呼んだ発言は、その人がつないだ外部の AI（Muse・Grok Bot）に送られます。",
 		]);
 		expect(await (await freshDb()).activeLinks(g, Date.now())).toEqual([]);
@@ -522,7 +600,7 @@ describe("ChatDO group", () => {
 		await runAlarm(`g:${g}`);
 		await postWebhook(postback({ type: "group", groupId: g, userId: c }, pk ?? "", "rt-l3"));
 		await runAlarm(`g:${g}`);
-		expect(net.replies().at(-1)?.messages.map((m) => m.text)).toEqual(["Aさんのbotの持ち主がこのグループにいないので、依頼を取り消しました。"]);
+		expect(net.replies().at(-1)?.messages.map((m) => m.text)).toEqual(["Aさんがこのグループにいないので、依頼を取り消しました。"]);
 	});
 
 	it("leave deletes the D1 index of the group's jobs", async () => {
@@ -637,10 +715,10 @@ describe("recent exchanges in the prompt", () => {
 			return refOf(net.wakes().at(-1)?.request_id);
 		};
 
-		await chat(`g:${g}`).deliverAnswer(await pick("Bさんのbot", "Bに質問", 1), b, { text: "Bの答え", buttons: [] });
-		await chat(`g:${g}`).deliverAnswer(await pick("Aさんのbot", "Aに質問", 2), a, { text: "Aの答え", buttons: [] });
+		await chat(`g:${g}`).deliverAnswer(await pick("BのGrok Bot", "Bに質問", 1), b, { text: "Bの答え", buttons: [] });
+		await chat(`g:${g}`).deliverAnswer(await pick("AのGrok Bot", "Aに質問", 2), a, { text: "Aの答え", buttons: [] });
 		vi.setSystemTime(Date.now() + 1_000);
-		await pick("Aさんのbot", "Aにもう一度", 3);
+		await pick("AのGrok Bot", "Aにもう一度", 3);
 		const prompt = net.wakes().at(-1)?.prompt;
 		expect(prompt).toContain("> 依頼: 「Aに質問」\n> 回答: 「Aの答え」");
 		expect(prompt).not.toContain("Bの答え");

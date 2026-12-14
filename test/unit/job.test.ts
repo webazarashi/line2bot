@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { LineUserId, TokenRowId } from "../../src/domain/ids.ts";
+import type { TokenRowId } from "../../src/domain/ids.ts";
 import { createJob, DISPATCH_RETRY_DELAYS_MS, isOrphan, JOB_TTL_MS, transition } from "../../src/domain/job.ts";
-import type { AgentAnswer, Effect, FailReason, Job, JobEvent, JobState } from "../../src/domain/types.ts";
-import { A, B, G, jobId, jobRef, tokenRow } from "./fixtures.ts";
+import type { ActiveLink, AgentAnswer, Effect, FailReason, Job, JobEvent, JobState } from "../../src/domain/types.ts";
+import { A, B, botName, G, jobId, jobRef, tokenRow } from "./fixtures.ts";
 
 const NOW = 1_000_000;
 const T1 = tokenRow(1);
 const T2 = tokenRow(2);
+const LA: ActiveLink = { userId: A, botName: botName("A"), agent: "grok" };
+const LB: ActiveLink = { userId: B, botName: botName("B"), agent: "muse" };
 const ANSWER: AgentAnswer = { text: "金曜の19時はどうですか", buttons: [{ label: "賛成", value: "yes" }] };
 const open = { now: NOW, tokenOpen: true };
 const closed = { now: NOW, tokenOpen: false };
@@ -25,7 +27,7 @@ function selecting(): Job {
 }
 
 function inState(state: JobState, windowToken: TokenRowId | null = T1): Job {
-	return { ...selecting(), ownerId: A, windowToken, state };
+	return { ...selecting(), ownerId: A, agent: "grok", windowToken, state };
 }
 
 const replies = (effects: Effect[]) => effects.filter((f) => f.fx === "reply");
@@ -48,10 +50,11 @@ describe("createJob", () => {
 });
 
 describe("transition table", () => {
-	it("selecting + selected -> dispatching with dispatch and the deadline timer", () => {
-		const { job, effects } = transition(selecting(), { e: "selected", owner: A, window: { token: T2, deadlineAt: NOW + 50_000 } }, open);
+	it("selecting + selected -> dispatching with dispatch and the deadline timer, fixing the owner's AI", () => {
+		const { job, effects } = transition(selecting(), { e: "selected", owner: LA, window: { token: T2, deadlineAt: NOW + 50_000 } }, open);
 		expect(job.state).toEqual({ s: "dispatching", attempt: 0 });
 		expect(job.ownerId).toBe(A);
+		expect(job.agent).toBe("grok");
 		expect(job.windowToken).toBe(T2);
 		expect(effects).toEqual([
 			{ fx: "dispatch", job: job.id },
@@ -60,17 +63,29 @@ describe("transition table", () => {
 	});
 
 	it("selected turns the requester into the owner when they pick their own bot", () => {
-		const { job } = transition(selecting(), { e: "selected", owner: B, window: null }, open);
+		const { job } = transition(selecting(), { e: "selected", owner: LB, window: null }, open);
 		expect(job.requester).toEqual({ kind: "owner" });
+		expect(job.agent).toBe("muse");
 		expect(job.windowToken).toBeNull();
 	});
 
-	it("dispatching + dispatchOk -> waiting with the answer timeout, keeping the run id on the job", () => {
-		const { job, effects } = transition(inState({ s: "dispatching", attempt: 0 }), { e: "dispatchOk", runRef: "run-1", answerBy: NOW + 99 }, open);
+	it("dispatching + dispatchOk in a 1:1 chat -> waiting with the answer timeout only, keeping the run id on the job", () => {
+		const dm: Job = { ...inState({ s: "dispatching", attempt: 0 }), origin: { kind: "dm" } };
+		const { job, effects } = transition(dm, { e: "dispatchOk", runRef: "run-1", answerBy: NOW + 99 }, open);
 		expect(job.state).toEqual({ s: "waiting", dispatchedAt: NOW });
 		expect(job.runRef).toBe("run-1");
 		expect(transition(job, { e: "answer", answer: { text: "a", buttons: [] } }, closed).job.runRef).toBe("run-1");
 		expect(effects).toEqual([{ fx: "timer", job: job.id, kind: "answerTimeout", at: NOW + 99 }]);
+	});
+
+	it("dispatching + dispatchOk in a group replies pending at once, without waiting for the answer", () => {
+		const { job, effects } = transition(inState({ s: "dispatching", attempt: 0 }), { e: "dispatchOk", runRef: null, answerBy: NOW + 99 }, open);
+		expect(job.state).toEqual({ s: "waiting", dispatchedAt: NOW });
+		expect(effects).toEqual([
+			{ fx: "timer", job: job.id, kind: "answerTimeout", at: NOW + 99 },
+			{ fx: "reply", token: T1, purpose: "pending", job: job.id },
+		]);
+		expect(replies(transition(inState({ s: "dispatching", attempt: 0 }), { e: "dispatchOk", runRef: null, answerBy: NOW + 99 }, closed).effects)).toEqual([]);
 	});
 
 	it.each<FailReason>(["dispatch_exhausted", "member_unknown"])("dispatchRetry backs off 5s, 20s, 60s, then fails with the reason it carries (%s)", (reason) => {
@@ -139,14 +154,14 @@ describe("transition table", () => {
 		expect(transition(job, { e: "answerShown", token: T2 }, closed).job.state).toEqual({ s: "delivered", answer: ANSWER, via: "pickup" });
 	});
 
-	it("pickup on delivered or failed repeats, on an active job replies pending again", () => {
+	it("pickup on delivered or failed repeats, on an active job says it is still thinking", () => {
 		for (const state of [{ s: "delivered", answer: ANSWER, via: "inline" }, { s: "failed", reason: "no_answer" }] satisfies JobState[]) {
 			const step = transition(inState(state), { e: "pickup", token: T2 }, closed);
 			expect(step.job.state).toEqual(state);
 			expect(step.effects).toEqual([{ fx: "reply", token: T2, purpose: "repeat", job: step.job.id }]);
 		}
 		const pending = transition(inState({ s: "waiting", dispatchedAt: NOW }), { e: "pickup", token: T2 }, closed);
-		expect(pending.effects).toEqual([{ fx: "reply", token: T2, purpose: "pending", job: pending.job.id }]);
+		expect(pending.effects).toEqual([{ fx: "reply", token: T2, purpose: "stillPending", job: pending.job.id }]);
 	});
 
 	it("the first answer wins", () => {
@@ -176,7 +191,7 @@ describe("transition table", () => {
 
 	it("unlisted combinations return the same job and no effects", () => {
 		const job = inState({ s: "ready", answer: ANSWER });
-		for (const ev of [{ e: "deadline" }, { e: "dispatchOk", runRef: null, answerBy: 0 }, { e: "selected", owner: A, window: null }] satisfies JobEvent[]) {
+		for (const ev of [{ e: "deadline" }, { e: "dispatchOk", runRef: null, answerBy: 0 }, { e: "selected", owner: LA, window: null }] satisfies JobEvent[]) {
 			expect(transition(job, ev, open)).toEqual({ job, effects: [] });
 		}
 	});
@@ -211,7 +226,7 @@ describe("transition over random event sequences", () => {
 			const trace: string[] = [];
 
 			for (let step = 0; step < 25; step++) {
-				const owner: LineUserId = pick([A, B]);
+				const owner = pick([LA, LB]);
 				const events: JobEvent[] = [
 					{ e: "selected", owner, window: rand() < 0.8 ? { token: freshToken(), deadlineAt: NOW + 50_000 } : null },
 					{ e: "dispatchOk", runRef: null, answerBy: NOW + 1 },
@@ -239,7 +254,7 @@ describe("transition over random event sequences", () => {
 						answerReplies++;
 						job = transition(job, { e: "answerShown", token: fx.token }, { now: NOW, tokenOpen: false }).job;
 					}
-					if (fx.purpose === "pending") job = transition(job, { e: "pickupShown" }, { now: NOW, tokenOpen: false }).job;
+					if (fx.purpose === "pending" || fx.purpose === "stillPending") job = transition(job, { e: "pickupShown" }, { now: NOW, tokenOpen: false }).job;
 				}
 				if (ev.e === "answer" && (job.state.s === "ready" || job.state.s === "delivered")) answered = true;
 				if (ev.e === "memberGone" && job.state.s === "failed") answered = false;

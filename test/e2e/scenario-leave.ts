@@ -1,5 +1,5 @@
 import { BOT_MENTION, lineGroupId, lineUserId, type Source, type WebhookEvent } from "./fake-line.ts";
-import { button, check, hasButton, linkGrok, mentions, PICKUP_LABEL, type Ctx, type GrokUser } from "./harness.ts";
+import { answerOnPickup, button, check, hasButton, linkGrok, mentions, PICKUP_LABEL, type Ctx, type GrokUser } from "./harness.ts";
 import { waitFor } from "./http.ts";
 
 export default async function scenario(ctx: Ctx): Promise<void> {
@@ -27,21 +27,24 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	agent.script(a.routine, { delayMs: 300, text: "[L1] 了解です" });
 	const first = line.text(inG(A), `${BOT_MENTION} 予定を見て`);
 	await line.send([first]);
-	check(mentions(await replyTo(first, "A's bot to answer"), "[L1]"), "the only linked member's bot did not answer");
+	const sentBy = (run: number) => () => agent.runsOf(a.routine)[run]?.mcp;
+	const { answer: firstAnswer } = await answerOnPickup(ctx, first, inG(A), sentBy(0), "A's bot to answer");
+	check(mentions(firstAnswer, "[L1]"), "the only linked member's bot did not answer");
 	const both = line.text(inG(B), `${BOT_MENTION} お店を探して`);
 	await line.send([both]);
-	button(await replyTo(both, "the chooser once A and B are linked"), "Bさんのbot");
+	button(await replyTo(both, "the chooser once A and B are linked"), "BのGrok Bot");
 	check(await listsGroup(b), "B's GET /api/groups does not list the group B mentioned in");
 
 	line.removeMember(G, B);
 	await line.send([line.memberLeft(G, [B])]);
 	await waitFor("B's link to be removed after memberLeft", async () => !(await listsGroup(b)), settle);
 	check(await listsGroup(a), "memberLeft of B removed A's link too");
-	agent.script(a.routine, { delayMs: 300, text: "[L2] Aさんのbotだけが答えます" });
+	agent.script(a.routine, { delayMs: 300, text: "[L2] AのGrok Botだけが答えます" });
 	const afterLeft = line.text(inG(A), `${BOT_MENTION} もう一度`);
 	await line.send([afterLeft]);
-	const solo = await replyTo(afterLeft, "A's bot to answer after B left");
-	check(mentions(solo, "[L2]") && !hasButton(solo, "Bさんのbot"), `after B left, A's mention got ${JSON.stringify(solo.messages)}, want [L2] with no chooser`);
+	const { ack: soloAck, answer: solo } = await answerOnPickup(ctx, afterLeft, inG(A), sentBy(1), "A's bot to answer after B left");
+	check(!hasButton(soloAck, "BのGrok Bot"), `after B left, A's mention got ${JSON.stringify(soloAck.messages)}, want no chooser`);
+	check(mentions(solo, "[L2]"), `after B left, [結果を見る] got ${JSON.stringify(solo.messages)}, want [L2]`);
 
 	agent.script(a.routine, { delayMs: 5000, text: "[L3] 退出後に届いた回答" });
 	const slow = line.text(inG(A), `${BOT_MENTION} ゆっくり調べて`);

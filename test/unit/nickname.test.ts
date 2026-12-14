@@ -21,7 +21,7 @@ describe("the line under the nickname field", () => {
 
 	it("names the other problems once the owner leaves the field or presses next", () => {
 		expect(nicknameError("", true)).toBe("ニックネームを入力してください。");
-		expect(nicknameError("あ".repeat(15), true)).toBe("14文字以内にしてください（いま15文字）。");
+		expect(nicknameError("あ".repeat(12), true)).toBe("11文字以内にしてください（いま12文字）。");
 		expect(nicknameError("たく​や", true)).toBe("使えない文字が含まれています。");
 	});
 });

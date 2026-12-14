@@ -1,5 +1,5 @@
 import { BOT_MENTION, lineGroupId, lineUserId, type Source, type WebhookEvent } from "./fake-line.ts";
-import { check, linkGrok, mentions, type Ctx } from "./harness.ts";
+import { answerOnPickup, check, linkGrok, mentions, type Ctx } from "./harness.ts";
 import { waitFor } from "./http.ts";
 
 /** Far enough ahead that the card always shows its year, whenever this runs. */
@@ -29,7 +29,8 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	});
 	const ask = line.text(inG(A), `${BOT_MENTION} 忘年会を入れて`);
 	await line.send([ask]);
-	const answer = await replyTo(ask, "A's bot to answer with the event card");
+	const sentBy = (run: number) => () => agent.runsOf(a.routine)[run]?.mcp;
+	const { answer } = await answerOnPickup(ctx, ask, inG(A), sentBy(0), "A's bot to answer with the event card");
 	const [card] = answer.messages;
 	check(card?.type === "flex" && card.altText === SUMMARY, `the answer came as ${JSON.stringify(card)}, want a Flex card with altText ${SUMMARY}`);
 	check(mentions(answer, "[C1]") && mentions(answer, "渋谷"), `the card lacks the agent's words or the place: ${JSON.stringify(card)}`);
@@ -40,7 +41,7 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	check(quoted, "the card has no sentMessages id to quote");
 	const quote = line.text(inG(C), "集合場所は？", { quotedMessageId: quoted.id });
 	await line.send([quote]);
-	const followUp = await replyTo(quote, "A's bot to answer C's quote of the card");
+	const { answer: followUp } = await answerOnPickup(ctx, quote, inG(C), sentBy(1), "A's bot to answer C's quote of the card");
 	check(mentions(followUp, "[C2]"), `C's quote of the card got ${JSON.stringify(followUp.messages)}, want the [C2] answer from A's bot`);
 	check(agent.runsOf(a.routine)[1]?.prompt?.includes(`前回のあなたの回答: 「${SUMMARY}`), "the follow-up prompt does not carry the card's summary");
 }

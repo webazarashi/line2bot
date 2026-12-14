@@ -118,7 +118,8 @@ async function expectAnswer(ctx: Ctx, ask: WebhookEvent, dm: Source, marker: str
 	}
 	const bubble = shown.messages.find((message) => JSON.stringify(message).includes(marker));
 	check(bubble, `Muse's answer ${marker} never reached M: ${JSON.stringify(shown.messages)}`);
-	check(bubble.sender?.name === botLabel("M"), `Muse's answer has sender.name ${JSON.stringify(bubble.sender?.name)}, want ${botLabel("M")}`);
+	check(bubble.sender?.name === botLabel("M", "Muse"), `Muse's answer has sender.name ${JSON.stringify(bubble.sender?.name)}, want ${botLabel("M", "Muse")}`);
+	check(bubble.sender?.iconUrl?.endsWith("/icons/bot-muse.png"), `Muse's answer has sender.iconUrl ${JSON.stringify(bubble.sender?.iconUrl)}, want Muse's icon`);
 }
 
 async function routeMail(ctx: Ctx, to: string, text: string): Promise<Routed> {

@@ -61,14 +61,16 @@ export function failureText(reason: FailReason | undefined, agent: AgentKind): s
 	return reason ? FAILURE[reason][agent] : "テスト送信がうまくいきませんでした。もう一度テスト送信してください。";
 }
 
-export const CONFIRM_HINT: Record<AgentKind, string> = {
-	muse: "返信は確認なしで届きます。Muse が確認のダイアログを出したときだけ、許可してください。",
-	grok: "返信は確認なしで届きます。Grok Bot が確認を求めたときだけ「Allow」を押してください。確認は30分で期限が切れます。",
+// The agent-side settings allow everything a LINE request needs, so a confirmation means one
+// of them is missing: answer it, and put the setting in (connect.tsx, step 4).
+export const WAIT_HINT: Record<AgentKind, string> = {
+	muse: "Muse は30秒ごとに依頼を見に来ます。確認のダイアログが出たら許可して、コネクタの権限を「許可」にしてください。",
+	grok: "Grok Bot が確認を求めたら「Allow」を押して、Auto-review のルールを入れ直してください。確認は30分で期限が切れます。",
 };
 
 export const TIMEOUT_HINT: Record<AgentKind, string> = {
-	muse: "Muse が確認のダイアログを出していないか見てください。許可すると回答が届きます。",
-	grok: "Grok Bot が確認を求めていないか見てください。「Allow」を押すと回答が届きます。",
+	muse: "Muse が確認のダイアログを出していないか見てください。許可すると回答が届きます。出ていたら、コネクタの権限を「許可」にしてください。",
+	grok: "Grok Bot が確認を求めていないか見てください。「Allow」を押すと回答が届きます。求めていたら、Auto-review のルールを入れ直してください。",
 };
 
 export const WAKE_FAILURE: Record<ConnectionFailure, { title: string; fix: string }> = {

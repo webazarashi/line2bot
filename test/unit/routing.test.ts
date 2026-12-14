@@ -4,8 +4,8 @@ import { decide } from "../../src/domain/routing.ts";
 import type { ActiveLink, Job, JobState } from "../../src/domain/types.ts";
 import { A, B, C, G, botName, jobId, jobRef } from "./fixtures.ts";
 
-const LA: ActiveLink = { userId: A, botName: botName("A") };
-const LB: ActiveLink = { userId: B, botName: botName("B") };
+const LA: ActiveLink = { userId: A, botName: botName("A"), agent: "grok" };
+const LB: ActiveLink = { userId: B, botName: botName("B"), agent: "muse" };
 const ANSWER = { text: "投票してください", buttons: [{ label: "金曜", value: "fri" }] };
 
 function job(state: JobState, requester: Job["requester"] = { kind: "member", userId: B }): Job {
@@ -23,16 +23,16 @@ function job(state: JobState, requester: Job["requester"] = { kind: "member", us
 }
 
 describe("decide: 1:1", () => {
-	it("sends a linked sender to their own bot and guides an unlinked one", () => {
-		expect(decide({ via: "dm", sender: A, senderLinked: true })).toEqual({ d: "dispatch", owner: A, capNotice: false });
-		expect(decide({ via: "dm", sender: A, senderLinked: false })).toEqual({ d: "guide", capNotice: false });
+	it("sends a linked sender to their own AI and guides an unlinked one", () => {
+		expect(decide({ via: "dm", link: LA })).toEqual({ d: "dispatch", owner: LA, capNotice: false });
+		expect(decide({ via: "dm", link: null })).toEqual({ d: "guide", capNotice: false });
 	});
 });
 
 describe("decide: mention", () => {
 	it("guides with 0 links, dispatches to the only link with 1, and chooses with 2+", () => {
 		expect(decide({ via: "mention", sender: C, links: [], capRejected: false })).toEqual({ d: "guide", capNotice: false });
-		expect(decide({ via: "mention", sender: C, links: [LA], capRejected: false })).toEqual({ d: "dispatch", owner: A, capNotice: false });
+		expect(decide({ via: "mention", sender: C, links: [LA], capRejected: false })).toEqual({ d: "dispatch", owner: LA, capNotice: false });
 		expect(decide({ via: "mention", sender: C, links: [LA, LB], capRejected: false })).toEqual({
 			d: "choose",
 			candidates: [A, B],
@@ -46,7 +46,7 @@ describe("decide: mention", () => {
 	});
 
 	it("carries the cap notice for the 13th linked member", () => {
-		expect(decide({ via: "mention", sender: C, links: [LA], capRejected: true })).toEqual({ d: "dispatch", owner: A, capNotice: true });
+		expect(decide({ via: "mention", sender: C, links: [LA], capRejected: true })).toEqual({ d: "dispatch", owner: LA, capNotice: true });
 	});
 });
 
@@ -56,14 +56,14 @@ describe("decide: quote", () => {
 	it("continues with the quoted bot without a chooser", () => {
 		expect(decide({ via: "quote", quoted, mentioned: false, sender: C, links: [LA, LB], capRejected: false })).toEqual({
 			d: "dispatch",
-			owner: A,
+			owner: LA,
 			parentRef: quoted.jobRef,
 			capNotice: false,
 		});
 	});
 
 	it("falls back to the mention rule when the quoted owner is gone, and ignores without a mention", () => {
-		expect(decide({ via: "quote", quoted, mentioned: true, sender: C, links: [LB], capRejected: false })).toEqual({ d: "dispatch", owner: B, capNotice: false });
+		expect(decide({ via: "quote", quoted, mentioned: true, sender: C, links: [LB], capRejected: false })).toEqual({ d: "dispatch", owner: LB, capNotice: false });
 		expect(decide({ via: "quote", quoted, mentioned: false, sender: C, links: [LB], capRejected: false })).toEqual({ d: "ignore" });
 		expect(decide({ via: "quote", quoted: null, mentioned: false, sender: C, links: [LA], capRejected: false })).toEqual({ d: "ignore" });
 	});
@@ -73,14 +73,14 @@ describe("decide: postback", () => {
 	const selecting = job({ s: "selecting", candidates: [A, B], tapAuthority: "requester" });
 
 	it("lets only the requester select", () => {
-		expect(decide({ via: "postback", data: { k: "sel", job: selecting.id, idx: 0 }, tapper: B, job: selecting, links: [LA, LB] })).toEqual({ d: "select", job: selecting.id, owner: A });
+		expect(decide({ via: "postback", data: { k: "sel", job: selecting.id, idx: 0 }, tapper: B, job: selecting, links: [LA, LB] })).toEqual({ d: "select", job: selecting.id, owner: LA });
 		expect(decide({ via: "postback", data: { k: "sel", job: selecting.id, idx: 0 }, tapper: C, job: selecting, links: [] })).toEqual({ d: "ignore" });
 		expect(decide({ via: "postback", data: { k: "sel", job: selecting.id, idx: 0 }, tapper: null, job: selecting, links: [] })).toEqual({ d: "ignore" });
 	});
 
 	it("lets anyone select when the chooser was opened for anyone", () => {
 		const open = job({ s: "selecting", candidates: [A, B], tapAuthority: "anyone" }, { kind: "member", userId: null });
-		expect(decide({ via: "postback", data: { k: "sel", job: open.id, idx: 1 }, tapper: C, job: open, links: [LA, LB] })).toEqual({ d: "select", job: open.id, owner: B });
+		expect(decide({ via: "postback", data: { k: "sel", job: open.id, idx: 1 }, tapper: C, job: open, links: [LA, LB] })).toEqual({ d: "select", job: open.id, owner: LB });
 	});
 
 	it("answers a sel for a bot that is no longer active in the group as stale", () => {
@@ -102,7 +102,7 @@ describe("decide: postback", () => {
 		const answered = job({ s: "delivered", answer: ANSWER, via: "inline" });
 		expect(decide({ via: "postback", data: { k: "btn", job: answered.id, idx: 0 }, tapper: C, job: answered, links: [LA, LB] })).toEqual({
 			d: "dispatch",
-			owner: A,
+			owner: LA,
 			parentRef: answered.ref,
 			button: { label: "金曜", value: "fri" },
 			capNotice: false,

@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { open, seal, signSession, verifySession } from "../../src/crypto/seal.ts";
-import { fitBotName, newJobId, newJobRef, parseBotName, parseJobId, parseJobRef } from "../../src/domain/ids.ts";
+import { fitBotName, newJobId, newJobRef, parseBotName, parseJobId, parseJobRef, parseSavedBotName } from "../../src/domain/ids.ts";
 import { stripSelfMentions } from "../../src/domain/mention.ts";
 import { GROUP_LINK_TTL_MS, groupExpiry, parseRetentionMode } from "../../src/domain/retention.ts";
 import { verifySignature } from "../../src/line/signature.ts";
 import { A, B } from "./fixtures.ts";
 
 describe("bot name", () => {
-	it("accepts 1 to 14 characters without LINE in any width or case", () => {
+	// 「のGrok Bot」is 9 characters, so 11 keeps the whole reply name inside LINE's 20.
+	it("accepts 1 to 11 characters without LINE in any width or case", () => {
 		expect(parseBotName("たくや")).toBe("たくや");
-		expect(parseBotName("あ".repeat(14))).not.toBeNull();
-		expect(parseBotName("あ".repeat(15))).toBeNull();
+		expect(parseBotName("あ".repeat(11))).not.toBeNull();
+		expect(parseBotName("あ".repeat(12))).toBeNull();
 		expect(parseBotName("  ")).toBeNull();
 		for (const bad of ["LINE", "myLine", "ＬＩＮＥ公式"]) expect(parseBotName(bad)).toBeNull();
 	});
@@ -23,6 +24,14 @@ describe("bot name", () => {
 	});
 });
 
+describe("a nickname saved under the old limit of 14", () => {
+	it("still reads back, so the owner's records keep working", () => {
+		expect(parseSavedBotName("あ".repeat(14))).toBe("あ".repeat(14));
+		expect(parseSavedBotName("あ".repeat(15))).toBeNull();
+		expect(parseSavedBotName("LINE")).toBeNull();
+	});
+});
+
 describe("fitting a LINE display name into the nickname field", () => {
 	it("keeps a name the rules already accept", () => {
 		expect(fitBotName("たくや")).toBe("たくや");
@@ -30,8 +39,8 @@ describe("fitting a LINE display name into the nickname field", () => {
 	});
 
 	it("cuts a long name down to the limit", () => {
-		expect(fitBotName("あ".repeat(30))).toBe("あ".repeat(14));
-		expect(fitBotName(`${"あ".repeat(13)} まつざき`)).toBe("あ".repeat(13));
+		expect(fitBotName("あ".repeat(30))).toBe("あ".repeat(11));
+		expect(fitBotName(`${"あ".repeat(10)} まつざき`)).toBe("あ".repeat(10));
 	});
 
 	it("flattens the characters the rules bar, rather than handing back a name that cannot be saved", () => {

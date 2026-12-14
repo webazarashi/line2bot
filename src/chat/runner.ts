@@ -1,6 +1,6 @@
 import { type AgentRegistry, type WakeResult, wakeAgent } from "../agents/adapter.ts";
 import type { Config } from "../config.ts";
-import type { BotName, JobId, JobRef, LineMessageId, LineUserId, TokenRowId } from "../domain/ids.ts";
+import type { JobId, JobRef, LineMessageId, LineUserId, TokenRowId } from "../domain/ids.ts";
 import { requesterUserId } from "../domain/job.ts";
 import {
 	answerMessages,
@@ -15,10 +15,11 @@ import {
 	pendingMessage,
 	REPLY_MESSAGES_MAX,
 	staleMessage,
+	stillPendingMessage,
 	welcomeMessage,
 } from "../domain/messages.ts";
-import { type Exchange, renderMuseRecord, renderPrompt } from "../domain/prompt.ts";
-import type { AgentKind, Job, JobEvent, JobReplyPurpose, JobRequest, UserSettings } from "../domain/types.ts";
+import { type Exchange, type PromptInput, renderMuseRecord, renderPrompt } from "../domain/prompt.ts";
+import type { AgentKind, Job, JobEvent, JobReplyPurpose, JobRequest, Speaker, UserSettings } from "../domain/types.ts";
 import type { LineApi } from "../line/api.ts";
 import { zConnectionFailure } from "../schemas.ts";
 import type { D1Store } from "../store/d1.ts";
@@ -26,7 +27,7 @@ import type { Claimed } from "./ledger.ts";
 
 export type ReplyBody =
 	| { kind: "job"; purpose: JobReplyPurpose; job: Job; token: TokenRowId }
-	| { kind: "chooser"; job: JobId; names: BotName[] }
+	| { kind: "chooser"; job: JobId; candidates: Speaker[] }
 	| { kind: "guide"; where: "dm" | "group" }
 	| { kind: "stale" }
 	| { kind: "welcome" }
@@ -73,21 +74,27 @@ function step(core: ChatCore, deps: Deps, item: Work): Promise<Work[]> {
 	}
 }
 
-async function botNameOf(store: D1Store, userId: LineUserId | null): Promise<BotName | null> {
-	const user = userId ? await store.getUser(userId) : null;
-	return user?.botName ?? null;
+/**
+ * Who the job's replies speak as. The nickname is read now, so a rename shows at once; the
+ * AI is the one the request went to.
+ */
+async function speakerOf(store: D1Store, job: Job): Promise<Speaker | null> {
+	if (!job.ownerId || !job.agent) return null;
+	const user = await store.getUser(job.ownerId);
+	return user ? { botName: user.botName, agent: job.agent } : null;
 }
 
 type Tagged = { message: LineMessage; job: JobId | null };
 
 async function jobMessages(deps: Deps, purpose: JobReplyPurpose, job: Job, quoteToken: string | null): Promise<LineMessage[]> {
-	const botName = await botNameOf(deps.store, job.ownerId);
+	const speaker = await speakerOf(deps.store, job);
 	const base = deps.config.publicBaseUrl;
 	const st = job.state;
-	if (purpose === "pending") return [pendingMessage(job.id, botName, base)];
-	if (st.s === "failed") return [failureMessage(st.reason, botName, { baseUrl: base, appUrl: deps.config.appUrl, toOwner: job.requester.kind === "owner" })];
+	if (purpose === "pending") return [pendingMessage(job.id, job.origin.kind === "group" ? "group" : "dm", speaker, base)];
+	if (purpose === "stillPending") return [stillPendingMessage(job.id, speaker, base)];
+	if (st.s === "failed") return [failureMessage(st.reason, speaker, { baseUrl: base, appUrl: deps.config.appUrl, toOwner: job.requester.kind === "owner" })];
 	if (st.s === "delivered" || st.s === "ready") {
-		return answerMessages({ job: job.id, answer: st.answer, botName, baseUrl: base, quoteToken: purpose === "answer" ? quoteToken : null, now: Date.now() });
+		return answerMessages({ job: job.id, answer: st.answer, speaker, baseUrl: base, quoteToken: purpose === "answer" ? quoteToken : null, now: Date.now() });
 	}
 	return [];
 }
@@ -99,7 +106,7 @@ async function bodyMessages(deps: Deps, plan: ReplyPlan): Promise<Tagged[]> {
 		case "job":
 			return (await jobMessages(deps, body.purpose, body.job, plan.quoteToken)).map((message) => ({ message, job: body.job.id }));
 		case "chooser":
-			return untagged([chooserMessage(body.job, body.names)]);
+			return untagged([chooserMessage(body.job, body.candidates)]);
 		case "guide":
 			return untagged([guideMessage(body.where, deps.config.appUrl)]);
 		case "stale":
@@ -118,7 +125,7 @@ async function sendReply(core: ChatCore, deps: Deps, plan: ReplyPlan): Promise<W
 	const shown: JobId[] = [];
 	for (const orphan of plan.orphans) {
 		if (tagged.length >= REPLY_MESSAGES_MAX) break;
-		tagged.push({ message: orphanMessage(orphan.id, await botNameOf(deps.store, orphan.ownerId), deps.config.publicBaseUrl), job: orphan.id });
+		tagged.push({ message: orphanMessage(orphan.id, await speakerOf(deps.store, orphan), deps.config.publicBaseUrl), job: orphan.id });
 		shown.push(orphan.id);
 	}
 	if (Date.now() >= plan.hardExpiry) return [];
@@ -193,6 +200,6 @@ async function groupGate(core: ChatCore, deps: Deps, job: Job, ownerId: LineUser
 /** Grok Bot's routine reads the instructions with the request; Muse only takes a record of it (renderMuseRecord). */
 export async function jobPrompt(store: D1Store, job: Job, owner: UserSettings, request: JobRequest, recent: Exchange[], kind: AgentKind): Promise<string> {
 	const link = job.origin.kind === "group" ? await store.getLink(job.origin.groupId, owner.userId, Date.now()) : null;
-	const input = { ref: job.ref, owner, requester: job.requester, origin: job.origin, request, groupPrompt: link?.groupPrompt ?? null, recent, receivedAt: job.createdAt };
+	const input: PromptInput = { ref: job.ref, owner, agent: kind, requester: job.requester, origin: job.origin, request, groupPrompt: link?.groupPrompt ?? null, recent, receivedAt: job.createdAt };
 	return kind === "muse" ? renderMuseRecord(input) : renderPrompt(input);
 }

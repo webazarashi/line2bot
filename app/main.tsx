@@ -20,9 +20,9 @@ type Route = { next: Step; back?: Step; label: string };
 const ONBOARDING: Step[] = ["profile", "permissions", "agent", "connect", "test"];
 
 // The nickname goes first, because `PUT /api/me/name` is where the `users` row is born and
-// every later save needs it. Permissions follow, because the agent picker, step 4 of connect
-// and the prompt all spell out the rules that follow from them. The picker itself saves
-// nothing, so it sits between the settings and the handoff that needs it.
+// every later save needs it. What other people may ask for follows, so both settings are
+// done before the agent is. The picker itself saves nothing, so it sits between the
+// settings and the handoff that needs it.
 const FIRST_RUN: Record<Step, Route> = {
 	intro: { next: "profile", label: "はじめる" },
 	profile: { next: "permissions", back: "intro", label: "保存して次へ" },

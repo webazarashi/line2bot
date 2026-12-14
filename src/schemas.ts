@@ -6,6 +6,7 @@ import {
 	parseLineGroupId,
 	parseLineMessageId,
 	parseLineUserId,
+	parseSavedBotName,
 	parseTokenRowId,
 	parseWebhookEventId,
 } from "./domain/ids.ts";
@@ -26,7 +27,10 @@ export const zJobId = branded(parseJobId, "job id");
 export const zJobRef = branded(parseJobRef, "job ref");
 export const zWebhookEventId = branded(parseWebhookEventId, "webhook event id");
 export const zLineMessageId = branded(parseLineMessageId, "LINE message id");
+/** A nickname the owner sends now. */
 export const zBotName = branded(parseBotName, "bot name");
+/** A nickname read back from D1 or a stored job. */
+export const zSavedBotName = branded(parseSavedBotName, "saved bot name");
 export const zTokenRowId = z.number().transform((n, ctx) => {
 	const value = parseTokenRowId(n);
 	if (value !== null) return value;

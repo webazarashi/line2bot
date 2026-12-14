@@ -71,8 +71,9 @@ export type AwaitingRecord = { ref: JobRef; record: string; createdAt: number };
 
 type Turn = { eventId: string; token: TokenInfo; origin: Origin; sender: LineUserId | null; links: ActiveLink[]; request: JobRequest; parent: Job | null };
 
-function isLinked(user: UserSettings | null): user is UserSettings {
-	return user !== null && user.status === "active" && user.agent !== null;
+/** The owner as a candidate to answer, or null while they have no AI or have blocked the account. */
+function linkOf(user: UserSettings | null): ActiveLink | null {
+	return user && user.status === "active" && user.agent ? { userId: user.userId, botName: user.botName, agent: user.agent } : null;
 }
 
 export class ChatDO extends DurableObject<Env> {
@@ -151,7 +152,7 @@ export class ChatDO extends DurableObject<Env> {
 		const job = this.jobByRef(ref);
 		if (!job || job.ownerId !== principal) return null;
 		const owner = job.request && (await this.ownerStillIn(job, principal)) ? await this.deps.store.getUser(principal) : null;
-		const prompt = owner && job.request ? await jobPrompt(this.deps.store, job, owner, job.request, this.exchanges(principal, job.createdAt), owner.agent ?? "grok") : null;
+		const prompt = owner && job.request ? await jobPrompt(this.deps.store, job, owner, job.request, this.exchanges(principal, job.createdAt), job.agent ?? owner.agent ?? "grok") : null;
 		return { prompt, state: job.state.s };
 	}
 
@@ -181,10 +182,11 @@ export class ChatDO extends DurableObject<Env> {
 
 	async createTestJob(owner: LineUserId): Promise<JobRef | null> {
 		this.ensureSchema();
-		if (!isLinked(await this.deps.store.getUser(owner))) return null;
+		const link = linkOf(await this.deps.store.getUser(owner));
+		if (!link) return null;
 		this.rememberChat(dmChatKey(owner));
 		const job = this.newJob({ origin: { kind: "miniapp" }, requester: { kind: "owner" }, request: { text: TEST_REQUEST }, candidates: [owner], tapAuthority: "requester" });
-		await this.runAndSchedule(this.apply(job.id, { e: "selected", owner, window: null }));
+		await this.runAndSchedule(this.apply(job.id, { e: "selected", owner: link, window: null }));
 		return job.ref;
 	}
 
@@ -364,16 +366,14 @@ export class ChatDO extends DurableObject<Env> {
 		const request: JobRequest = { text: ev.text, sourceMessageId: ev.messageId };
 		if (ev.chat.kind === "dm") {
 			const sender = ev.chat.userId;
-			const user = await store.getUser(sender);
-			const links = isLinked(user) ? [{ userId: sender, botName: user.botName }] : [];
-			const decision = decide({ via: "dm", sender, senderLinked: isLinked(user) });
-			return this.act(decision, { eventId, token, origin: { kind: "dm" }, sender, links, request, parent: null });
+			const link = linkOf(await store.getUser(sender));
+			return this.act(decide({ via: "dm", link }), { eventId, token, origin: { kind: "dm" }, sender, links: link ? [link] : [], request, parent: null });
 		}
 		const { groupId } = ev.chat;
 		const sender = ev.sender;
 		const now = Date.now();
 		let capRejected = false;
-		if (ev.mentioned && sender && isLinked(await store.getUser(sender))) {
+		if (ev.mentioned && sender && linkOf(await store.getUser(sender))) {
 			capRejected = (await store.registerLink(groupId, sender, now)) === "capped";
 		}
 		const links = await store.activeLinks(groupId, now);
@@ -403,8 +403,8 @@ export class ChatDO extends DurableObject<Env> {
 		let sender = ev.sender;
 		if (ev.chat.kind === "dm") {
 			sender = ev.chat.userId;
-			const user = await store.getUser(sender);
-			if (isLinked(user)) links = [{ userId: sender, botName: user.botName }];
+			const link = linkOf(await store.getUser(sender));
+			if (link) links = [link];
 		} else {
 			origin = { kind: "group", groupId: ev.chat.groupId };
 			if (data.k !== "pk") links = await store.activeLinks(ev.chat.groupId, Date.now());
@@ -440,14 +440,14 @@ export class ChatDO extends DurableObject<Env> {
 				if (decision.parentRef) request.parentRef = decision.parentRef;
 				if (decision.parentRef && parentAnswer) request.parentExcerpt = excerpt(answerDigest(parentAnswer, Date.now()));
 				if (decision.button) request.button = decision.button;
-				const job = this.newJob({ origin: turn.origin, requester: this.requester(turn), request, candidates: [decision.owner], tapAuthority: "requester" });
+				const job = this.newJob({ origin: turn.origin, requester: this.requester(turn), request, candidates: [decision.owner.userId], tapAuthority: "requester" });
 				work = this.apply(job.id, { e: "selected", owner: decision.owner, window });
 				break;
 			}
 			case "choose": {
 				const job = this.newJob({ origin: turn.origin, requester: this.requester(turn), request: turn.request, candidates: decision.candidates, tapAuthority: decision.tapAuthority });
-				const names = decision.candidates.flatMap((id) => turn.links.filter((l) => l.userId === id).map((l) => l.botName));
-				work = this.claimReply(token.id, "chooser", { kind: "chooser", job: job.id, names }, decision.capNotice);
+				const candidates = decision.candidates.flatMap((id) => turn.links.filter((l) => l.userId === id).map(({ botName, agent }) => ({ botName, agent })));
+				work = this.claimReply(token.id, "chooser", { kind: "chooser", job: job.id, candidates }, decision.capNotice);
 				break;
 			}
 		}

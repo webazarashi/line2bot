@@ -12,6 +12,7 @@ import type {
 	TestStartView,
 	TestView,
 } from "../src/api/contract.ts";
+import { BOT_NAME_MAX } from "../src/domain/ids.ts";
 
 export class ApiFailure extends Error {
 	constructor(
@@ -68,7 +69,7 @@ export const api = {
 
 // What happened, then what to do about it.
 const FIELD_TEXT: Record<string, string> = {
-	botName: "ニックネームが使えません。1〜14文字で、「LINE」を含まない名前にしてください。",
+	botName: `ニックネームが使えません。1〜${BOT_NAME_MAX}文字で、「LINE」を含まない名前にしてください。`,
 	webhookKey: "キーが見つかりません。crsr_ で始まるキーを貼り付けてください。",
 	groupPrompt: "指示が長すぎます。500文字までにしてください。",
 	webhookUrl: "この URL は Grok Bot のルーティンのものではありません。ルーティンの Webhook 欄にある POST 先の URL を貼り付けてください。",

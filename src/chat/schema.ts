@@ -6,13 +6,14 @@ import { type InboundEvent, inboundEventSchema } from "../line/parse.ts";
 import {
 	zAgentAnswer,
 	zAgentButton,
-	zBotName,
+	zAgentKind,
 	zFailReason,
 	zJobId,
 	zJobRef,
 	zLineGroupId,
 	zLineMessageId,
 	zLineUserId,
+	zSavedBotName,
 	zTokenRowId,
 } from "../schemas.ts";
 
@@ -81,7 +82,7 @@ const zOrigin = z.discriminatedUnion("kind", [
 
 const zRequester = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("owner") }),
-	z.object({ kind: z.literal("linked"), userId: zLineUserId, botName: zBotName }),
+	z.object({ kind: z.literal("linked"), userId: zLineUserId, botName: zSavedBotName }),
 	z.object({ kind: z.literal("member"), userId: zLineUserId.nullable() }),
 ]);
 
@@ -101,6 +102,8 @@ const zJob = z.object({
 	origin: zOrigin,
 	requester: zRequester,
 	ownerId: zLineUserId.nullable(),
+	/** Jobs saved before the AI was recorded read back as not knowing it. */
+	agent: zAgentKind.nullable().default(null),
 	request: z
 		.object({
 			text: z.string(),

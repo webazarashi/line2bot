@@ -65,7 +65,7 @@ describe("D1Store", () => {
 		const a = user(userId(6), "A");
 		await store.putUser(a, NOW);
 		await store.registerLink(g, a.userId, NOW);
-		expect(await store.activeLinks(g, NOW + GROUP_LINK_TTL_MS - 1)).toEqual([{ userId: a.userId, botName: a.botName }]);
+		expect(await store.activeLinks(g, NOW + GROUP_LINK_TTL_MS - 1)).toEqual([{ userId: a.userId, botName: a.botName, agent: "grok" }]);
 		expect(await store.activeLinks(g, NOW + GROUP_LINK_TTL_MS)).toEqual([]);
 		await store.purgeExpired(NOW + GROUP_LINK_TTL_MS);
 		expect(await store.getLink(g, a.userId, 0)).toBeNull();

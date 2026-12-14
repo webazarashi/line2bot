@@ -134,14 +134,25 @@ describe("/api/me", () => {
 		expect((await (await freshDb()).getUser(user))?.status).toBe("blocked");
 	});
 
-	it("rejects a bot name over 14 characters or containing LINE, and ignores an icon an old client sends", async () => {
+	it("rejects a bot name over 11 characters or containing LINE, and ignores an icon an old client sends", async () => {
 		fakeNetwork();
 		const session = await login(userId(0xb5));
 		const put = (patch: object) => api("PUT", "/api/me/name", { session, body: { botName: "たくや", ...patch } });
-		expect(await put({ botName: "あ".repeat(15) })).toEqual({ status: 400, json: { error: "invalid_body", field: "botName" } });
-		expect((await put({ botName: "あ".repeat(14) })).status).toBe(200);
+		expect(await put({ botName: "あ".repeat(12) })).toEqual({ status: 400, json: { error: "invalid_body", field: "botName" } });
+		expect((await put({ botName: "あ".repeat(11) })).status).toBe(200);
 		expect(await put({ botName: "ＬＩＮＥ係" })).toEqual({ status: 400, json: { error: "invalid_body", field: "botName" } });
 		expect((await put({ icon: "pink" })).status).toBe(200);
+	});
+
+	it("still reads back a 14-character name saved before the limit came down", async () => {
+		fakeNetwork();
+		const user = userId(0xb8);
+		const session = await onboard(user);
+		const long = "あ".repeat(14);
+		await env.DB.prepare("UPDATE users SET bot_name = ? WHERE user_id = ?").bind(long, user).run();
+		const me = await api("GET", "/api/me", { session });
+		expect(me.status).toBe(200);
+		expect(me.json.botName).toBe(long);
 	});
 
 	it("links Grok after settings, never echoes the key, and asks for settings first", async () => {
@@ -347,7 +358,7 @@ describe("Grok wake failures", () => {
 		const g = groupId(0xbe);
 		const session = await onboard(a);
 		await api("PUT", "/api/me/connection", { session, body: GROK });
-		const ownerText = `たくやさんのbotは今は使えません。設定を確かめてください。\n${config.appUrl}`;
+		const ownerText = `たくやのGrok Botは今は使えません。設定を確かめてください。\n${config.appUrl}`;
 
 		net.setGrokStatus(401);
 		await postWebhook(groupMention(g, a, "明日は？", "rt-f1"));
@@ -355,7 +366,7 @@ describe("Grok wake failures", () => {
 		await postWebhook(groupMention(g, userId(0xbf), "Aさんの予定は？", "rt-f2"));
 		await runAlarm(`g:${g}`);
 		expect(net.wakeCalls()).toHaveLength(2);
-		expect(lineTexts(net).filter((t) => t?.startsWith("たくやさんのbot"))).toEqual([ownerText, "たくやさんのbotは今は使えません。"]);
+		expect(lineTexts(net).filter((t) => t?.startsWith("たくやのGrok Bot"))).toEqual([ownerText, "たくやのGrok Botは今は使えません。"]);
 		expect((await api("GET", "/api/me", { session })).json.wakeFailure).toEqual({ reason: "agent_key_invalid", at: base });
 
 		net.setGrokStatus(200);

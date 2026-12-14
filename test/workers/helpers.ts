@@ -5,9 +5,9 @@ import {
 	type BotName,
 	type LineGroupId,
 	type LineUserId,
-	parseBotName,
 	parseLineGroupId,
 	parseLineUserId,
+	parseSavedBotName,
 } from "../../src/domain/ids.ts";
 import type { Permissions } from "../../src/domain/permissions.ts";
 import type { AgentKind, UserSettings } from "../../src/domain/types.ts";
@@ -20,7 +20,8 @@ function must<T>(value: T | null, what: string): T {
 
 export const userId = (n: number): LineUserId => must(parseLineUserId(`U${n.toString(16).padStart(32, "0")}`), String(n));
 export const groupId = (n: number): LineGroupId => must(parseLineGroupId(`C${n.toString(16).padStart(32, "0")}`), String(n));
-export const botName = (s: string): BotName => must(parseBotName(s), s);
+/** Any nickname D1 may hold, a long one saved before the limit came down to 11 included. */
+export const botName = (s: string): BotName => must(parseSavedBotName(s), s);
 
 export const config = parseConfig(env);
 

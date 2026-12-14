@@ -213,10 +213,11 @@ describe("the send tools", () => {
 		expect(net.wakes().at(-2)?.prompt).toContain("この依頼の依頼者は持ち主自身です。");
 		expect(net.wakes().at(-1)?.prompt).toContain("この依頼の依頼者は持ち主ではありません。");
 
+		// A group already heard「考えています」on each reply token, so both answers wait for [結果を見る].
 		const sentBefore = net.replies().length;
-		expect((await callTool(token, SEND_TOOL, { request_id: guestRef, text: "駅前の店です" })).structuredContent).toEqual({ status: "delivered" });
-		expect((await callTool(token, SEND_TOOL, { request_id: ownRef, text: "10時から会議です" })).structuredContent).toEqual({ status: "delivered" });
-		expect(net.replies()).toHaveLength(sentBefore + 2);
+		expect((await callTool(token, SEND_TOOL, { request_id: guestRef, text: "駅前の店です" })).structuredContent).toEqual({ status: "queued_for_pickup" });
+		expect((await callTool(token, SEND_TOOL, { request_id: ownRef, text: "10時から会議です" })).structuredContent).toEqual({ status: "queued_for_pickup" });
+		expect(net.replies()).toHaveLength(sentBefore);
 	});
 
 	it("rejects another user's request_id and an unknown one without replying", async () => {

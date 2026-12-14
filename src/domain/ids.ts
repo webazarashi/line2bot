@@ -20,7 +20,13 @@ const WATCH_KEY = /^[a-z2-7]{32}$/;
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
 
-export const BOT_NAME_MAX = 14;
+/**
+ * The longest nickname an owner can choose. A reply is signed「<nickname>のGrok Bot」, and
+ * LINE takes 20 characters for that name, so 9 go to「のGrok Bot」.
+ */
+export const BOT_NAME_MAX = 11;
+/** Nicknames saved while the limit was 14 still read back; the reply's name shortens them. */
+const SAVED_BOT_NAME_MAX = 14;
 
 export function parseLineUserId(s: string): LineUserId | null {
 	return USER_ID.test(s) ? (s as LineUserId) : null;
@@ -70,13 +76,23 @@ export function includesLine(s: string): boolean {
 	return s.normalize("NFKC").toUpperCase().includes("LINE");
 }
 
-export function parseBotName(s: string): BotName | null {
+function parseName(s: string, max: number): BotName | null {
 	const name = s.trim();
 	const length = [...name].length;
-	if (length < 1 || length > BOT_NAME_MAX) return null;
+	if (length < 1 || length > max) return null;
 	if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name)) return null;
 	if (includesLine(name)) return null;
 	return name as BotName;
+}
+
+/** A nickname the owner is choosing now. */
+export function parseBotName(s: string): BotName | null {
+	return parseName(s, BOT_NAME_MAX);
+}
+
+/** A nickname read back from storage, which may predate the shorter limit. */
+export function parseSavedBotName(s: string): BotName | null {
+	return parseName(s, SAVED_BOT_NAME_MAX);
 }
 
 /**

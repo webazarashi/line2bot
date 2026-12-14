@@ -1,5 +1,7 @@
-import type { FakeAgent } from "./fake-agent.ts";
-import { postbacks, type FakeLine, type Postback, type ReplyCall } from "./fake-line.ts";
+import { SEND_TOOL } from "../../src/domain/types.ts";
+import type { FakeAgent, McpOutcome } from "./fake-agent.ts";
+import { postbacks, type FakeLine, type Postback, type ReplyCall, type Source, type WebhookEvent } from "./fake-line.ts";
+import { waitFor } from "./http.ts";
 
 export type Ctx = {
 	line: FakeLine;
@@ -18,9 +20,12 @@ export function check(condition: unknown, message: string): asserts condition {
 	if (!condition) throw new Error(message);
 }
 
-export function botLabel(botName: string): string {
-	return `${botName}さんのbot`;
+/** The name a reply speaks with: 「たくやのGrok Bot」. The fake agent's routines are all Grok Bot. */
+export function botLabel(botName: string, agent: "Muse" | "Grok Bot" = "Grok Bot"): string {
+	return `${botName}の${agent}`;
 }
+
+const SPEAKER = /^.+の(Muse|Grok Bot)$/;
 
 export class AppClient {
 	readonly base: string;
@@ -105,6 +110,30 @@ export function mentions(call: ReplyCall | undefined, needle: string): boolean {
 	return JSON.stringify(call?.messages ?? []).includes(needle);
 }
 
+export const GROUP_ACK = "が考えています。1分ほどしたら［結果を見る］を押してください。";
+
+/**
+ * A group hears at once that the AI has the request, with [結果を見る]. Once the agent has
+ * sent its answer, `presser` taps the button and the answer comes back on that tap.
+ */
+export async function answerOnPickup(
+	ctx: Ctx,
+	event: WebhookEvent,
+	presser: Source,
+	sent: () => McpOutcome | null | undefined,
+	label: string,
+): Promise<{ ack: ReplyCall; answer: ReplyCall }> {
+	const settle = ctx.replyWindowMs + 4000;
+	const ack = await waitFor(`${label}: the acknowledgement`, () => ctx.line.delivered(event), settle);
+	check(mentions(ack, GROUP_ACK), `${label}: want 「…${GROUP_ACK}」 first, got ${JSON.stringify(ack.messages)}`);
+	const pickup = button(ack, PICKUP_LABEL);
+	const outcome = await waitFor(`${label}: the agent to call ${SEND_TOOL}`, sent, 15_000);
+	check(outcome.status === "queued_for_pickup", `${label}: ${SEND_TOOL} returned ${JSON.stringify(outcome)}, want queued_for_pickup`);
+	const press = ctx.line.postback(presser, pickup.data);
+	await ctx.line.send([press]);
+	return { ack, answer: await waitFor(`${label}: the answer on [${PICKUP_LABEL}]`, () => ctx.line.delivered(press), settle) };
+}
+
 export type Marks = { replies: number; calls: number; runs: number };
 
 export function mark(ctx: Ctx): Marks {
@@ -121,7 +150,7 @@ export function checkInvariants(ctx: Ctx, since: Marks): void {
 		if (call.status !== 200) problems.push(`reply failed (${call.error}) on token ${call.replyToken}`);
 		for (const message of call.messages) {
 			const name = message.sender?.name;
-			if (name !== undefined && !/^.{1,14}さんのbot$/.test(name)) problems.push(`sender.name "${name}" is not "<name>さんのbot"`);
+			if (name !== undefined && (!SPEAKER.test(name) || name.length > 20)) problems.push(`sender.name "${name}" is not "<name>のMuse|Grok Bot" within 20`);
 		}
 	}
 	for (const call of ctx.line.calls.slice(since.calls)) {
