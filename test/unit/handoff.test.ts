@@ -74,6 +74,7 @@ describe("the Grok prompt", () => {
 		expect(reply).toContain(SEND_TOOL);
 		expect(reply).toContain("request_id");
 		expect(reply).toContain("チャットへの報告だけで終わらせない");
+		expect(reply).toContain("予定の追加・変更・取り消し・招待を終えたら、reply_to_line に card（type: event）を付けて送ってください。");
 		expect(privacy).toContain("持ち主の個人情報");
 		expect(scope).toContain("権限");
 		expect(scope).toContain("グループ別の指示");
@@ -235,6 +236,7 @@ describe("the Muse prompt", () => {
 		expect(rules).toContain("「依頼者区分」が「その他」");
 		expect(rules).toContain("「権限範囲」");
 		expect(rules).toContain("buttons");
+		expect(rules).toContain(`${SEND_TOOL} に card（type: event）を付けて送ってください。`);
 	});
 });
 
