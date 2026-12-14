@@ -9,14 +9,16 @@ const BASE = "https://line2bot.com";
 const APP = "https://miniapp.line.me/app";
 const job = jobId("A");
 
+const NOW = Date.UTC(2026, 11, 14, 3, 0);
+
 function actions(message: LineMessage | undefined) {
 	if (message?.type !== "flex") throw new Error("not a flex message");
-	return (message.contents.footer?.contents ?? []).flatMap((b) => (b.action.type === "postback" ? [b.action] : []));
+	return (message.contents.footer?.contents ?? []).flatMap((b) => ("action" in b && b.action.type === "postback" ? [b.action] : []));
 }
 
 describe("messages", () => {
 	it("signs answers as the owner's bot with the shared bot avatar and quotes the request", () => {
-		const [text] = answerMessages({ job, answer: { text: "了解です", buttons: [] }, botName: owner, baseUrl: BASE, quoteToken: "qt-1" });
+		const [text] = answerMessages({ job, answer: { text: "了解です", buttons: [] }, botName: owner, baseUrl: BASE, quoteToken: "qt-1", now: NOW });
 		expect(text).toEqual({
 			type: "text",
 			text: "了解です",
@@ -27,13 +29,13 @@ describe("messages", () => {
 
 	it("keeps the sender name within LINE's 20 characters for the longest bot name", () => {
 		const longest = botName("あ".repeat(14));
-		const [text] = answerMessages({ job, answer: { text: "x", buttons: [] }, botName: longest, baseUrl: BASE, quoteToken: null });
+		const [text] = answerMessages({ job, answer: { text: "x", buttons: [] }, botName: longest, baseUrl: BASE, quoteToken: null, now: NOW });
 		expect(text?.sender?.name.length).toBeLessThanOrEqual(20);
 	});
 
 	it("turns agent buttons into a Flex bubble of postbacks that show the tap in the chat", () => {
 		const answer = { text: "どれにする？", buttons: [{ label: "金曜", value: "fri" }, { label: "土曜", value: "sat" }] };
-		const messages = answerMessages({ job, answer, botName: owner, baseUrl: BASE, quoteToken: null });
+		const messages = answerMessages({ job, answer, botName: owner, baseUrl: BASE, quoteToken: null, now: NOW });
 		expect(messages).toHaveLength(2);
 		const acts = actions(messages[1]);
 		expect(acts.map((a) => [a.label, a.displayText, decodePostback(a.data)])).toEqual([

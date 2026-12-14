@@ -49,9 +49,27 @@ export type Requester =
 	| { kind: "member"; userId: LineUserId | null };
 
 export type AgentButton = { label: string; value: string };
-export type AgentAnswer = { text: string; buttons: AgentButton[] };
+export type AgentAnswer = { text: string; buttons: AgentButton[]; card?: AnswerCard };
 export const ANSWER_TEXT_MAX = 4500;
 export const ANSWER_BUTTONS_MAX = 4;
+
+/** What the agent just did to a calendar event, read off the card's top line. */
+export type EventStatus = "created" | "updated" | "canceled" | "invited";
+export const EVENT_STATUSES = ["created", "updated", "canceled", "invited"] as const satisfies readonly EventStatus[];
+/**
+ * When the event happens, parsed once from the agent's ISO 8601. An all-day event keeps
+ * its days (YYYY-MM-DD) and an end that is the last day itself; a timed one keeps instants.
+ * An end equal to the start is dropped, so a missing end is the only "no end".
+ */
+export type EventWhen = { allDay: true; start: string; end?: string } | { allDay: false; start: number; end?: number };
+export type EventCard = { type: "event"; status: EventStatus; title: string; when: EventWhen; location?: string; note?: string; url?: string };
+/** The cards an answer can carry. One kind so far. */
+export type AnswerCard = EventCard;
+export const EVENT_TITLE_MAX = 80;
+export const EVENT_LOCATION_MAX = 100;
+export const EVENT_NOTE_MAX = 200;
+/** LINE takes a 10,000-character URI; a calendar link this long is a mistake. */
+export const EVENT_URL_MAX = 1000;
 
 export type ConnectionFailure = "agent_key_invalid" | "agent_paused";
 export type WakeFailure = { reason: ConnectionFailure; at: number };

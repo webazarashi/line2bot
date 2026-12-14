@@ -87,7 +87,7 @@ async function jobMessages(deps: Deps, purpose: JobReplyPurpose, job: Job, quote
 	if (purpose === "pending") return [pendingMessage(job.id, botName, base)];
 	if (st.s === "failed") return [failureMessage(st.reason, botName, { baseUrl: base, appUrl: deps.config.appUrl, toOwner: job.requester.kind === "owner" })];
 	if (st.s === "delivered" || st.s === "ready") {
-		return answerMessages({ job: job.id, answer: st.answer, botName, baseUrl: base, quoteToken: purpose === "answer" ? quoteToken : null });
+		return answerMessages({ job: job.id, answer: st.answer, botName, baseUrl: base, quoteToken: purpose === "answer" ? quoteToken : null, now: Date.now() });
 	}
 	return [];
 }

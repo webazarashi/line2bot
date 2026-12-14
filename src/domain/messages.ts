@@ -1,4 +1,20 @@
+import { cardSummary } from "./card.ts";
+import {
+	clipUnits,
+	eventBubble,
+	type FlexBubble,
+	type FlexButton,
+	fitsBubble,
+	linkButtons,
+	type PostbackAction,
+	postbackButton,
+	textBubble,
+	textComponents,
+	uriButton,
+	withFooter,
+} from "./flex.ts";
 import type { BotName, JobId } from "./ids.ts";
+import { isStructured, parseMarkdown, plainText } from "./markdown.ts";
 import { encodePostback } from "./postback.ts";
 import type { AgentAnswer, FailReason } from "./types.ts";
 
@@ -6,17 +22,6 @@ import type { AgentAnswer, FailReason } from "./types.ts";
 export const BOT_ICON_PATH = "/icons/bot.png";
 
 export type Sender = { name: string; iconUrl: string };
-export type PostbackAction = { type: "postback"; label: string; data: string; displayText?: string };
-export type FlexBubble = {
-	type: "bubble";
-	body: { type: "box"; layout: "vertical"; contents: { type: "text"; text: string; wrap: true }[] };
-	footer?: {
-		type: "box";
-		layout: "vertical";
-		spacing: "sm";
-		contents: { type: "button"; style: "secondary"; height: "sm"; action: PostbackAction }[];
-	};
-};
 /** The welcome card sent on follow. Only the parts of the Flex schema it uses. */
 export type WelcomeBubble = {
 	type: "bubble";
@@ -58,7 +63,8 @@ export type LineMessage =
 	| { type: "flex"; altText: string; contents: FlexBubble | WelcomeBubble; sender?: Sender };
 
 export const REPLY_MESSAGES_MAX = 5;
-const ALT_TEXT_MAX = 400;
+/** LINE's limit for the text a Flex message shows in notifications, the chat list and quotes. */
+const ALT_TEXT_MAX = 1500;
 
 export function botLabel(botName: BotName): string {
 	return `${botName}さんのbot`;
@@ -72,21 +78,18 @@ export function senderOf(botName: BotName | null, baseUrl: string): Sender | und
 	return botName ? { name: botLabel(botName), iconUrl: `${baseUrl}${BOT_ICON_PATH}` } : undefined;
 }
 
+function flex(contents: FlexBubble, altText: string, sender: Sender | undefined): LineMessage {
+	const message: LineMessage = { type: "flex", altText: clipUnits(altText, ALT_TEXT_MAX), contents };
+	if (sender) message.sender = sender;
+	return message;
+}
+
+function plainBubble(text: string, buttons: FlexButton[]): FlexBubble {
+	return withFooter({ type: "bubble", body: { type: "box", layout: "vertical", contents: [{ type: "text", text, wrap: true }] } }, buttons);
+}
+
 function bubble(text: string, actions: PostbackAction[], sender: Sender | undefined): LineMessage {
-	const contents: FlexBubble = {
-		type: "bubble",
-		body: { type: "box", layout: "vertical", contents: [{ type: "text", text, wrap: true }] },
-	};
-	if (actions.length > 0) {
-		contents.footer = {
-			type: "box",
-			layout: "vertical",
-			spacing: "sm",
-			contents: actions.map((action) => ({ type: "button", style: "secondary", height: "sm", action })),
-		};
-	}
-	const altText = [...text].slice(0, ALT_TEXT_MAX).join("");
-	return sender ? { type: "flex", altText, contents, sender } : { type: "flex", altText, contents };
+	return flex(plainBubble(text, actions.map(postbackButton)), text, sender);
 }
 
 function text(body: string, sender: Sender | undefined, quoteToken?: string): LineMessage {
@@ -96,25 +99,42 @@ function text(body: string, sender: Sender | undefined, quoteToken?: string): Li
 	return message;
 }
 
+/**
+ * One card when the answer is worth one, plain text otherwise, never more than two messages.
+ * - An event card is always a card. The answer's text goes in under it when it fits; when it
+ *   does not (too big, or a link that cannot be a button), it goes out as its own text.
+ * - Text with headings or lists becomes a card when it fits, and stays text when it does not.
+ * - Plain text loses its Markdown marks and keeps the quote of the request. LINE quotes only
+ *   text, so a card goes out unquoted. Buttons ride in the card, or in a card after the text.
+ */
 export function answerMessages(args: {
 	job: JobId;
 	answer: AgentAnswer;
 	botName: BotName | null;
 	baseUrl: string;
 	quoteToken: string | null;
+	now: number;
 }): LineMessage[] {
+	const { answer, now } = args;
 	const sender = senderOf(args.botName, args.baseUrl);
-	const messages = [text(args.answer.text, sender, args.quoteToken ?? undefined)];
-	if (args.answer.buttons.length > 0) {
-		const actions: PostbackAction[] = args.answer.buttons.map((b, idx) => ({
-			type: "postback",
-			label: b.label,
-			data: encodePostback({ k: "btn", job: args.job, idx }),
-			displayText: b.label,
-		}));
-		messages.push(bubble("ボタンで選べます", actions, sender));
+	const doc = parseMarkdown(answer.text);
+	const plain = text(plainText(doc) || answer.text, sender, args.quoteToken ?? undefined);
+	const choices = answer.buttons.map((b, idx) =>
+		postbackButton({ type: "postback", label: b.label, data: encodePostback({ k: "btn", job: args.job, idx }), displayText: b.label }),
+	);
+	const links = linkButtons(doc);
+	if (answer.card) {
+		const opener = answer.card.url ? [uriButton("カレンダーで開く", answer.card.url)] : [];
+		const summary = cardSummary(answer.card, now);
+		const whole = links && eventBubble(answer.card, now, textComponents(doc.blocks, "sm"), [...opener, ...links, ...choices]);
+		if (whole && fitsBubble(whole)) return [flex(whole, summary, sender)];
+		return [plain, flex(eventBubble(answer.card, now, [], [...opener, ...choices]), summary, sender)];
 	}
-	return messages;
+	if (links && isStructured(doc)) {
+		const whole = textBubble(doc.blocks, [...links, ...choices]);
+		if (fitsBubble(whole)) return [flex(whole, plainText(doc), sender)];
+	}
+	return choices.length > 0 ? [plain, flex(plainBubble("ボタンで選べます", choices), "ボタンで選べます", sender)] : [plain];
 }
 
 function pickupAction(job: JobId): PostbackAction {
