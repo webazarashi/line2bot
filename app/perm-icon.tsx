@@ -1,9 +1,9 @@
 import type { Access } from "../src/domain/permissions.ts";
 
 /**
- * The Grok Bot mark in LINE green, one pose per level: shaking its head, blinking, or
- * looking over a laptop it sits behind. Drawn inline rather than loaded, so the CSS can move
- * its parts. Decorative, because the level's label sits right beside it.
+ * The Grok Bot mark, one pose per level: shaking its head under a ban sign, blinking, or
+ * looking over a laptop it sits behind. Drawn inline rather than loaded, so the CSS can colour
+ * and move its parts. Decorative, because the level's label sits right beside it.
  */
 export function PermIcon({ level }: { level: Access }) {
 	return (
@@ -20,6 +20,18 @@ export function PermIcon({ level }: { level: Access }) {
 					<rect x={13} y={27} width={22} height={13.5} rx={2} />
 					<rect x={10} y={40.5} width={28} height={2.5} rx={1.25} />
 				</g>
+			)}
+			{level === "none" && (
+				<>
+					<g class="perm-ban-halo">
+						<circle cx={24} cy={24} r={20} />
+						<path d="M9.9 9.9 38.1 38.1" />
+					</g>
+					<g class="perm-ban">
+						<circle cx={24} cy={24} r={20} />
+						<path d="M9.9 9.9 38.1 38.1" />
+					</g>
+				</>
 			)}
 		</svg>
 	);
