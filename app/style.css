@@ -831,8 +831,40 @@ textarea {
 	counter-increment: step;
 }
 
-.steps > li > h2::before {
+.steps > li > h2::before,
+.steps > li > .optional > summary > h2::before {
 	content: counter(step) ". " / "";
+}
+
+/* The whole row opens it, so the tap target is the row, not the words. */
+.optional > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-block-size: var(--tap-min);
+	cursor: pointer;
+	list-style: none;
+}
+
+.optional > summary::-webkit-details-marker {
+	display: none;
+}
+
+.optional > summary::after {
+	content: "＋" / "";
+	flex: none;
+	color: var(--text-sub);
+	font-size: var(--fs-head);
+	font-weight: 700;
+}
+
+.optional[open] > summary::after {
+	content: "−" / "";
+}
+
+.optional[open] > summary {
+	margin-block-end: 12px;
 }
 
 /* Numbered sub-steps inside one step, where the owner clicks through another app. */

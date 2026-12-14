@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { type MeView, RELAY_CODE_TTL_MS, type RelayCodeView } from "../src/api/contract.ts";
 import type { AgentKind } from "../src/domain/types.ts";
@@ -59,6 +60,18 @@ function PasteField({ label, hint, value, onInput }: { label: string; hint: stri
 			</p>
 			<textarea id="handback" name="handback" rows={4} value={value} aria-describedby="handback-help" onInput={(e) => onInput(e.currentTarget.value)} />
 		</div>
+	);
+}
+
+/** A step the owner may skip: the prompt already asked the agent to do it. Starts closed. */
+function Optional(props: { title: string; children: ComponentChildren }) {
+	return (
+		<details class="optional">
+			<summary>
+				<h2>{props.title}</h2>
+			</summary>
+			<div class="stack">{props.children}</div>
+		</details>
 	);
 }
 
@@ -128,12 +141,13 @@ export function GrokConnect({ nav, me, onMe }: ConnectProps) {
 					</form>
 				</li>
 				<li>
-					<h2>許可の設定を確かめる</h2>
-					<p>プロンプトで Grok Bot にも頼んでいますが、できていないことがあります。次のとおりになっているか確かめてください。</p>
-					<AgentSetup kind="grok" permissions={me.permissions} botName={me.botName} />
-					<Note tone="warn" title="確認は30分で期限が切れます">
-						許可していない操作の確認を出したまま30分たつと、その回答は LINE に届きません。確認が来たら早めに答えてください。
-					</Note>
+					<Optional title="許可の設定を確かめる（任意）">
+						<p>プロンプトで Grok Bot にも頼んでいますが、できていないことがあります。次のとおりになっているか確かめてください。</p>
+						<AgentSetup kind="grok" permissions={me.permissions} botName={me.botName} />
+						<Note tone="warn" title="確認は30分で期限が切れます">
+							許可していない操作の確認を出したまま30分たつと、その回答は LINE に届きません。確認が来たら早めに答えてください。
+						</Note>
+					</Optional>
 				</li>
 			</ol>
 			<Footer nav={nav} ready={saved} hint={copied ? "Grok Bot の返事を貼り付けて保存してください。" : "プロンプトを作ってコピーしてください。"} />
@@ -249,9 +263,10 @@ export function MuseConnect({ nav, me, onMe }: ConnectProps) {
 					</form>
 				</li>
 				<li>
-					<h2>許可の設定を確かめる</h2>
-					<p>プロンプトで Muse にも頼んでいますが、できていないことがあります。次のとおりになっているか確かめてください。</p>
-					<AgentSetup kind="muse" permissions={me.permissions} botName={me.botName} />
+					<Optional title="許可の設定を確かめる（任意）">
+						<p>プロンプトで Muse にも頼んでいますが、できていないことがあります。次のとおりになっているか確かめてください。</p>
+						<AgentSetup kind="muse" permissions={me.permissions} botName={me.botName} />
+					</Optional>
 				</li>
 			</ol>
 			<Footer nav={nav} ready={saved} hint={copied ? "Muse の返事を貼り付けて保存してください。" : "プロンプトを作ってコピーしてください。"} />
