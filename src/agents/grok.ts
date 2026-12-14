@@ -56,7 +56,7 @@ export function grokAdapter(hosts: readonly string[]): AgentAdapter<"grok"> {
 			}
 			const text = await res.text().catch(() => "");
 			const accepted = res.status === 200 ? acceptedRun.safeParse(jsonOf(text)) : null;
-			if (accepted?.success) return { ok: true, runRef: accepted.data.runUuid ?? null, thread: null };
+			if (accepted?.success) return { ok: true, runRef: accepted.data.runUuid ?? null };
 			if (res.status === 429) return { ok: false, retry: false, reason: "agent_busy" };
 			if (res.status === 401) return { ok: false, retry: false, reason: "agent_key_invalid" };
 			if (res.status === 400) return { ok: false, retry: false, reason: RATE_LIMITED.test(text) ? "agent_busy" : "agent_paused" };

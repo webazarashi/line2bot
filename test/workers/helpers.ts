@@ -36,6 +36,5 @@ export function user(id: LineUserId, name: string, agent: AgentKind | null = "gr
 		permissions,
 		status: "active",
 		agent,
-		relayLocal: null,
 	};
 }

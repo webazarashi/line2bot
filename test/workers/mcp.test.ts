@@ -1,10 +1,9 @@
-import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { SEND_TOOL } from "../../src/domain/types.ts";
 import type { LineUserId } from "../../src/domain/ids.ts";
 import { issueMcpToken } from "../../src/mcp/tokens.ts";
-import { dmText, env, fakeNetwork, groupMention, linkedUser, postWebhook, runAlarm } from "./fakes.ts";
+import { callTool, dmText, env, fakeNetwork, groupMention, linkedUser, postWebhook, rpc, runAlarm } from "./fakes.ts";
 import { config, freshDb, groupId, userId } from "./helpers.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -20,29 +19,6 @@ afterEach(() => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 });
-
-const toolResult = z.object({
-	result: z.object({
-		structuredContent: z.record(z.string(), z.unknown()).optional(),
-		content: z.array(z.object({ type: z.string(), text: z.string() })),
-		isError: z.boolean().optional(),
-	}),
-});
-
-function rpc(token: string | null, body: unknown, extra: Record<string, string> = {}): Promise<Response> {
-	const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...extra };
-	if (token) headers.authorization = `Bearer ${token}`;
-	return exports.default.fetch("https://line2bot.test/mcp", { method: "POST", headers, body: JSON.stringify(body) });
-}
-
-async function callTool(token: string, name: string, args: Record<string, unknown>) {
-	const res = await rpc(token, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
-	expect(res.status).toBe(200);
-	const data = (await res.text()).split("\n").find((line) => line.startsWith("data: ")) ?? "data: null";
-	const { result } = toolResult.parse(JSON.parse(data.slice("data: ".length)));
-	if (!result.isError) expect(JSON.parse(result.content[0]?.text ?? "null")).toEqual(result.structuredContent);
-	return result;
-}
 
 async function ownerWithToken(id: LineUserId, name: string): Promise<string> {
 	await linkedUser(id, name);
@@ -106,7 +82,7 @@ describe("MCP auth", () => {
 });
 
 describe("tools/list", () => {
-	it("marks the send tool as a write to LINE and the reader as read-only", async () => {
+	it("marks the send tool as a write to LINE and both readers as read-only", async () => {
 		fakeNetwork();
 		const token = await ownerWithToken(userId(0xc9), "たくや");
 		const res = await rpc(token, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
@@ -115,10 +91,14 @@ describe("tools/list", () => {
 			.object({ result: z.object({ tools: z.array(z.object({ name: z.string(), description: z.string(), annotations: z.record(z.string(), z.unknown()) })) }) })
 			.parse(JSON.parse(data.slice("data: ".length)));
 		const tools = new Map(listed.result.tools.map((tool) => [tool.name, tool]));
-		expect([...tools.keys()].sort()).toEqual([SEND_TOOL, "get_request"].sort());
+		expect([...tools.keys()].sort()).toEqual([SEND_TOOL, "get_request", "list_pending_requests"].sort());
 		expect(tools.get(SEND_TOOL)?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
 		expect(tools.get(SEND_TOOL)?.description).toMatch(/^LINE にメッセージを送信する（書き込み）。.*Sends a message to LINE \(write\)/);
+		// The request_id comes from the webhook or the two readers; no line2bot mail exists any more.
+		expect(tools.get(SEND_TOOL)?.description).toContain("list_pending_requests か get_request で受け取った");
+		expect(tools.get(SEND_TOOL)?.description).not.toMatch(/メール|mail/i);
 		expect(tools.get("get_request")?.annotations).toMatchObject({ readOnlyHint: true });
+		expect(tools.get("list_pending_requests")?.annotations).toMatchObject({ readOnlyHint: true });
 	});
 });
 

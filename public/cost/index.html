@@ -87,21 +87,21 @@ li{margin:4px 0}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="bar" id="bar" aria-hidden="true"><span id="barL">月 $88.1</span><span id="barR">1人 $0.088</span></div>
+<div class="bar" id="bar" aria-hidden="true"><span id="barL">月 $24.8</span><span id="barR">1人 $0.025</span></div>
 <main>
 <section class="top">
  <div class="head">
-  <h1 id="hl">利用者 1,000人（Muse 80%）なら月 $88.1。その 94% がメール送信代</h1>
-  <p class="num big" id="total">$88.1</p>
+  <h1 id="hl">利用者 1,000人（Muse 80%）なら月 $24.8。その 75% がWorkers のリクエスト</h1>
+  <p class="num big" id="total">$24.8</p>
   <div class="figs">
-   <div><b id="jpy">13,211円</b><span id="fxl">1ドル 150円で換算</span></div>
-   <div><b id="per">$0.088</b><span>1人あたり／月</span></div>
+   <div><b id="jpy">3,726円</b><span id="fxl">1ドル 150円で換算</span></div>
+   <div><b id="per">$0.025</b><span>1人あたり／月</span></div>
    <div><b id="ment">30万回</b><span>メンション／月</span></div>
   </div>
-  <p class="insight" id="ins">全員 Grok にすると月 $5.12。Muse はメンション1回につきメール1通なので、差はまるごとメール送信代。</p>
+  <p class="insight" id="ins">全員 Grok にすると月 $5.12。Muse は1人につき30秒ごとに見張り URL を呼ぶ（月8.6万回）ので、差はまるごと見張りのリクエストと CPU の代金。依頼の数ではなく、Muse を使う人の数に比例する。</p>
  </div>
  <div class="chartbox">
-  <h2 id="ch">いまの構成では約 25人を超えると基本料 $5 を上回り、その先は人数にほぼ比例して増える</h2>
+  <h2 id="ch">いまの構成では約 190人を超えると基本料 $5 を上回り、その先は人数にほぼ比例して増える</h2>
   <p class="lead">月額（ドル）と利用者数。両軸とも対数目盛。縦の点線がいまの人数</p>
   <div class="fig"><svg id="chart" role="img" aria-label="利用者数と月額のグラフ"></svg></div>
  </div>
@@ -138,12 +138,12 @@ li{margin:4px 0}
 <section class="band two">
  <div>
   <h2>項目ごとの計算</h2>
-  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>項目</th><th>月の使用量</th><th>無料枠</th><th>単価</th><th>金額</th></tr></thead><tbody></tbody><tfoot><tr><td>合計</td><td></td><td></td><td></td><td id="tsum">$88.1</td></tr></tfoot></table></div>
+  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>項目</th><th>月の使用量</th><th>無料枠</th><th>単価</th><th>金額</th></tr></thead><tbody></tbody><tfoot><tr><td>合計</td><td></td><td></td><td></td><td id="tsum">$24.8</td></tr></tfoot></table></div>
   <p class="note">無料枠は Workers Paid（月 $5）に含まれる分。超えた分だけが単価で課金される。</p>
  </div>
  <div>
   <h2>見積もりの前提</h2>
-  <p class="note">メンション1回あたり。メール代は「Muse へのメンション1回でメール1通」というコードどおりの数。ほかはコードを読んで多めに見積もった値で、実測ではない。デプロイ後にダッシュボードの数字で置き換える。</p>
+  <p class="note">上の6つはメンション1回あたり。コードを読んで多めに見積もった値で、実測ではない。見張り URL は Muse を使う人1人につき30秒に1回（月86,400回）で、1回ごとに Workers リクエスト1回と、下の CPU ミリ秒を足す。D1 のクエリは1回で、Durable Objects は呼ばない。見張りの CPU も見積もりで、実測ではない。デプロイ後にダッシュボードの数字で置き換える。</p>
   <div class="asm" id="asm">
    <label>Workers リクエスト <input type="number" id="a_req" min="0" step="1" value="10"></label>
    <label>CPU ミリ秒／リクエスト <input type="number" id="a_cpu" min="0" step="1" value="5"></label>
@@ -151,6 +151,7 @@ li{margin:4px 0}
    <label>Durable Objects 稼働秒 <input type="number" id="a_doSec" min="0" step="0.5" value="8"></label>
    <label>Durable Objects 書き込み行 <input type="number" id="a_doRows" min="0" step="1" value="35"></label>
    <label>D1 書き込み行 <input type="number" id="a_d1Rows" min="0" step="1" value="15"></label>
+   <label>見張り1回の CPU ミリ秒 <input type="number" id="a_wCpu" min="0" step="0.5" value="1"></label>
   </div>
  </div>
 </section>
@@ -160,8 +161,8 @@ li{margin:4px 0}
   <h2>計算に入れていないもの</h2>
   <ul>
    <li>LINE の送信料。返信はすべて無料の reply で、有料の push を使わない設計なので 0 円。</li>
-   <li>保存容量と行の読み取り。依頼データは24時間で消すので、無料枠（5GB、月250億行）に届かない。</li>
-   <li>Email Routing での受信（Muse の認証コード）。受信は無料。</li>
+   <li>保存容量。依頼データは24時間で消すので、無料枠（5GB）に届かない。</li>
+   <li>D1 の行の読み取り。見張りは1回でクエリ1回、読むのは数行。含まれる量（月250億行）が大きく、超えても100万行 $0.001 なので、ほぼ0円。</li>
    <li>ドメイン代、税、為替手数料。</li>
   </ul>
   <button type="button" id="copy">試算をテキストでコピー</button> <span class="note" id="copied" role="status"></span>
@@ -171,8 +172,7 @@ li{margin:4px 0}
   <ul class="note">
    <li><a href="https://developers.cloudflare.com/workers/platform/pricing/">Workers</a>：月1,000万リクエスト、CPU 3,000万ミリ秒まで込み</li>
    <li><a href="https://developers.cloudflare.com/durable-objects/platform/pricing/">Durable Objects</a>：100万リクエスト、40万GB秒、書き込み5,000万行まで込み。稼働時間は128MB分で課金</li>
-   <li><a href="https://developers.cloudflare.com/d1/platform/pricing/">D1</a>：書き込み5,000万行まで込み</li>
-   <li><a href="https://developers.cloudflare.com/email-service/platform/pricing/">Email Service</a>：送信は月3,000通まで込み、以降1,000通 $0.35（2026-11-24 更新版）</li>
+   <li><a href="https://developers.cloudflare.com/d1/platform/pricing/">D1</a>：読み取り250億行、書き込み5,000万行まで込み</li>
   </ul>
   <p class="note">2026-12-10 に取得した料金で計算。1か月は30日で数えている。</p>
   <p class="note"><a href="/">← LINE Bot連携のトップへ</a></p>
@@ -182,13 +182,14 @@ li{margin:4px 0}
 </main>
 <script>
 {
-const P={base:5,wReq:[10e6,0.30/1e6],cpu:[30e6,0.02/1e6],doReq:[1e6,0.15/1e6],gbs:[400e3,12.5/1e6],doRows:[50e6,1/1e6],d1Rows:[50e6,1/1e6],mail:[3000,0.35/1000]};
-const DEF={users:1000,muse:80,perDay:10,fx:150,a:{req:10,cpu:5,doReq:6,doSec:8,doRows:35,d1Rows:15}};
+const P={base:5,wReq:[10e6,0.30/1e6],cpu:[30e6,0.02/1e6],doReq:[1e6,0.15/1e6],gbs:[400e3,12.5/1e6],doRows:[50e6,1/1e6],d1Rows:[50e6,1/1e6]};
+/* Muse のフックが見張り URL を見る回数（1人あたり月）。30秒に1回 = 2回/分 × 60 × 24 × 30日 */
+const WATCH=2*60*24*30;
+const DEF={users:1000,muse:80,perDay:10,fx:150,a:{req:10,cpu:5,doReq:6,doSec:8,doRows:35,d1Rows:15,wCpu:1}};
 const KEY="l2b-cost-v1";
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
-/* 既定値にある鍵だけ読む。起動方式を選べたころの mode:"poll" と pollMin/pollReq が
-   残っていても、無視してメールの計算になる。 */
+/* 既定値にある鍵だけ読む。前の版が残した鍵（mode、pollMin、pollReq など）は無視する。 */
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v.users==="number"){for(const k of ["users","muse","perDay","fx"])if(typeof v[k]==="number")S[k]=v[k];for(const k in DEF.a)if(v.a&&typeof v.a[k]==="number")S.a[k]=v.a[k]}}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -197,19 +198,18 @@ const usdS=v=>v<1?"$"+v.toFixed(3):usd(v);
 const jn=v=>v>=1e8?(v/1e8).toFixed(1).replace(/\.0$/,"")+"億":v>=1e5?Math.round(v/1e4).toLocaleString("ja-JP")+"万":v>=1e4?(v/1e4).toFixed(1).replace(/\.0$/,"")+"万":Math.round(v).toLocaleString("ja-JP");
 const over=(u,[inc,rate])=>Math.max(0,u-inc)*rate;
 function calc(s){
- const a=s.a,M=s.users*s.perDay*30,m=s.muse/100,museM=M*m;
- const req=M*a.req,cpu=req*a.cpu,emails=museM;
+ const a=s.a,M=s.users*s.perDay*30,W=s.users*s.muse/100*WATCH;
+ const req=M*a.req+W,cpu=M*a.req*a.cpu+W*a.wCpu;
  const items=[
   {k:"base",name:"Workers Paid 基本料",short:"基本料",use:"",inc:"",rate:"月額",amt:P.base},
-  {k:"mail",name:"メール送信（Muse の起動）",short:"メール送信代",use:jn(emails)+"通",inc:"3,000通",rate:"$0.35／1,000通",amt:over(emails,P.mail)},
   {k:"gbs",name:"Durable Objects 稼働時間",short:"Durable Objects の稼働時間",use:jn(M*a.doSec*0.125)+"GB秒",inc:"40万GB秒",rate:"$12.50／100万",amt:over(M*a.doSec*0.125,P.gbs)},
   {k:"doRows",name:"Durable Objects 書き込み",short:"Durable Objects の書き込み",use:jn(M*a.doRows)+"行",inc:"5,000万行",rate:"$1.00／100万行",amt:over(M*a.doRows,P.doRows)},
   {k:"d1Rows",name:"D1 書き込み",short:"D1 の書き込み",use:jn(M*a.d1Rows)+"行",inc:"5,000万行",rate:"$1.00／100万行",amt:over(M*a.d1Rows,P.d1Rows)},
-  {k:"wReq",name:"Workers リクエスト",short:"Workers のリクエスト",use:jn(req)+"回",inc:"1,000万回",rate:"$0.30／100万",amt:over(req,P.wReq)},
+  {k:"wReq",name:"Workers リクエスト",short:"Workers のリクエスト",use:jn(req)+"回"+(W?`（見張り ${jn(W)}回）`:""),inc:"1,000万回",rate:"$0.30／100万",amt:over(req,P.wReq)},
   {k:"cpu",name:"Workers CPU 時間",short:"Workers の CPU 時間",use:jn(cpu)+"ミリ秒",inc:"3,000万ミリ秒",rate:"$0.02／100万",amt:over(cpu,P.cpu)},
   {k:"doReq",name:"Durable Objects リクエスト",short:"Durable Objects のリクエスト",use:jn(M*a.doReq)+"回",inc:"100万回",rate:"$0.15／100万",amt:over(M*a.doReq,P.doReq)}
  ];
- return {M,items,total:items.reduce((t,i)=>t+i.amt,0)};
+ return {M,W,items,total:items.reduce((t,i)=>t+i.amt,0)};
 }
 const totalAt=(s,users,muse)=>calc({...s,users,muse:muse??s.muse}).total;
 function crossing(s){for(let e=0;e<=6;e+=0.01){const n=Math.round(10**e);if(totalAt(s,n)>P.base+1)return n}return null}
@@ -251,7 +251,7 @@ function render(){
  $("per").textContent=usdS(t/S.users);
  $("ment").textContent=jn(r.M)+"回";
  const alt=calc({...S,muse:0}).total;
- $("ins").textContent=S.muse===0?"全員 Grok ならメールを送らないので、メール送信代はかからない。":`全員 Grok にすると月 ${usd(alt)}。Muse はメンション1回につきメール1通なので、差はまるごとメール送信代。`;
+ $("ins").textContent=S.muse===0?"全員 Grok なら見張り URL は呼ばれないので、見張りの代金はかからない。":`全員 Grok にすると月 ${usd(alt)}。Muse は1人につき30秒ごとに見張り URL を呼ぶ（月${jn(WATCH)}回）ので、差はまるごと見張りのリクエストと CPU の代金。依頼の数ではなく、Muse を使う人の数に比例する。`;
  const n=crossing(S);
  $("ch").textContent=n===null?"いまの構成なら100万人まで基本料 $5 に収まる":`いまの構成では約 ${niceN(n).toLocaleString("ja-JP")}人を超えると基本料 $5 を上回り、その先は人数にほぼ比例して増える`;
  const sorted=[...r.items].sort((p,q)=>q.amt-p.amt),mx=Math.max(...sorted.map(i=>i.amt));
@@ -280,7 +280,7 @@ $("reset").addEventListener("click",()=>{S=clone(DEF);sync();render()});
 $("f").addEventListener("submit",e=>e.preventDefault());
 $("copy").addEventListener("click",async()=>{
  const r=calc(S);
- const txt=[`line2bot の Cloudflare 月額試算（2026-12-10 の料金表）`,`前提：利用者 ${S.users.toLocaleString("ja-JP")}人、Muse ${S.muse}%、1人1日 ${S.perDay}回`,`月額 ${usd(r.total)}（約 ${Math.round(r.total*S.fx).toLocaleString("ja-JP")}円、1ドル ${S.fx}円）、1人あたり ${usdS(r.total/S.users)}`,...r.items.filter(i=>i.amt>0).sort((p,q)=>q.amt-p.amt).map(i=>`・${i.name} ${usd(i.amt)}`)].join("\n");
+ const txt=[`line2bot の Cloudflare 月額試算（2026-12-10 の料金表）`,`前提：利用者 ${S.users.toLocaleString("ja-JP")}人、Muse ${S.muse}%（見張り URL を30秒ごと）、1人1日 ${S.perDay}回`,`月額 ${usd(r.total)}（約 ${Math.round(r.total*S.fx).toLocaleString("ja-JP")}円、1ドル ${S.fx}円）、1人あたり ${usdS(r.total/S.users)}`,...r.items.filter(i=>i.amt>0).sort((p,q)=>q.amt-p.amt).map(i=>`・${i.name} ${usd(i.amt)}`)].join("\n");
  try{await navigator.clipboard.writeText(txt);$("copied").textContent="コピーしました"}catch(e){$("copied").textContent="コピーできませんでした"}
 });
 const headIO=new IntersectionObserver(es=>{for(const e of es)$("bar").classList.toggle("on",!e.isIntersecting)});headIO.observe($("total"));

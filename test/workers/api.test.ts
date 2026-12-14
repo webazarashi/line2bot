@@ -2,11 +2,9 @@ import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_TTL_MS } from "../../src/api/session.ts";
 import { type LineUserId, parseJobRef } from "../../src/domain/ids.ts";
-import { RELAY_CODE_TTL_MS } from "../../src/api/contract.ts";
 import { DEFAULT_PERMISSIONS } from "../../src/domain/permissions.ts";
-import { saveRelayCode } from "../../src/email/relay-inbox.ts";
 import { ownerOfMcpToken } from "../../src/mcp/tokens.ts";
-import { chat, dmText, env, fakeNetwork, GROK_KEY, GROK_URL, groupMention, groupName, postWebhook, runAlarm, unfollow } from "./fakes.ts";
+import { chat, dmText, env, fakeNetwork, GROK_KEY, GROK_URL, groupMention, groupName, postWebhook, readWatch, runAlarm, unfollow } from "./fakes.ts";
 import { config, freshDb, groupId, userId } from "./helpers.ts";
 
 const HOUR = 60 * 60 * 1000;
@@ -193,7 +191,7 @@ describe("/api/me", () => {
 		fakeNetwork();
 		const user = userId(0xd3);
 		const session = await onboard(user);
-		const muse = { kind: "muse", museAddress: "taku@muse.ai" };
+		const muse = { kind: "muse" };
 		expect((await api("PUT", "/api/me/connection", { session, body: GROK })).status).toBe(200);
 		const grokBearer = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "grok" } })).json.token;
 		expect((await api("PUT", "/api/me/connection", { session, body: GROK })).status).toBe(200);
@@ -213,42 +211,44 @@ describe("/api/me", () => {
 		expect(await ownerOfMcpToken(env.DB, museBearer)).toBeNull();
 	});
 
-	it("gives a Muse owner a stable relay address, before the connection is saved and never of their choosing", async () => {
+	it("mints a watch URL with each Muse handoff, cutting the last one off, and none for Grok Bot", async () => {
 		fakeNetwork();
-		const session = await onboard(userId(0xb9));
-		const muse = { kind: "muse", museAddress: "taku@muse.ai", relayLocal: "attacker1" };
-		expect((await api("POST", "/api/me/mcp-token", { session, body: { kind: "grok" } })).json.relayAddress).toBeUndefined();
-		const handoff = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "muse" } })).json;
-		expect(handoff.relayAddress).toMatch(/^m-[a-z2-7]{16}@line2bot\.com$/);
-		expect((await api("POST", "/api/me/mcp-token", { session, body: { kind: "muse" } })).json.relayAddress).toBe(handoff.relayAddress);
-		expect((await api("GET", "/api/me", { session })).json.relayAddress).toBe(handoff.relayAddress);
+		const session = await onboard(userId(0xa1));
+		expect((await api("POST", "/api/me/mcp-token", { session, body: { kind: "grok" } })).json.watchUrl).toBeUndefined();
+		const first = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "muse" } })).json.watchUrl;
+		expect(first).toMatch(/^https:\/\/line2bot\.test\/w\/[a-z2-7]{32}$/);
+		// It works before the connection is saved, so Muse can try its hook while setting it up.
+		expect(await readWatch(first)).toEqual({ status: 200, pending: [], cacheControl: "no-store" });
 
-		expect((await api("PUT", "/api/me/connection", { session, body: { ...muse, museAddress: "taku@example.com" } })).json).toEqual({
-			error: "invalid_body",
-			field: "museAddress",
-		});
-		expect((await api("PUT", "/api/me/connection", { session, body: muse })).json).toMatchObject({ agent: "muse", connected: true, relayAddress: handoff.relayAddress });
-		const again = (await api("PUT", "/api/me/connection", { session, body: muse })).json;
-		expect(again.relayAddress).toBe(handoff.relayAddress);
+		const second = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "muse" } })).json.watchUrl;
+		expect(second).not.toBe(first);
+		expect((await readWatch(first)).status).toBe(404);
+		expect((await readWatch(second)).status).toBe(200);
+
+		// Moving to Grok Bot cuts the Muse hook off, as it does the Muse connector's key.
+		await api("POST", "/api/me/mcp-token", { session, body: { kind: "grok" } });
+		expect((await readWatch(second)).status).toBe(404);
 	});
 
-	it("shows only the relay verification code, for 15 minutes, and deletes it once a read finds it expired", async () => {
+	it("saves a Muse connection with nothing but its kind, and takes one sent by an older mini app", async () => {
 		fakeNetwork();
-		const user = userId(0xba);
-		const session = await onboard(user);
-		const stored = () => env.DB.prepare("SELECT COUNT(*) AS n FROM relay_inbox WHERE user_id = ?").bind(user).first("n");
+		const session = await onboard(userId(0xa2));
+		expect((await api("PUT", "/api/me/connection", { session, body: { kind: "muse" } })).json).toMatchObject({ agent: "muse", connected: true });
+		const legacy = { kind: "muse", museAddress: "taku@muse.ai", relayLocal: "attacker1" };
+		expect((await api("PUT", "/api/me/connection", { session, body: legacy })).json).toMatchObject({ agent: "muse", connected: true });
+		const me = (await api("GET", "/api/me", { session })).json;
+		expect(me).not.toHaveProperty("relayAddress");
+	});
+
+	it("serves no relay inbox any more", async () => {
+		fakeNetwork();
+		const session = await onboard(userId(0xa3));
 		expect(await api("GET", "/api/me/relay-inbox", { session })).toEqual({ status: 404, json: { error: "not_found" } });
-		await saveRelayCode(env.DB, user, { code: "482913", receivedAt: base });
-		expect(await api("GET", "/api/me/relay-inbox", { session })).toEqual({ status: 200, json: { code: "482913", receivedAt: base } });
-		vi.setSystemTime(base + RELAY_CODE_TTL_MS);
-		expect(await stored()).toBe(1);
-		expect((await api("GET", "/api/me/relay-inbox", { session })).status).toBe(404);
-		expect(await stored()).toBe(0);
 	});
 });
 
 describe("DELETE /api/me/connection", () => {
-	it("takes the connection, the key, the group links and the relay address, and leaves the nickname and the permissions", async () => {
+	it("takes the connection, the key, the watch URL and the group links, and leaves the nickname and the permissions", async () => {
 		fakeNetwork();
 		const store = await freshDb();
 		const user = userId(0xf1);
@@ -256,10 +256,11 @@ describe("DELETE /api/me/connection", () => {
 		const session = await onboard(user);
 		await onboard(other);
 		expect((await api("PUT", "/api/me/permissions", { session, body: { permissions: { calendar: "readwrite", actions: "none" } } })).status).toBe(200);
-		expect((await api("PUT", "/api/me/connection", { session, body: { kind: "muse", museAddress: "taku@muse.ai" } })).status).toBe(200);
-		const bearer = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "muse" } })).json.token;
-		const relayAddress = (await api("GET", "/api/me", { session })).json.relayAddress;
-		await saveRelayCode(env.DB, user, { code: "482913", receivedAt: base });
+		expect((await api("PUT", "/api/me/connection", { session, body: { kind: "muse" } })).status).toBe(200);
+		const { token: bearer, watchUrl } = (await api("POST", "/api/me/mcp-token", { session, body: { kind: "muse" } })).json;
+		const otherSession = await login(other);
+		const otherWatch = (await api("POST", "/api/me/mcp-token", { session: otherSession, body: { kind: "muse" } })).json.watchUrl;
+		expect((await readWatch(watchUrl)).status).toBe(200);
 		const [mine, theirs] = [groupId(0xf1), groupId(0xf2)];
 		await store.registerLink(mine, user, base);
 		await store.registerLink(theirs, other, base);
@@ -272,14 +273,14 @@ describe("DELETE /api/me/connection", () => {
 		expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_tokens WHERE user_id = ?").bind(user).first("n")).toBe(0);
 		expect(await store.getConnection(user)).toBeNull();
 		expect(await store.getLink(mine, user, base)).toBeNull();
-		expect(await store.userByRelayLocal(relayAddress.split("@")[0])).toBeNull();
-		expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM relay_inbox WHERE user_id = ?").bind(user).first("n")).toBe(0);
-		// Someone else's link in another group is not theirs to delete.
+		expect((await readWatch(watchUrl)).status).toBe(404);
+		expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM watch_keys WHERE user_id = ?").bind(user).first("n")).toBe(0);
+		// Someone else's link and watch URL are not theirs to delete.
 		expect(await store.getLink(theirs, other, base)).not.toBeNull();
+		expect((await readWatch(otherWatch)).status).toBe(200);
 
 		const me = (await api("GET", "/api/me", { session })).json;
 		expect(me).toMatchObject({ botName: "たくや", agent: null, connected: false, permissions: { calendar: "readwrite", actions: "none" } });
-		expect(me.relayAddress).toBeUndefined();
 	});
 
 	it("stops the owner's running requests and answers again when there is nothing left to unlink", async () => {

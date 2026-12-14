@@ -71,9 +71,10 @@ it("purges expired D1 rows on the hourly cron", async () => {
 it("applies D1 migrations that create every table the design names", async () => {
 	await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
 	const { results } = await env.DB.prepare(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'follows', 'connections', 'mcp_tokens', 'group_links', 'job_refs', 'relay_inbox', 'app_meta') ORDER BY name",
+		"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'follows', 'connections', 'mcp_tokens', 'watch_keys', 'group_links', 'job_refs', 'relay_inbox', 'app_meta') ORDER BY name",
 	).all<{ name: string }>();
-	expect(results.map((r) => r.name)).toEqual(["connections", "follows", "group_links", "job_refs", "mcp_tokens", "relay_inbox", "users"]);
+	// relay_inbox has been unused since Muse stopped being woken by mail; no migration drops a table.
+	expect(results.map((r) => r.name)).toEqual(["connections", "follows", "group_links", "job_refs", "mcp_tokens", "relay_inbox", "users", "watch_keys"]);
 });
 
 it("links LINE messages to the MINI App URL once a LIFF ID is set, and to /app/ before that", () => {

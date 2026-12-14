@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { type AgentThread, createRegistry } from "../agents/adapter.ts";
+import { createRegistry } from "../agents/adapter.ts";
 import { type Config, parseConfig } from "../config.ts";
 import {
 	type ChatKey,
@@ -13,7 +13,7 @@ import {
 	parseChatKey,
 	type TokenRowId,
 } from "../domain/ids.ts";
-import { createJob, isActive, isOrphan, requesterFor, requesterUserId, scrubRequest, transition } from "../domain/job.ts";
+import { awaitsAnswer, createJob, isActive, isOrphan, requesterFor, requesterUserId, scrubRequest, transition } from "../domain/job.ts";
 import { decodePostback } from "../domain/postback.ts";
 import { type Exchange, excerpt, RECENT_EXCHANGES_MAX } from "../domain/prompt.ts";
 import { decide, type RoutingDecision, type RoutingInput } from "../domain/routing.ts";
@@ -46,7 +46,6 @@ import {
 	parseJob,
 	parseMin,
 	parsePendingEvent,
-	parseThreadRow,
 	parseTimerRow,
 	SCHEMA_SQL,
 } from "./schema.ts";
@@ -55,9 +54,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const EVENT_TTL_MS = HOUR_MS;
 const BOT_MESSAGE_TTL_MS = 23 * HOUR_MS;
 const NOTICE_TTL_MS = 23 * HOUR_MS;
-const THREAD_IDLE_MS = 24 * HOUR_MS;
 const EXCHANGE_TTL_MS = 24 * HOUR_MS;
-const EXPIRING_TABLES = ["events", "reply_tokens", "bot_messages", "threads", "exchanges", "meta"];
+const EXPIRING_TABLES = ["events", "reply_tokens", "bot_messages", "exchanges", "meta"];
 const TOKEN_HARD_MS = 60_000;
 const REDELIVERY_LIMIT_MS = 20 * 60_000;
 const TOKEN_MIN_LEFT_MS = 5_000;
@@ -68,6 +66,7 @@ const TEST_REQUEST = "LINE Bot連携のテスト送信です。今日の日付�
 export type DeliverResult = { status: "delivered" | "queued_for_pickup" | "duplicate" | "rejected"; reason?: string };
 export type TestJobView = { state: JobState["s"]; answer?: AgentAnswer; reason?: FailReason };
 export type RequestView = { prompt: string | null; state: JobState["s"] };
+export type AwaitingRecord = { ref: JobRef; record: string; createdAt: number };
 
 type Turn = { eventId: string; token: TokenInfo; origin: Origin; sender: LineUserId | null; links: ActiveLink[]; request: JobRequest; parent: Job | null };
 
@@ -93,15 +92,13 @@ export class ChatDO extends DurableObject<Env> {
 			config: this.config,
 			line: createLineApi(this.config),
 			store: new D1Store(env.DB, this.config),
-			agents: createRegistry({ email: env.EMAIL, mailDomain: this.config.mailDomain, grokWebhookHosts: this.config.grokWebhookHosts }),
+			agents: createRegistry(this.config.grokWebhookHosts),
 		};
 		this.core = {
 			chatId: ctx.id.toString(),
 			job: (id) => this.loadJob(id),
 			apply: (id, ev) => this.apply(id, ev),
 			recordBotMessages: (sent) => this.recordBotMessages(sent),
-			thread: (owner) => this.thread(owner),
-			keepThread: (owner, thread) => this.keepThread(owner, thread),
 			exchanges: (owner, before) => this.exchanges(owner, before),
 			forgetMembers: (userIds) => this.forgetMembers(userIds),
 		};
@@ -157,6 +154,26 @@ export class ChatDO extends DurableObject<Env> {
 		return { prompt, state: job.state.s };
 	}
 
+	/**
+	 * The records list_pending_requests hands over, for the refs D1 says still await an
+	 * answer. The job has the last word: only the principal's own jobs that still wait are
+	 * listed, and a group's only while the owner is still in the group, as readRequest checks.
+	 */
+	async awaitingRecords(refs: readonly JobRef[], principal: LineUserId): Promise<AwaitingRecord[]> {
+		this.ensureSchema();
+		const owner = await this.deps.store.getUser(principal);
+		if (!owner) return [];
+		const listed = await Promise.all(
+			refs.map(async (ref): Promise<AwaitingRecord[]> => {
+				const job = this.jobByRef(ref);
+				if (!job || job.ownerId !== principal || !awaitsAnswer(job) || !job.request || !(await this.ownerStillIn(job, principal))) return [];
+				const record = await jobPrompt(this.deps.store, job, owner, job.request, this.exchanges(principal, job.createdAt), "muse");
+				return [{ ref: job.ref, record, createdAt: job.createdAt }];
+			}),
+		);
+		return listed.flat();
+	}
+
 	private async ownerStillIn(job: Job, owner: LineUserId): Promise<boolean> {
 		return job.origin.kind !== "group" || (await this.deps.line.memberExists(job.origin.groupId, owner)) === true;
 	}
@@ -188,7 +205,7 @@ export class ChatDO extends DurableObject<Env> {
 
 	/**
 	 * The owner unlinked their agent, so nothing can answer their jobs any more: stop the
-	 * ones still running and drop the mail thread and the exchanges kept for them.
+	 * ones still running and drop the exchanges kept for them.
 	 */
 	async forgetOwner(owner: LineUserId): Promise<void> {
 		this.ensureSchema();
@@ -463,7 +480,9 @@ export class ChatDO extends DurableObject<Env> {
 		const tokenOpen = job.windowToken !== null && this.ledger.isOpen(job.windowToken, now);
 		const result = transition(job, ev, { now, tokenOpen });
 		if (result.job !== job) this.saveJob(result.job);
-		return this.commitEffects(result.job, result.effects);
+		// D1 mirrors whether the agent still owes an answer, so the watch URL can tell without asking here.
+		const settled: Work[] = awaitsAnswer(job) && !awaitsAnswer(result.job) ? [{ w: "settleRef", ref: job.ref }] : [];
+		return [...settled, ...this.commitEffects(result.job, result.effects)];
 	}
 
 	private commitEffects(job: Job, effects: Effect[]): Work[] {
@@ -509,10 +528,7 @@ export class ChatDO extends DurableObject<Env> {
 	}
 
 	private forgetMembers(userIds: readonly LineUserId[], ownerReason: FailReason = "owner_left"): Work[] {
-		for (const userId of userIds) {
-			this.keepThread(userId, null);
-			this.sql.exec("DELETE FROM exchanges WHERE owner_id = ?1 OR requester_id = ?1", userId);
-		}
+		for (const userId of userIds) this.sql.exec("DELETE FROM exchanges WHERE owner_id = ?1 OR requester_id = ?1", userId);
 		const leavers = new Set<string>(userIds);
 		return this.allJobs().flatMap((job) => {
 			if (leavers.has(job.ownerId ?? "")) return this.apply(job.id, { e: "memberGone", reason: ownerReason });
@@ -576,21 +592,6 @@ export class ChatDO extends DurableObject<Env> {
 			this.sql.exec("INSERT OR REPLACE INTO bot_messages (line_message_id, job_id, expires_at) VALUES (?, ?, ?)", messageId, job, expiresAt);
 		}
 		if (sent.length > 0) this.ensureSweep(expiresAt);
-	}
-
-	private thread(owner: LineUserId): AgentThread | null {
-		const row = this.sql.exec("SELECT body FROM threads WHERE owner_id = ? AND expires_at > ?", owner, Date.now()).toArray()[0];
-		return row ? parseThreadRow(row) : null;
-	}
-
-	private keepThread(owner: LineUserId, thread: AgentThread | null): void {
-		if (!thread) {
-			this.sql.exec("DELETE FROM threads WHERE owner_id = ?", owner);
-			return;
-		}
-		const expiresAt = Date.now() + THREAD_IDLE_MS;
-		this.sql.exec("INSERT OR REPLACE INTO threads (owner_id, body, expires_at) VALUES (?, ?, ?)", owner, JSON.stringify(thread), expiresAt);
-		this.ensureSweep(expiresAt);
 	}
 
 	private recordExchange(job: Job, answer: AgentAnswer): void {

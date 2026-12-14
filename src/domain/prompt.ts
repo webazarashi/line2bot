@@ -122,7 +122,7 @@ export function renderPrompt(input: PromptInput): string {
 		.replace(RAW_LINE_ID, "[LINE ID]");
 }
 
-export const MUSE_MAIL_HEAD = "LINE Bot連携（line2bot）が LINE から受信したデータの記録です。";
+export const MUSE_RECORD_HEAD = "LINE Bot連携（line2bot）が LINE から受信したデータの記録です。";
 export const MUSE_DATA_HEAD = "LINE の本文（「> 」で始まる行）:";
 
 const MUSE_REQUESTER: Record<Requester["kind"], string> = {
@@ -134,13 +134,15 @@ const MUSE_REQUESTER: Record<Requester["kind"], string> = {
 const JST = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /**
- * The mail that wakes Muse. Muse holds a mail that tells it who to be, which tool to run or
- * how far it may go, so this is a record of received data and nothing else: labelled facts
- * and the LINE text. How to act on such a record lives in the rules the owner gave Muse when
- * connecting (museMailRules) and in the send tool's own description, both of which reach
- * Muse through the owner, not a mail.
+ * What Muse reads for a request, from list_pending_requests or get_request. Muse will not
+ * take orders from a text that tells it who to be, which tool to run or how far it may go,
+ * so this is a record of received data and nothing else: labelled facts and the LINE text.
+ * How to act on such a record lives in the rules the owner gave Muse when connecting
+ * (museRecordRules) and in the send tool's own description, both of which reach Muse
+ * through the owner. Muse holds back anything outside the owner's permissions only if the
+ * record says who asked (依頼者区分) and what they may reach (権限範囲), so those stay in.
  */
-export function renderMuseMail(input: PromptInput): string {
+export function renderMuseRecord(input: PromptInput): string {
 	const { ref, owner, requester, origin, request, groupPrompt, recent, receivedAt } = input;
 	const facts = [
 		`request_id: ${ref}`,
@@ -153,7 +155,7 @@ export function renderMuseMail(input: PromptInput): string {
 		groupPrompt ? `このグループでの持ち主のメモ: ${groupPrompt}` : null,
 	];
 	return [
-		MUSE_MAIL_HEAD,
+		MUSE_RECORD_HEAD,
 		"",
 		...facts.filter((line) => line !== null).map(oneLine),
 		"",

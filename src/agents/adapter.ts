@@ -1,14 +1,10 @@
 import type { JobRef } from "../domain/ids.ts";
-import type { AgentConnection, AgentKind, ConnectionByKind, FailReason, FieldError, Origin, Result } from "../domain/types.ts";
+import type { AgentConnection, AgentKind, ConnectionByKind, FailReason, FieldError, Result } from "../domain/types.ts";
 import { grokAdapter, parseGrokConnection } from "./grok.ts";
 import { museAdapter, parseMuseConnection } from "./muse.ts";
 
-export type AgentThread = { threadTag: string; lastMessageId: string; from: string; to: string };
-export type AgentRequest = { ref: JobRef; prompt: string; origin: Origin["kind"]; thread: AgentThread | null };
-export type WakeResult =
-	| { ok: true; runRef: string | null; thread: AgentThread | null }
-	| { ok: false; retry: true }
-	| { ok: false; retry: false; reason: FailReason };
+export type AgentRequest = { ref: JobRef; prompt: string };
+export type WakeResult = { ok: true; runRef: string | null } | { ok: false; retry: true } | { ok: false; retry: false; reason: FailReason };
 
 export interface AgentAdapter<K extends AgentKind> {
 	parseConnection(input: unknown): Result<ConnectionByKind[K], FieldError>;
@@ -16,7 +12,6 @@ export interface AgentAdapter<K extends AgentKind> {
 	answerTimeoutMs: number;
 }
 
-export type AgentDeps = { email: SendEmail; mailDomain: string };
 export type AgentRegistry = { [K in AgentKind]: AgentAdapter<K> };
 
 const CONNECTION_PARSERS: { [K in AgentKind]: (input: unknown, grokWebhookHosts: readonly string[]) => Result<ConnectionByKind[K], FieldError> } = {
@@ -24,8 +19,8 @@ const CONNECTION_PARSERS: { [K in AgentKind]: (input: unknown, grokWebhookHosts:
 	grok: parseGrokConnection,
 };
 
-export function createRegistry(deps: AgentDeps & { grokWebhookHosts: readonly string[] }): AgentRegistry {
-	return { muse: museAdapter(deps), grok: grokAdapter(deps.grokWebhookHosts) };
+export function createRegistry(grokWebhookHosts: readonly string[]): AgentRegistry {
+	return { muse: museAdapter, grok: grokAdapter(grokWebhookHosts) };
 }
 
 function isAgentKind(kind: unknown): kind is AgentKind {

@@ -179,7 +179,7 @@ export function Intro({ nav }: { nav: Nav }) {
 }
 
 const AGENT_SUMMARY: Record<AgentKind, string> = {
-	muse: "Muse を使っている人はこちら。依頼はメールで届きます。",
+	muse: "Muse を使っている人はこちら。返事まで1〜2分かかります。",
 	grok: "Grok Bot を使っている人はこちら。依頼はすぐ届きます。",
 };
 const AGENT_LOGO: Record<AgentKind, string> = { muse: "/brand/muse.svg", grok: "/brand/grokbot.webp" };

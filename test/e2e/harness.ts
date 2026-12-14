@@ -70,16 +70,18 @@ export async function linkGrok(ctx: Ctx, userId: string, botName: string): Promi
 	return { userId, botName, session, routine: routine.id, bearer: token };
 }
 
-export async function linkMuse(ctx: Ctx, userId: string, botName: string, museAddress: string): Promise<{ session: string; relayAddress: string; bearer: string }> {
+// Muse sends nothing back, so the mini app saves the connection as soon as the prompt is made.
+export async function linkMuse(ctx: Ctx, userId: string, botName: string): Promise<{ session: string; watchUrl: string; bearer: string }> {
 	const session = await saveSettings(ctx, userId, botName);
 	const handoff = await ctx.app.call(session, "POST", "/api/me/mcp-token", { kind: "muse" });
 	check(typeof handoff.token === "string", "POST /api/me/mcp-token returned no token for the Muse user");
-	check(typeof handoff.relayAddress === "string", `the Muse handoff has no relayAddress: ${JSON.stringify(handoff)}`);
-	await ctx.app.call(session, "PUT", "/api/me/connection", { kind: "muse", museAddress });
+	const watchPath = URL.parse(String(handoff.watchUrl))?.pathname ?? "";
+	check(/^\/w\/[a-z2-7]{32}$/.test(watchPath), `the Muse handoff has no watch URL: ${JSON.stringify({ ...handoff, token: "…" })}`);
+	await ctx.app.call(session, "PUT", "/api/me/connection", { kind: "muse" });
 	const me = await ctx.app.call(session, "GET", "/api/me");
 	check(me.connected === true && me.agent === "muse", `GET /api/me after linking ${botName}: ${JSON.stringify(me)}`);
-	check(me.relayAddress === handoff.relayAddress, `GET /api/me moved the relay address after saving: ${JSON.stringify(me)}`);
-	return { session, relayAddress: handoff.relayAddress, bearer: handoff.token };
+	// The URL names the public origin; the fake Muse reaches the same path on the local server.
+	return { session, watchUrl: `${ctx.worker}${watchPath}`, bearer: handoff.token };
 }
 
 async function saveSettings(ctx: Ctx, userId: string, botName: string): Promise<string> {

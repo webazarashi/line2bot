@@ -19,7 +19,6 @@ export type MeView = {
 	permissions: Permissions;
 	agent: AgentKind | null;
 	connected: boolean;
-	relayAddress?: string;
 	mcpUrl: string;
 	wakeFailure?: WakeFailure;
 };
@@ -27,15 +26,14 @@ export type MeView = {
 /** One screen, one call: saving the nickname cannot carry a stale permission with it. */
 export type NameInput = { botName: string };
 export type PermissionsInput = { permissions: Permissions };
-export type ConnectionInput = Omit<ConnectionByKind["muse"], "relayLocal"> | ConnectionByKind["grok"];
+export type ConnectionInput = ConnectionByKind[AgentKind];
 
 /**
  * Everything the owner's prompt needs, issued in one call so a single copy covers the
- * whole handoff. The key replaces whatever the owner had; relayAddress only for Muse.
+ * whole handoff. Both keys replace whatever the owner had; watchUrl only for Muse.
  */
-export type HandoffView = { token: string; relayAddress?: string };
+export type HandoffView = { token: string; watchUrl?: string };
 export type HandoffInput = { kind: AgentKind };
-export type RelayCodeView = { code: string; receivedAt: number };
 export type TestStartView = { ref: string };
 export type TestView = { state: JobState["s"]; answer?: AgentAnswer; reason?: FailReason };
 
@@ -43,4 +41,3 @@ export type GroupView = { groupId: string; name: string | null; iconUrl: string 
 export type GroupPatch = { enabled?: boolean; groupPrompt?: string | null };
 
 export const GROUP_PROMPT_MAX = 500;
-export const RELAY_CODE_TTL_MS = 15 * 60 * 1000;

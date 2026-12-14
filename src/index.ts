@@ -3,10 +3,10 @@ import { readBody, WEBHOOK_BODY_MAX } from "./body.ts";
 import { parseConfig } from "./config.ts";
 import { runCron } from "./cron.ts";
 import type { ChatKey } from "./domain/ids.ts";
-import { handleEmail } from "./email/inbound.ts";
 import { chatKeyOf, type InboundEvent, parseWebhook } from "./line/parse.ts";
 import { verifySignature } from "./line/signature.ts";
 import { handleMcp } from "./mcp/server.ts";
+import { handleWatch, WATCH_PATH } from "./watch.ts";
 
 export { ChatDO } from "./chat/ChatDO.ts";
 
@@ -40,13 +40,18 @@ export default {
 		const { pathname } = new URL(request.url);
 		if (pathname === "/webhook" && request.method === "POST") return handleWebhook(request, env, ctx);
 		if (pathname === "/healthz" && request.method === "GET") return new Response("ok");
+		if (pathname.startsWith(WATCH_PATH) && request.method === "GET") return handleWatch(request, env);
 		if (pathname === "/mcp") return handleMcp(request, env, ctx);
 		if (pathname.startsWith("/api/")) return handleApi(request, env, ctx);
 		return new Response("Not Found", { status: 404 });
 	},
 
-	async email(message, env): Promise<void> {
-		await handleEmail(message, env);
+	/**
+	 * line2bot sends no mail and reads none. Mail to the old relay addresses (a reply from
+	 * Muse, say) is refused unread, so the sender hears it went nowhere and nothing is kept.
+	 */
+	async email(message): Promise<void> {
+		message.setReject("This address does not accept mail");
 	},
 
 	async scheduled(controller, env): Promise<void> {

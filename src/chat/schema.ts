@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { AgentThread } from "../agents/adapter.ts";
 import type { JobId } from "../domain/ids.ts";
 import type { Exchange } from "../domain/prompt.ts";
 import type { Job, TimerKind } from "../domain/types.ts";
@@ -55,11 +54,7 @@ CREATE TABLE IF NOT EXISTS timers (
 	at INTEGER NOT NULL,
 	PRIMARY KEY (job_id, kind)
 );
-CREATE TABLE IF NOT EXISTS threads (
-	owner_id TEXT PRIMARY KEY,
-	body TEXT NOT NULL,
-	expires_at INTEGER NOT NULL
-);
+DROP TABLE IF EXISTS threads;
 CREATE TABLE IF NOT EXISTS exchanges (
 	job_id TEXT PRIMARY KEY,
 	owner_id TEXT NOT NULL,
@@ -141,9 +136,7 @@ const timerRow = z.union([
 	z.object({ job_id: zJobId, kind: z.enum(["dispatch", "deadline", "answerTimeout", "ttl"]), at: z.number() }).transform((r) => ({ timer: { job: r.job_id, kind: r.kind } satisfies ChatTimer, at: r.at })),
 ]);
 const botMessageRow = z.object({ job_id: zJobId });
-const threadRow = z.object({ body: z.string() });
 const exchangeRow = z.object({ request: z.string(), answer: z.string() }).transform((r): Exchange => ({ request: r.request, answer: r.answer }));
-const zAgentThread = z.object({ threadTag: z.string(), lastMessageId: z.string(), from: z.string(), to: z.string() });
 const minRow = z.object({ at: z.number().nullable() });
 const countRow = z.object({ n: z.number() });
 
@@ -160,6 +153,5 @@ export const parseTokenRow = (row: unknown) => tokenRow.parse(row);
 export const parseTimerRow = (row: unknown): { timer: ChatTimer; at: number } => timerRow.parse(row);
 export const parseBotMessageRow = (row: unknown) => botMessageRow.parse(row);
 export const parseExchangeRow = (row: unknown): Exchange => exchangeRow.parse(row);
-export const parseThreadRow = (row: unknown): AgentThread => zAgentThread.parse(JSON.parse(threadRow.parse(row).body));
 export const parseMin = (row: unknown) => minRow.parse(row).at;
 export const parseCount = (row: unknown) => countRow.parse(row).n;

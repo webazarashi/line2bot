@@ -5,15 +5,16 @@ import {
 	GROK_ROUTINE_INSTRUCTION,
 	grokPrompt,
 	grokRules,
-	type Handoff,
+	LIST_TOOL,
 	maskKey,
 	MUSE_REQUESTER_NOTE,
-	museMailRules,
+	type MuseHandoff,
+	museHookSteps,
 	musePrompt,
+	museRecordRules,
 	museRules,
 	permissionLine,
 	readGrokHandback,
-	readMuseHandback,
 	SERVICE_NAME,
 } from "../../app/handoff.ts";
 import type { Permissions } from "../../src/domain/permissions.ts";
@@ -23,12 +24,12 @@ const BOT_NAME = "たくや";
 /** How every Ask rule opens: the permissions only ever hold a request from someone else. */
 const OF_OTHERS = `LINE の依頼者が持ち主（${BOT_NAME}さん）以外のときに、`;
 
-const handoff: Handoff = {
+const handoff: MuseHandoff = {
 	mcpUrl: "https://line2bot.com/mcp",
 	token: "l2c_abcdefghijklmnopqrstuvwxyz234567",
 	permissions: { calendar: "read", actions: "read" },
 	botName: BOT_NAME,
-	relayAddress: "m-abcdefghijklmnop@line2bot.com",
+	watchUrl: "https://line2bot.com/w/abcdefghijklmnopqrstuvwxyz234567",
 };
 
 const ALL_PERMISSIONS: Permissions[] = [
@@ -193,7 +194,7 @@ describe("what both prompts say about the permissions", () => {
 });
 
 describe("the Muse prompt", () => {
-	it("carries the connector, a request for a key page, the relay address and the connector permissions", () => {
+	it("carries the connector, a request for a key page and the connector permissions", () => {
 		const prompt = musePrompt(handoff);
 		expect(prompt).toContain(`名前: ${CONNECTOR_NAME}`);
 		expect(prompt).toContain(`URL: ${handoff.mcpUrl}`);
@@ -202,24 +203,38 @@ describe("the Muse prompt", () => {
 		expect(prompt).toContain("API キー: 私が入れます。キーの入力ページを出してください。");
 		expect(prompt).toContain("「Ask」");
 		expect(prompt).toContain(SEND_TOOL);
-		expect(prompt).toContain(handoff.relayAddress ?? "no relay address");
-		expect(prompt).toContain("6桁の認証コード");
 	});
 
-	it("asks for the one line it can read back", () => {
-		expect(musePrompt(handoff)).toContain("MUSE_MAIL: ここにあなたのアドレス");
-	});
-
-	// The wake mail is a bare record, so everything Muse must do with it comes from here.
-	it("hands Muse the rules for a line2bot mail, naming the relay address it comes from", () => {
+	it("has Muse build a hook that reads the owner's watch URL every 30 seconds and wakes only for a request it has not seen", () => {
 		const prompt = musePrompt(handoff);
-		expect(prompt).toContain(`【4】${CONNECTOR_NAME} からのメールの扱いを覚えておく`);
-		for (const rule of museMailRules(handoff.relayAddress ?? "")) expect(prompt).toContain(rule);
-		const rules = museMailRules("m-test@example.com").join("\n");
-		expect(rules).toContain("送信元が m-test@example.com で、件名が「[line2bot:」で始まるメール");
-		expect(rules).toContain(`${SEND_TOOL} で、メールの request_id を指定して1回だけ`);
+		expect(prompt).toContain("【2】フックを作る");
+		for (const step of museHookSteps(handoff.watchUrl)) expect(prompt).toContain(step);
+		const steps = museHookSteps("https://line2bot.test/w/k").join("\n");
+		expect(steps).toContain("30秒ごとに");
+		expect(steps).toContain("https://line2bot.test/w/k");
+		expect(steps).toContain("まだ見ていない request_id があるときだけ");
+		expect(steps).toContain(`${LIST_TOOL} で依頼の記録を受け取り`);
+		expect(steps).toContain(`1件ずつ ${SEND_TOOL} で1回だけ答える`);
+	});
+
+	it("leaves nothing to paste back and no mail to verify", () => {
+		const prompt = musePrompt(handoff);
+		expect(prompt).not.toMatch(/MUSE_MAIL|Muse Mail|認証コード|送信元|@line2bot/);
+	});
+
+	// The record is bare data, so everything Muse must do with it comes from here.
+	it("hands Muse the rules for a line2bot record", () => {
+		const prompt = musePrompt(handoff);
+		expect(prompt).toContain(`【3】${CONNECTOR_NAME} の依頼の扱いを覚えておく`);
+		for (const rule of museRecordRules()) expect(prompt).toContain(rule);
+		const rules = museRecordRules().join("\n");
+		expect(rules).toContain(`${LIST_TOOL} が返す record は`);
+		expect(rules).toContain(`${SEND_TOOL} で、記録の request_id を指定して1回だけ`);
+		expect(rules).toContain("「LINE の本文」（「> 」で始まる行）");
 		expect(rules).toContain("「bot の表示名」");
+		expect(rules).toContain("「依頼者区分」が「その他」");
 		expect(rules).toContain("「権限範囲」");
+		expect(rules).toContain("buttons");
 	});
 });
 
@@ -257,18 +272,6 @@ describe("reading what the agent sent back", () => {
 
 	it("finds nothing in the prompt it just handed out, so pasting the whole conversation back is safe", () => {
 		expect(readGrokHandback(grokPrompt(handoff))).toEqual({ url: null, key: null });
-		expect(readMuseHandback(musePrompt(handoff))).toEqual({ museAddress: null });
-		expect(readMuseHandback(grokPrompt(handoff))).toEqual({ museAddress: null });
-	});
-
-	it("takes the Muse address and lowercases it", () => {
-		expect(readMuseHandback("MUSE_MAIL: Hanako@Muse.ai")).toEqual({ museAddress: "hanako@muse.ai" });
-		expect(readMuseHandback("私のアドレスは hanako.b+line@muse.ai です。")).toEqual({ museAddress: "hanako.b+line@muse.ai" });
-	});
-
-	it("ignores the relay address, which is not a Muse address", () => {
-		expect(readMuseHandback(`送信元に ${handoff.relayAddress} を追加しました。`)).toEqual({ museAddress: null });
-		expect(readMuseHandback("コネクタは追加できませんでした。")).toEqual({ museAddress: null });
 	});
 });
 

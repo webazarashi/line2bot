@@ -10,12 +10,13 @@ export type LineMessageId = Brand<string, "LineMessageId">;
 export type TokenRowId = Brand<number, "TokenRowId">;
 export type ClaimedReplyToken = Brand<string, "ClaimedReplyToken">;
 export type BotName = Brand<string, "BotName">;
+export type WatchKey = Brand<string, "WatchKey">;
 
 const USER_ID = /^U[0-9a-f]{32}$/;
 const GROUP_ID = /^C[0-9a-f]{32}$/;
 const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 const REF = /^[a-z2-7]{26}$/;
-const RELAY_LOCAL = /^m-[a-z2-7]{16}$/;
+const WATCH_KEY = /^[a-z2-7]{32}$/;
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
 
@@ -110,10 +111,11 @@ export function newJobRef(): JobRef {
 	return randomChars(BASE32, 26) as JobRef;
 }
 
-export function newThreadTag(): string {
-	return randomChars(BASE32, 8);
+/** 160 random bits: the whole credential of a URL anyone may fetch without a key. */
+export function newWatchKey(): WatchKey {
+	return randomChars(BASE32, 32) as WatchKey;
 }
 
-export function isRelayLocal(s: string): boolean {
-	return RELAY_LOCAL.test(s);
+export function parseWatchKey(s: string): WatchKey | null {
+	return WATCH_KEY.test(s) ? (s as WatchKey) : null;
 }
