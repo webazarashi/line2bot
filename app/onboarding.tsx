@@ -162,8 +162,8 @@ export function AgentPick(props: { nav: Nav; agent: AgentKind; onPick: (agent: A
  *
  * Its first job is what the AI calls the owner. LINE's own use of it is narrow and worth
  * being exact about: `sender.name` substitutes the name on the message bubble only, and
- * LINE appends `from '<official account>'` to it. The talk list, the friend list, search
- * and the top of the talk room keep the official account's own name.
+ * LINE appends `from '<official account>'` to it. The talk list, the friend list and the
+ * top of the talk room keep the official account's own name.
  * https://developers.line.biz/ja/docs/messaging-api/icon-nickname-switch/
  */
 export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSaved: (me: MeView) => void }) {
@@ -211,14 +211,12 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 				</div>
 				<section class="card">
 					<h2>LINE での見え方</h2>
-					<p class="help">グループで「誰の bot で答える？」と聞くボタンに出ます。</p>
-					<ChooserPreview label={label} />
-					<p class="help">返事の吹き出しに出ます。うしろの「from '…'」は、LINE が公式アカウントの名前を自動で付けたものです。</p>
-					<BotPreview label={label} from={ACCOUNT_NAME} text="金曜19時はどうですか？" />
-					<p class="help">
-						出るのはここだけです。トークリスト・友だちリスト・検索結果と、トーク画面の上部は、公式アカウント「{ACCOUNT_NAME}
-						」の名前とアイコンのままです（写真など文字以外のメッセージのプレビューには出ます）。公式アカウントの名前そのものは変わりません。
+					<p>
+						公式アカウントの名前（{ACCOUNT_NAME}）は全員共通で、変わりません。あなたの bot が返事をするときだけ、吹き出しの上に「{label}」と出ます。
 					</p>
+					<BotPreview label={label} from={ACCOUNT_NAME} text="金曜19時はどうですか？" />
+					<p class="help">グループで連携している人が2人以上いるときは、誰の bot で答えるかを選ぶボタンにも出ます。</p>
+					<ChooserPreview label={label} />
 				</section>
 				<ErrorText message={save.error} />
 				<div class="actions">
