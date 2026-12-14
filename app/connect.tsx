@@ -161,8 +161,10 @@ function formatTime(ms: number): string {
 
 const INBOX_POLL_MS = 5000;
 
-/** Muse asks for this code while it adds the relay address as a sender it may use. */
-function RelayCode() {
+/** Muse asks for this code while it adds the relay address as a sender it may use. It
+ *  polls from the moment the page opens: the owner may have copied the prompt before
+ *  reopening the mini app, and a code that already arrived must still show. */
+function RelayCode({ waiting }: { waiting: boolean }) {
 	const [found, setFound] = useState<RelayCodeView | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	useEffect(() => {
@@ -201,6 +203,7 @@ function RelayCode() {
 			</div>
 		);
 	}
+	if (!waiting) return null;
 	return (
 		<div aria-live="polite">
 			<Loading label="Muse からの認証コードを待っています" />
@@ -228,12 +231,8 @@ export function MuseConnect({ nav, me, onMe }: ConnectProps) {
 				<li>
 					<h2>Muse に送る</h2>
 					<p>Muse のチャットを開いて、コピーしたプロンプトをそのまま送ってください。Muse が設定を済ませて、返事をくれます。</p>
-					{copied && (
-						<>
-							<p>途中で Muse が6桁の認証コードを聞いてきます。届いたコードをここに出すので、Muse に伝えてください。</p>
-							<RelayCode />
-						</>
-					)}
+					<p>途中で Muse が6桁の認証コードを聞いてきます。届いたコードをここに出すので、Muse に伝えてください。</p>
+					<RelayCode waiting={copied} />
 				</li>
 				<li>
 					<h2>返事を貼り付ける</h2>
