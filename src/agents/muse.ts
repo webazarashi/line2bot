@@ -13,7 +13,8 @@ const connectionSchema = z.object({
 	relayLocal: z.string().refine(isRelayLocal, "m- and 16 base32 letters"),
 });
 
-const SUBJECT_LABEL: Record<Origin["kind"], string> = { dm: "LINE からの依頼", miniapp: "LINE からの依頼", group: "LINE グループからの依頼" };
+// Muse files a mail by how it reads: a record of received data passes, a request to act does not.
+const SUBJECT_LABEL: Record<Origin["kind"], string> = { dm: "LINE受信データ", miniapp: "LINE受信データ", group: "LINE受信データ（グループ）" };
 
 const SEND_FAILURES = new Map<string, WakeResult>([
 	["E_RATE_LIMIT_EXCEEDED", { ok: false, retry: true }],

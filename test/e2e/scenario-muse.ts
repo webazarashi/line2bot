@@ -9,7 +9,7 @@ type SentMail = { messageId: string; from: string; to: string[]; replyTo?: strin
 type Routed = { messageId: string; outcome: "ok" | "exception"; rejectReason?: string };
 type Mail = { from: string; to: string; subject: string; text: string; dmarc: "pass" | "fail"; headers?: Record<string, string> };
 
-const THREAD_SUBJECT = /^\[line2bot:[a-z2-7]{8}\] LINE からの依頼$/;
+const THREAD_SUBJECT = /^\[line2bot:[a-z2-7]{8}\] LINE受信データ$/;
 
 export default async function scenario(ctx: Ctx): Promise<void> {
 	const { line } = ctx;
@@ -43,7 +43,7 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	check(line.calls.some((call) => call.path === "/v2/bot/chat/loading/start" && call.body.includes(M)), "no loading animation for the 1:1 request");
 	check(first.from.toLowerCase() === relayAddress.toLowerCase(), `the wake-up mail came from ${first.from}, want the relay address ${relayAddress}`);
 	check(first.replyTo === undefined, `the wake-up mail has Reply-To ${first.replyTo}, want none`);
-	check(THREAD_SUBJECT.test(first.subject), `the wake-up mail subject is ${JSON.stringify(first.subject)}, want "[line2bot:<tag>] LINE からの依頼"`);
+	check(THREAD_SUBJECT.test(first.subject), `the wake-up mail subject is ${JSON.stringify(first.subject)}, want "[line2bot:<tag>] LINE受信データ"`);
 	check(header(first, "in-reply-to") === undefined, `the first wake-up mail already replies to ${header(first, "in-reply-to")}`);
 	check(!RAW_LINE_ID.test(`${first.subject}\n${first.text ?? ""}`), "the wake-up mail to Muse contains a raw LINE ID");
 
@@ -86,9 +86,9 @@ async function museAnswers(ctx: Ctx, bearer: string, mail: SentMail, text: strin
 	const requestId = /^request_id: (\S+)$/m.exec(mail.text ?? "")?.[1];
 	check(requestId, `the wake-up mail carries no request_id: ${JSON.stringify(mail.text)}`);
 	check(ctx.agent.mcpUrl, "no MCP url for the fake Muse");
-	// The record names the tool and the request_id; the rules for using them reach a real
-	// Muse through its owner, not through the mail.
-	check(mail.text?.includes(SEND_TOOL), `the wake-up mail does not name ${SEND_TOOL}: ${JSON.stringify(mail.text)}`);
+	// The record carries the request_id and names no tool: a real Muse learns to answer with
+	// SEND_TOOL from its owner's rules and the tool's description, not from the mail.
+	check(!mail.text?.includes(SEND_TOOL), `the wake-up mail names ${SEND_TOOL}, which Muse reads as a command: ${JSON.stringify(mail.text)}`);
 	const outcome = await callTool(ctx.agent.mcpUrl, bearer, SEND_TOOL, { request_id: requestId, text });
 	check(outcome.status === "delivered" || outcome.status === "queued_for_pickup", `Muse's ${SEND_TOOL} answered ${JSON.stringify(outcome)}`);
 }

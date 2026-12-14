@@ -196,6 +196,6 @@ async function groupGate(core: ChatCore, deps: Deps, job: Job, ownerId: LineUser
 /** Grok Bot's routine reads the instructions with the request; Muse only takes a record of it (renderMuseMail). */
 export async function jobPrompt(store: D1Store, job: Job, owner: UserSettings, request: JobRequest, recent: Exchange[], kind: AgentKind): Promise<string> {
 	const link = job.origin.kind === "group" ? await store.getLink(job.origin.groupId, owner.userId, Date.now()) : null;
-	const input = { ref: job.ref, owner, requester: job.requester, origin: job.origin, request, groupPrompt: link?.groupPrompt ?? null, recent };
+	const input = { ref: job.ref, owner, requester: job.requester, origin: job.origin, request, groupPrompt: link?.groupPrompt ?? null, recent, receivedAt: job.createdAt };
 	return kind === "muse" ? renderMuseMail(input) : renderPrompt(input);
 }

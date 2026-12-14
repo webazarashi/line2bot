@@ -63,7 +63,7 @@ const REDELIVERY_LIMIT_MS = 20 * 60_000;
 const TOKEN_MIN_LEFT_MS = 5_000;
 const ORPHANS_MAX = 4;
 const DISPATCH_LEASE_MS = 90_000;
-const TEST_REQUEST = "これは LINE Bot連携（line2bot）のテスト送信です。「テスト成功」とだけ返信してください。";
+const TEST_REQUEST = "LINE Bot連携のテスト送信です。今日の日付を教えて。";
 
 export type DeliverResult = { status: "delivered" | "queued_for_pickup" | "duplicate" | "rejected"; reason?: string };
 export type TestJobView = { state: JobState["s"]; answer?: AgentAnswer; reason?: FailReason };

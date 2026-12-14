@@ -71,7 +71,7 @@ export function TestSend({ nav, me }: { nav: Nav; me: MeView }) {
 
 	return (
 		<Page title="テスト送信" icon="send" step={nav.step} steps={nav.steps}>
-			<p class="lead">AI に「テスト成功」と返すよう頼みます。LINE のトークには何も送りません。</p>
+			<p class="lead">AI に「今日の日付を教えて」と頼み、返事がここに届くかを確かめます。LINE のトークには何も送りません。</p>
 			{run.s === "idle" && (
 				<Button busy={start.busy} onClick={() => start.run()}>
 					テスト送信する

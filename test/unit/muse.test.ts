@@ -43,7 +43,7 @@ describe("muse wake", () => {
 		const { sent, adapter } = mailer();
 		const result = await adapter.wake(conn, request("依頼: 「明日は？」"));
 		const [mail] = sent;
-		expect(mail).toEqual({ from: "m-abcdefghijklmnop@line2bot.com", to: "taro@muse.ai", subject: expect.stringMatching(/^\[line2bot:[a-z2-7]{8}\] LINE からの依頼$/), text: "依頼: 「明日は？」" });
+		expect(mail).toEqual({ from: "m-abcdefghijklmnop@line2bot.com", to: "taro@muse.ai", subject: expect.stringMatching(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ$/), text: "依頼: 「明日は？」" });
 		const subject = mail && "subject" in mail ? mail.subject : "";
 		const tagInSubject = /^\[[^:]+:([a-z2-7]{8})\]/.exec(subject)?.[1];
 		expect(result).toEqual({
@@ -56,7 +56,7 @@ describe("muse wake", () => {
 	it("labels a group's thread as a group request", async () => {
 		const { sent, adapter } = mailer();
 		await adapter.wake(conn, request("依頼: 「お店は？」", null, "group"));
-		expect(sent[0]).toMatchObject({ subject: expect.stringMatching(/^\[line2bot:[a-z2-7]{8}\] LINE グループからの依頼$/) });
+		expect(sent[0]).toMatchObject({ subject: expect.stringMatching(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ（グループ）$/) });
 	});
 
 	it("continues a thread with the same subject and the previous message as In-Reply-To and References", async () => {
@@ -67,7 +67,7 @@ describe("muse wake", () => {
 			{
 				from: "m-abcdefghijklmnop@line2bot.com",
 				to: "taro@muse.ai",
-				subject: "[line2bot:abcd2345] LINE からの依頼",
+				subject: "[line2bot:abcd2345] LINE受信データ",
 				text: "依頼: 「次は？」",
 				headers: { "In-Reply-To": "<m0@line2bot.com>", References: "<m0@line2bot.com>" },
 			},

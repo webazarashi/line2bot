@@ -216,8 +216,8 @@ describe("the Muse prompt", () => {
 		const rules = museMailRules("m-test@example.com").join("\n");
 		expect(rules).toContain("送信元が m-test@example.com で、件名が「[line2bot:」で始まるメール");
 		expect(rules).toContain(`${SEND_TOOL} で、メールの request_id を指定して1回だけ`);
-		expect(rules).toContain("「返信での名乗り」");
-		expect(rules).toContain("「持ち主以外からの依頼への許可」");
+		expect(rules).toContain("「bot の表示名」");
+		expect(rules).toContain("「権限範囲」");
 	});
 });
 

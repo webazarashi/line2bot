@@ -95,21 +95,21 @@ describe("Muse mail threads", () => {
 		await ask(dmText(a, "その次は？", "rt-t4"), `u:${a}`);
 		const [first, second, group, test, fourth] = await sentMails(send);
 
-		expect(first?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE からの依頼$/);
+		expect(first?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ$/);
 		expect(first?.headers).toBeUndefined();
 		expect(second).toMatchObject({ subject: first?.subject, headers: { "In-Reply-To": first?.messageId, References: first?.messageId } });
-		expect(group?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE グループからの依頼$/);
+		expect(group?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ（グループ）$/);
 		expect(group?.headers).toBeUndefined();
 		expect(tagOf(group)).not.toBe(tagOf(first));
 		expect(test?.headers).toBeUndefined();
-		expect(test?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE からの依頼$/);
+		expect(test?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ$/);
 		expect(tagOf(test)).not.toBe(tagOf(first));
 		expect(fourth).toMatchObject({ subject: first?.subject, headers: { "In-Reply-To": second?.messageId } });
 
 		vi.setSystemTime(Date.now() + DAY);
 		await ask(dmText(a, "来週は？", "rt-t5"), `u:${a}`);
 		const fifth = (await sentMails(send))[5];
-		expect(fifth?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE からの依頼$/);
+		expect(fifth?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ$/);
 		expect(fifth?.headers).toBeUndefined();
 		expect(tagOf(fifth)).not.toBe(tagOf(first));
 	});
