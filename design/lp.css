@@ -206,22 +206,6 @@ a {
 	white-space: nowrap;
 }
 
-/* ヘッダーのボタンは、スマホ（620px 未満）では「今すぐ利用」、パソコンでは
-   「友だち追加（無料）」。境目はファーストビューのボタンを消す幅と同じ。 */
-.head-cta-pc {
-	display: none;
-}
-
-@media (min-width: 620px) {
-	.head-cta-pc {
-		display: inline;
-	}
-
-	.head-cta-sp {
-		display: none;
-	}
-}
-
 .head-right {
 	display: flex;
 	align-items: center;
@@ -468,8 +452,9 @@ a {
 
 /* 緑のチェック。枠線2本を回して描く。 */
 
+/* 見出しの語と説明を2行に分ける。 */
 .hero-points strong {
-	margin-inline-end: 0.5em;
+	display: block;
 	color: var(--text);
 	font-weight: 700;
 }
@@ -494,7 +479,7 @@ a {
 }
 
 /* スマホではファーストビューを見出しとデモに絞る。リード文、ボタン、注記を出さず、
-   押す場所はいつも見えているヘッダーの「今すぐ利用」に任せる。
+   押す場所はいつも見えているヘッダーの「今すぐ開始」に任せる。
    境目は、この LP が既に小さい画面の区切りに使っている 620px（.facts）。 */
 .hero-text .lead,
 .hero-text .actions,
@@ -1240,7 +1225,7 @@ a {
 }
 
 /* ロゴと、ミニアプリと同じ線のアイコン。緑は白地で 4.5:1 を取れる --lp-green を使う。 */
-/* ボタンの文字は折らない。スマホでは「今すぐ利用」と短いので、320px でもロゴと名前が並ぶ。 */
+/* ボタンの文字は折らない。「今すぐ開始」と短いので、320px でもロゴと名前が並ぶ。 */
 .head-cta {
 	white-space: nowrap;
 }
