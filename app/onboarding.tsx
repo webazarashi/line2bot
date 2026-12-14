@@ -18,6 +18,7 @@ import { AGENT_KINDS, type AgentKind } from "../src/domain/types.ts";
 import { api } from "./api.ts";
 import { AgentSetup } from "./agent-setup.tsx";
 import { ACCOUNT_NAME, AGENT_NAME, CLEANUP_STEPS, MUSE_REQUESTER_NOTE, SERVICE_NAME } from "./handoff.ts";
+import { nicknameError } from "./texts.ts";
 import { BotPreview, Button, ChooserPreview, ErrorText, Icon, type IconName, Note, Page, useAction } from "./ui.tsx";
 
 export type Nav = { step?: number; steps?: number; nextLabel: string; onNext: () => void; onBack?: () => void };
@@ -155,15 +156,6 @@ export function AgentPick(props: { nav: Nav; agent: AgentKind; onPick: (agent: A
 	);
 }
 
-function nameProblem(name: string): string | null {
-	if (parseBotName(name)) return null;
-	const length = [...name.trim()].length;
-	if (length === 0) return "ニックネームを入力してください。";
-	if (length > BOT_NAME_MAX) return `${BOT_NAME_MAX}文字以内にしてください（いま${length}文字）。`;
-	if (name.normalize("NFKC").toUpperCase().includes("LINE")) return "「LINE」を含む名前は使えません。";
-	return "使えない文字が含まれています。";
-}
-
 /**
  * The nickname, and nowhere else to get lost. It opens with the LINE display name when
  * the owner has saved nothing yet; what reaches the server is only what they settled on.
@@ -177,7 +169,7 @@ function nameProblem(name: string): string | null {
 export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSaved: (me: MeView) => void }) {
 	const [name, setName] = useState(props.me.botName ?? props.suggestion);
 	const [touched, setTouched] = useState(false);
-	const problem = nameProblem(name);
+	const error = nicknameError(name, touched);
 	const parsed = parseBotName(name);
 	const label = parsed ? botLabel(parsed) : "○○さんのbot";
 	const save = useAction(async () => {
@@ -191,23 +183,21 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 				onSubmit={(e) => {
 					e.preventDefault();
 					setTouched(true);
-					if (!problem) save.run();
+					if (parsed) save.run();
 				}}
 			>
 				<div class="field">
 					<label for="bot-name">ニックネーム</label>
-					<p class="help" id="bot-name-help">
-						{BOT_NAME_MAX}文字まで。LINE が自社サービスと紛らわしい名前を禁じているので、「LINE」は入れられません。
-					</p>
 					<div class="input-row">
 						<input
 							id="bot-name"
 							name="botName"
 							value={name}
+							maxLength={BOT_NAME_MAX}
 							autocomplete="off"
 							enterkeyhint="done"
-							aria-describedby="bot-name-help bot-name-error"
-							aria-invalid={touched && problem ? "true" : "false"}
+							aria-describedby="bot-name-error"
+							aria-invalid={error ? "true" : "false"}
 							onInput={(e) => setName(e.currentTarget.value)}
 							onBlur={() => setTouched(true)}
 						/>
@@ -215,8 +205,8 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 							{[...name.trim()].length}/{BOT_NAME_MAX}
 						</span>
 					</div>
-					<p class="field-error" id="bot-name-error">
-						{touched ? problem : null}
+					<p class="field-error" id="bot-name-error" aria-live="polite">
+						{error}
 					</p>
 				</div>
 				<section class="card">
@@ -237,7 +227,7 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 							戻る
 						</Button>
 					)}
-					<Button type="submit" busy={save.busy}>
+					<Button type="submit" busy={save.busy} disabled={error !== null}>
 						{props.nav.nextLabel}
 					</Button>
 				</div>

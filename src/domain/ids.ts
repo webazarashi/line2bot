@@ -64,12 +64,17 @@ export function parseTokenRowId(n: number): TokenRowId | null {
 	return Number.isSafeInteger(n) && n > 0 ? (n as TokenRowId) : null;
 }
 
+/** LINE refuses display names that could pass for its own service, in any width or case. */
+export function includesLine(s: string): boolean {
+	return s.normalize("NFKC").toUpperCase().includes("LINE");
+}
+
 export function parseBotName(s: string): BotName | null {
 	const name = s.trim();
 	const length = [...name].length;
 	if (length < 1 || length > BOT_NAME_MAX) return null;
 	if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name)) return null;
-	if (name.normalize("NFKC").toUpperCase().includes("LINE")) return null;
+	if (includesLine(name)) return null;
 	return name as BotName;
 }
 
