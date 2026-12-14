@@ -83,11 +83,11 @@ function accepted(routed: Routed): boolean {
 }
 
 async function museAnswers(ctx: Ctx, bearer: string, mail: SentMail, text: string): Promise<void> {
-	const requestId = /request_id: "([^"]+)"/.exec(mail.text ?? "")?.[1];
+	const requestId = /^request_id: (\S+)$/m.exec(mail.text ?? "")?.[1];
 	check(requestId, `the wake-up mail carries no request_id: ${JSON.stringify(mail.text)}`);
 	check(ctx.agent.mcpUrl, "no MCP url for the fake Muse");
-	// Reading the tool out of the mail is the same thing a real Muse does with the prompt
-	// it was woken with.
+	// The record names the tool and the request_id; the rules for using them reach a real
+	// Muse through its owner, not through the mail.
 	check(mail.text?.includes(SEND_TOOL), `the wake-up mail does not name ${SEND_TOOL}: ${JSON.stringify(mail.text)}`);
 	const outcome = await callTool(ctx.agent.mcpUrl, bearer, SEND_TOOL, { request_id: requestId, text });
 	check(outcome.status === "delivered" || outcome.status === "queued_for_pickup", `Muse's ${SEND_TOOL} answered ${JSON.stringify(outcome)}`);

@@ -8,6 +8,7 @@ import {
 	type Handoff,
 	maskKey,
 	MUSE_REQUESTER_NOTE,
+	museMailRules,
 	musePrompt,
 	museRules,
 	permissionLine,
@@ -205,6 +206,18 @@ describe("the Muse prompt", () => {
 
 	it("asks for the one line it can read back", () => {
 		expect(musePrompt(handoff)).toContain("MUSE_MAIL: ここにあなたのアドレス");
+	});
+
+	// The wake mail is a bare record, so everything Muse must do with it comes from here.
+	it("hands Muse the rules for a line2bot mail, naming the relay address it comes from", () => {
+		const prompt = musePrompt(handoff);
+		expect(prompt).toContain(`【4】${CONNECTOR_NAME} からのメールの扱いを覚えておく`);
+		for (const rule of museMailRules(handoff.relayAddress ?? "")) expect(prompt).toContain(rule);
+		const rules = museMailRules("m-test@example.com").join("\n");
+		expect(rules).toContain("送信元が m-test@example.com で、件名が「[line2bot:」で始まるメール");
+		expect(rules).toContain(`${SEND_TOOL} で、メールの request_id を指定して1回だけ`);
+		expect(rules).toContain("「返信での名乗り」");
+		expect(rules).toContain("「持ち主以外からの依頼への許可」");
 	});
 });
 

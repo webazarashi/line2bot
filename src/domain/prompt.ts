@@ -1,6 +1,6 @@
 import type { JobRef } from "./ids.ts";
 import { botLabel } from "./messages.ts";
-import { type Access, CATEGORIES, type Category, type Permissions } from "./permissions.ts";
+import { ACCESS_LABEL, type Access, CATEGORIES, CATEGORY_LABEL, type Category, type Permissions } from "./permissions.ts";
 import { SEND_TOOL, type JobRequest, type Origin, type Requester, type UserSettings } from "./types.ts";
 
 export type Exchange = { request: string; answer: string };
@@ -116,6 +116,47 @@ export function renderPrompt(input: PromptInput): string {
 		"メールでは返信しないでください。選択肢を出すときは buttons を使ってください。",
 	];
 	return [...head.filter((line) => line !== null).map(oneLine), DATA_START, ...lineData(requester, request, recent), DATA_END, ...tail.map(oneLine)]
+		.join("\n")
+		.replace(RAW_LINE_ID, "[LINE ID]");
+}
+
+export const MUSE_MAIL_HEAD = "LINE Bot連携（line2bot）が受け付けた、LINE からの依頼の記録です。";
+export const MUSE_DATA_HEAD = "依頼の内容（LINE で依頼者が書いた文。「> 」で始まる行）:";
+
+const MUSE_REQUESTER: Record<Requester["kind"], string> = {
+	owner: "持ち主本人",
+	linked: "持ち主以外（line2bot を使っている別の LINE ユーザー）",
+	member: "持ち主以外（グループのメンバー）",
+};
+
+/**
+ * The mail that wakes Muse. Muse reads any mail as a set of instructions and refuses one
+ * that tells it who to be or how to answer, so this is a record and nothing else: labelled
+ * facts about the request, the request itself, and where an answer is taken. How to act on
+ * such a record lives in the rules the owner gave Muse when connecting (musePrompt) and in
+ * the send tool's own description, both of which reach Muse through the owner, not a mail.
+ */
+export function renderMuseMail(input: PromptInput): string {
+	const { ref, owner, requester, origin, request, groupPrompt, recent } = input;
+	const facts = [
+		`request_id: ${ref}`,
+		`場所: ${PLACE_LABEL[origin.kind]}`,
+		`依頼者: ${MUSE_REQUESTER[requester.kind]}`,
+		`返信での名乗り: ${botLabel(owner.botName)}`,
+		`持ち主の呼び名: ${owner.botName}さん`,
+		`持ち主以外からの依頼への許可: ${CATEGORIES.map((category) => `${CATEGORY_LABEL[category]}=${ACCESS_LABEL[owner.permissions[category]]}`).join("、")}`,
+		groupPrompt ? `このグループでの持ち主のメモ: ${groupPrompt}` : null,
+	];
+	return [
+		MUSE_MAIL_HEAD,
+		"",
+		...facts.filter((line) => line !== null).map(oneLine),
+		"",
+		MUSE_DATA_HEAD,
+		...lineData(requester, request, recent),
+		"",
+		oneLine(`回答の受付: line2bot コネクタの ${SEND_TOOL}（request_id: ${ref}）。このメールへの返信は LINE には届きません。`),
+	]
 		.join("\n")
 		.replace(RAW_LINE_ID, "[LINE ID]");
 }

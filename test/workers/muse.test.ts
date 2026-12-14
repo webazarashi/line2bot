@@ -129,7 +129,7 @@ describe("Muse mail threads", () => {
 
 		await postWebhook(groupMention(g, a, "お店を探して", "rt-k1"));
 		await runAlarm(`g:${g}`);
-		const ref = parseJobRef(/request_id: "([^"]+)"/.exec(textOf(0))?.[1] ?? "");
+		const ref = parseJobRef(/^request_id: (\S+)$/m.exec(textOf(0))?.[1] ?? "");
 		if (!ref) throw new Error("no request_id in the wake mail");
 		await chat(`g:${g}`).deliverAnswer(ref, a, { text: "駅前の店です", buttons: [] });
 

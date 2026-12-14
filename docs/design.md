@@ -189,7 +189,7 @@ src/domain/permissions.ts * Access・CalendarAccess・Permissions・選べる値
 src/domain/job.ts       * transition() と遷移表
 src/domain/routing.ts   * decide()
 src/domain/postback.ts  * PostbackData の encode / decode
-src/domain/prompt.ts    * renderPrompt(AgentRequest)（6節）
+src/domain/prompt.ts    * renderPrompt(AgentRequest)（Grok Bot、6節）、renderMuseMail（Muse、記録だけ）
 src/domain/messages.ts  * LINE メッセージ: 回答（sender・quoteToken・ボタン）、準備中＋[結果を見る]、選択、案内、上限、注意書き
 src/domain/retention.ts * groupExpiry
 src/domain/mention.ts   * isSelf のメンションを探し、UTF-16 の index / length で取り除く
@@ -248,7 +248,7 @@ test/unit, test/workers, test/e2e
 
 **(d) Muse をメールで起こし、MCP で答えさせる**
 1. 連携時: 中継アドレス `<relayLocal>@line2bot.com` は、ミニアプリがプロンプトを作った時点で決まる（`CONNECTION_KEK` から `userId` ごとに HKDF で導く。salt は `line2bot/relay/v1`）。`users.relay_local` に入れるので、`@muse.ai` のアドレスを保存する前から受信できる。本人が Muse Mail でこのアドレスを「自分のアドレス」として追加する。Muse の認証メールは `email()` が受ける。From のドメインが `MUSE_MAIL_DOMAINS`（既定 `muse.ai,meta.com`）のどれかで、Cloudflare の DMARC が pass かつ `header.from` がそのドメインと一致し、件名がちょうど「Museメール認証コードは******です」のときだけ、本文の6桁のコードと受信時刻を `relay_inbox` に15分置き、ミニアプリに大きく出す。本人は Muse のカスタムコネクタに line2bot の MCP（Bearer）を足し、その書き込みは「許可」にする（送信を確認なしで通すため）。ほかのコネクタは読み取りを「許可」、許可していない書き込みを「Ask」にする。
-2. 起動: `EMAIL.send({ from: relayLocal@line2bot.com, to: museAddress, subject, text: prompt })`。Reply-To は付けない。メールは（持ち主, トーク）ごとに1スレッド: ChatDO の `threads` に `{threadTag, lastMessageId, from, to}` を置き、件名は `[line2bot:<threadTag>] LINE からの依頼`（グループは `LINE グループからの依頼`、ミニアプリのテスト送信は1対1と同じ）。件名は区切りの外に出るので、依頼文は入れない。送信元（中継アドレス）か宛先（`museAddress`）が前回と違えば、新しいスレッドを立てる。2通目からは前回の `messageId` を `In-Reply-To` と `References` に入れ、送るたびに24時間延ばす。ミニアプリのテスト送信はスレッドに入れない → waiting。
+2. 起動: `EMAIL.send({ from: relayLocal@line2bot.com, to: museAddress, subject, text: renderMuseMail(…) })`。本文は依頼の記録だけで、指示を1文も書かない。Muse は、役割や返信の仕方を指定するメールを安全チェックで止め、その内容をもとに動かない（2026-12-14 に実機で確かめた）。記録に書くのは、`request_id`・場所・依頼者（持ち主本人か）・返信での名乗り・持ち主の呼び名・持ち主以外への許可・グループのメモ・`> ` で始まる依頼の内容・回答の受付先という事実だけ。記録をどう扱うかは、連携プロンプトの【4】で持ち主が Muse に覚えさせるルール（`museMailRules`）と、`reply_to_line` の説明文で伝える。どちらも持ち主の手で Muse に届くので、メールの安全チェックを通らない。Grok Bot は従来どおり `renderPrompt`。Reply-To は付けない。メールは（持ち主, トーク）ごとに1スレッド: ChatDO の `threads` に `{threadTag, lastMessageId, from, to}` を置き、件名は `[line2bot:<threadTag>] LINE からの依頼`（グループは `LINE グループからの依頼`、ミニアプリのテスト送信は1対1と同じ）。件名は区切りの外に出るので、依頼文は入れない。送信元（中継アドレス）か宛先（`museAddress`）が前回と違えば、新しいスレッドを立てる。2通目からは前回の `messageId` を `In-Reply-To` と `References` に入れ、送るたびに24時間延ばす。ミニアプリのテスト送信はスレッドに入れない → waiting。
 3. Muse が MCP の `reply_to_line` で答える。line2bot のコネクタは書き込みも「許可」なので確認は入らない。以降は (a) の3〜5。
 4. 中継アドレス宛てのメールは、認証コードを除いてすべて受け付けたうえで保存せずに捨てる（Muse にバウンスを見せない）。MIME として読めないメールも、中身をログに出さずに同じく捨てる。Muse のメール返信も LINE には届かない。中継アドレスの形でないアドレスは `setReject`。
 Muse の届け方はメールだけで、定期タスク（poll）の経路は持たない。`wake` の分岐と `list_pending_requests` は消した。

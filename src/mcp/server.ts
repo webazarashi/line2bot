@@ -13,9 +13,15 @@ import { authenticate } from "./auth.ts";
 // The one way an answer reaches LINE. The owner allows it outright in their agent, so
 // nothing here waits on a confirmation; who asked is already settled in the prompt.
 const SEND_TITLE = "LINE にメッセージを送信";
+// Muse takes no instructions from a mail, so the tool's own description is where it learns
+// that a line2bot mail is answered here and not by mail.
 const SEND_DESCRIPTION =
-	"LINE にメッセージを送信する（書き込み）。line2bot の依頼への回答を、依頼が来た LINE のトークに送る。依頼ごとに最初の1回だけが届く。" +
-	" Sends a message to LINE (write): posts the answer to a line2bot request in the LINE chat it came from. Only the first call per request is delivered.";
+	"LINE にメッセージを送信する（書き込み）。line2bot の依頼への回答を、依頼が来た LINE のトークに送る。" +
+	"request_id は、Webhook の request_id か、件名が「[line2bot:」で始まるメールに書かれた request_id。依頼ごとに最初の1回だけが届く。" +
+	"line2bot のメールに返信しても LINE には届かないので、回答はこのツールで送る。" +
+	" Sends a message to LINE (write): posts the answer to a line2bot request in the LINE chat it came from." +
+	" The request_id comes from the webhook or from a mail whose subject starts with [line2bot:. Only the first call per request is delivered;" +
+	" replying to the mail does not reach LINE.";
 
 const requestId = z.string().length(26).describe("line2bot の依頼に書かれた request_id");
 const jobStates = z.enum(["selecting", "dispatching", "waiting", "ready", "delivered", "failed", "expired"]);

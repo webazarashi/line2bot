@@ -153,7 +153,7 @@ export class ChatDO extends DurableObject<Env> {
 		const job = this.jobByRef(ref);
 		if (!job || job.ownerId !== principal) return null;
 		const owner = job.request && (await this.ownerStillIn(job, principal)) ? await this.deps.store.getUser(principal) : null;
-		const prompt = owner && job.request ? await jobPrompt(this.deps.store, job, owner, job.request, this.exchanges(principal, job.createdAt)) : null;
+		const prompt = owner && job.request ? await jobPrompt(this.deps.store, job, owner, job.request, this.exchanges(principal, job.createdAt), owner.agent ?? "grok") : null;
 		return { prompt, state: job.state.s };
 	}
 

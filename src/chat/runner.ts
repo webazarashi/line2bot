@@ -17,8 +17,8 @@ import {
 	staleMessage,
 	welcomeMessage,
 } from "../domain/messages.ts";
-import { type Exchange, renderPrompt } from "../domain/prompt.ts";
-import type { Job, JobEvent, JobReplyPurpose, JobRequest, UserSettings } from "../domain/types.ts";
+import { type Exchange, renderMuseMail, renderPrompt } from "../domain/prompt.ts";
+import type { AgentKind, Job, JobEvent, JobReplyPurpose, JobRequest, UserSettings } from "../domain/types.ts";
 import type { LineApi } from "../line/api.ts";
 import { zConnectionFailure } from "../schemas.ts";
 import type { D1Store } from "../store/d1.ts";
@@ -149,7 +149,7 @@ async function dispatch(core: ChatCore, deps: Deps, id: JobId): Promise<Work[]> 
 	if (gate) return gate;
 	await deps.store.putJobRef({ ref: job.ref, chatId: core.chatId, ownerId: owner.userId, createdAt: job.createdAt, expiresAt: job.expiresAt });
 	if (job.origin.kind === "dm") await deps.line.loading(owner.userId, LOADING_SECONDS).catch(() => undefined);
-	const prompt = await jobPrompt(deps.store, job, owner, job.request, core.exchanges(owner.userId, job.createdAt));
+	const prompt = await jobPrompt(deps.store, job, owner, job.request, core.exchanges(owner.userId, job.createdAt), conn.kind);
 	const threaded = job.origin.kind !== "miniapp";
 	const thread = threaded ? core.thread(owner.userId) : null;
 	const result = await wakeAgent(deps.agents, conn.kind, conn, { ref: job.ref, prompt, origin: job.origin.kind, thread }).catch((err): WakeResult => {
@@ -193,7 +193,9 @@ async function groupGate(core: ChatCore, deps: Deps, job: Job, ownerId: LineUser
 	return null;
 }
 
-export async function jobPrompt(store: D1Store, job: Job, owner: UserSettings, request: JobRequest, recent: Exchange[]): Promise<string> {
+/** Grok Bot's routine reads the instructions with the request; Muse only takes a record of it (renderMuseMail). */
+export async function jobPrompt(store: D1Store, job: Job, owner: UserSettings, request: JobRequest, recent: Exchange[], kind: AgentKind): Promise<string> {
 	const link = job.origin.kind === "group" ? await store.getLink(job.origin.groupId, owner.userId, Date.now()) : null;
-	return renderPrompt({ ref: job.ref, owner, requester: job.requester, origin: job.origin, request, groupPrompt: link?.groupPrompt ?? null, recent });
+	const input = { ref: job.ref, owner, requester: job.requester, origin: job.origin, request, groupPrompt: link?.groupPrompt ?? null, recent };
+	return kind === "muse" ? renderMuseMail(input) : renderPrompt(input);
 }
