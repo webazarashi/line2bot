@@ -9,7 +9,7 @@ import {
 	parseTokenRowId,
 	parseWebhookEventId,
 } from "./domain/ids.ts";
-import { ANSWER_BUTTONS_MAX, ANSWER_TEXT_MAX } from "./domain/types.ts";
+import { ANSWER_BUTTONS_MAX, ANSWER_TEXT_MAX, EVENT_STATUSES } from "./domain/types.ts";
 
 function branded<T>(parse: (s: string) => T | null, what: string) {
 	return z.string().transform((s, ctx) => {
@@ -44,7 +44,23 @@ export const zConnectionFailure = z.enum(["agent_key_invalid", "agent_paused"]);
 export const zFailReason = z.enum(["wake_rejected", ...zConnectionFailure.options, "agent_busy", "dispatch_exhausted", "member_unknown", "no_answer", "owner_left", "owner_unlinked", "requester_left", "owner_blocked", "unsent"]);
 
 export const zAgentButton = z.object({ label: z.string().min(1).max(20), value: z.string().min(1).max(200) });
+export const zEventStatus = z.enum(EVENT_STATUSES);
+const zDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A card as stored with its job, after the MCP boundary has read the agent's input (server.ts). */
+export const zAnswerCard = z.object({
+	type: z.literal("event"),
+	status: zEventStatus,
+	title: z.string(),
+	when: z.union([
+		z.object({ allDay: z.literal(true), start: zDay, end: zDay.optional() }),
+		z.object({ allDay: z.literal(false), start: z.number(), end: z.number().optional() }),
+	]),
+	location: z.string().optional(),
+	note: z.string().optional(),
+	url: z.string().optional(),
+});
 export const zAgentAnswer = z.object({
 	text: z.string().min(1).max(ANSWER_TEXT_MAX),
 	buttons: z.array(zAgentButton).max(ANSWER_BUTTONS_MAX),
+	card: zAnswerCard.optional(),
 });

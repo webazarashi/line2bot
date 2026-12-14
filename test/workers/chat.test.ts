@@ -21,12 +21,17 @@ import {
 	runAlarm,
 	unsend,
 } from "./fakes.ts";
+import type { EventCard } from "../../src/domain/types.ts";
 import { D1Store } from "../../src/store/d1.ts";
 import { shortTimeouts } from "../timeouts.ts";
 import { config, freshDb, groupId, userId } from "./helpers.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const ANSWER = { text: "金曜19時はどうですか", buttons: [] };
+/** Far enough ahead that the card always shows its year, whenever the suite runs. */
+const PARTY: EventCard = { type: "event", status: "created", title: "忘年会", when: { allDay: false, start: Date.UTC(2099, 11, 19, 10), end: Date.UTC(2099, 11, 19, 12) } };
+const PARTY_SUMMARY = "予定を追加しました：忘年会 2099年12月19日（土）19:00〜21:00";
+const CARD_ANSWER = { text: "当日はリマインドします", buttons: [], card: PARTY };
 
 let base = 0;
 beforeEach(() => {
@@ -127,6 +132,36 @@ describe("ChatDO 1:1", () => {
 		expect(replies).toHaveLength(2);
 		expect(replies[1]?.replyToken).toBe("rt-a3-pk");
 		expect(replies[1]?.messages[0]?.text).toBe(ANSWER.text);
+	});
+
+	it("sends an event card as one unquoted Flex card, the same inline and through [結果を見る]", async () => {
+		const net = fakeNetwork();
+		const inline = userId(0xaa);
+		const late = userId(0xab);
+		await linkedUser(inline, "たくや");
+		await linkedUser(late, "たくや");
+
+		await postWebhook(dmText(inline, "忘年会を入れて", "rt-a8"));
+		await runAlarm(`u:${inline}`);
+		await chat(`u:${inline}`).deliverAnswer(refOf(net.wakes().at(-1)?.request_id), inline, CARD_ANSWER);
+		const [shown] = net.replies().at(-1)?.messages ?? [];
+
+		await postWebhook(dmText(late, "忘年会を入れて", "rt-a9"));
+		await runAlarm(`u:${late}`);
+		const ref = refOf(net.wakes().at(-1)?.request_id);
+		vi.setSystemTime(base + config.replyWindowMs + 1_000);
+		await runAlarm(`u:${late}`);
+		const [pk] = postbackData(net.replies().at(-1)?.messages[0]);
+		expect(await chat(`u:${late}`).deliverAnswer(ref, late, CARD_ANSWER)).toEqual({ status: "queued_for_pickup" });
+		await postWebhook(postback({ type: "user", userId: late }, pk ?? "", "rt-a9-pk"));
+		await runAlarm(`u:${late}`);
+		const pickedUp = net.replies().at(-1);
+
+		expect(shown).toMatchObject({ type: "flex", altText: PARTY_SUMMARY, sender: { name: "たくやさんのbot" } });
+		expect(shown?.quoteToken).toBeUndefined();
+		expect(JSON.stringify(shown?.contents)).toContain("当日はリマインドします");
+		expect(pickedUp?.replyToken).toBe("rt-a9-pk");
+		expect(pickedUp?.messages).toEqual([shown]);
 	});
 
 	it("an alarm that runs again while the first is still waking the agent makes no second job", async () => {
@@ -358,6 +393,28 @@ describe("ChatDO group", () => {
 		expect(net.replies().map((r) => r.replyToken)).toEqual(["rt-q1", "rt-q2"]);
 	});
 
+	// LINE returns an id for every message it sent, a Flex card's included, and lets people
+	// quote a card (the quote shows its altText), so a card answer continues the same way.
+	it("a quote of the bot's card continues with that bot, and the prompt reads the card's summary", async () => {
+		const net = fakeNetwork();
+		const g = groupId(0x67);
+		const a = userId(0xf6);
+		const c = userId(0xf7);
+		await linkedUser(a, "A");
+
+		await postWebhook(groupMention(g, a, "忘年会を入れて", "rt-qc1"));
+		await runAlarm(`g:${g}`);
+		await chat(`g:${g}`).deliverAnswer(refOf(net.wakes()[0]?.request_id), a, CARD_ANSWER);
+		// The card, then the group's one-time notice that requests go to the owner's AI.
+		expect(net.replies().at(-1)?.messages.map((m) => m.type)).toEqual(["flex", "text"]);
+		const cardId = net.sentIds.at(-1)?.[0] ?? "";
+
+		await postWebhook(groupQuote(g, c, "場所はどこ？", "rt-qc2", cardId));
+		await runAlarm(`g:${g}`);
+		expect(net.wakes()).toHaveLength(2);
+		expect(net.wakes()[1]?.prompt).toContain(`前回のあなたの回答: 「${PARTY_SUMMARY} 当日はリマインドします」`);
+	});
+
 	it("shows the first-use notice once and fails the job when the owner already left", async () => {
 		const net = fakeNetwork();
 		const g = groupId(0x62);
@@ -545,6 +602,20 @@ describe("recent exchanges in the prompt", () => {
 		vi.setSystemTime(Date.now() + DAY);
 		await ask("質問7", "rt-x7");
 		expect(lastPrompt()).not.toContain("直近のやり取り");
+	});
+
+	it("carries a card answer as its one-line summary", async () => {
+		const net = fakeNetwork();
+		const a = userId(0xe8);
+		await linkedUser(a, "A");
+		await postWebhook(dmText(a, "忘年会を入れて", "rt-xc1"));
+		await runAlarm(`u:${a}`);
+		await chat(`u:${a}`).deliverAnswer(refOf(net.wakes().at(-1)?.request_id), a, CARD_ANSWER);
+		vi.setSystemTime(Date.now() + 1_000);
+
+		await postWebhook(dmText(a, "やっぱり20時からにして", "rt-xc2"));
+		await runAlarm(`u:${a}`);
+		expect(net.wakes().at(-1)?.prompt).toContain(["> 依頼: 「忘年会を入れて」", `> 回答: 「${PARTY_SUMMARY} 当日はリマインドします」`].join("\n"));
 	});
 
 	it("leaves out what another member's bot answered in the group, and drops a leaver's exchanges", async () => {

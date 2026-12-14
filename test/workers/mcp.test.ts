@@ -100,6 +100,67 @@ describe("tools/list", () => {
 		expect(tools.get("get_request")?.annotations).toMatchObject({ readOnlyHint: true });
 		expect(tools.get("list_pending_requests")?.annotations).toMatchObject({ readOnlyHint: true });
 	});
+
+	it("asks for the event card in the send tool's description and in the card's own schema", async () => {
+		fakeNetwork();
+		const token = await ownerWithToken(userId(0xd0), "たくや");
+		const res = await rpc(token, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
+		const data = (await res.text()).split("\n").find((line) => line.startsWith("data: ")) ?? "data: null";
+		const listed = z
+			.object({ result: z.object({ tools: z.array(z.object({ name: z.string(), description: z.string(), inputSchema: z.record(z.string(), z.unknown()) })) }) })
+			.parse(JSON.parse(data.slice("data: ".length)));
+		const send = listed.result.tools.find((tool) => tool.name === SEND_TOOL);
+		expect(send?.description).toContain("予定の追加・変更・取り消し・招待を終えたら、card（type: event）を付けて送る。");
+		const card = z
+			.object({
+				properties: z.object({
+					card: z.object({ description: z.string(), properties: z.record(z.string(), z.object({ description: z.string() })), required: z.array(z.string()) }),
+				}),
+				required: z.array(z.string()),
+			})
+			.parse(send?.inputSchema);
+		expect(card.required).toEqual(["request_id", "text"]);
+		expect(card.properties.card.description).toContain("予定の追加・変更・取り消し・招待を終えたら付ける");
+		expect(card.properties.card.required.sort()).toEqual(["start", "status", "title", "type"]);
+		expect(card.properties.card.properties.start?.description).toContain("2026-12-19T19:00:00+09:00");
+		expect(card.properties.card.properties.url?.description).toContain("https だけ");
+	});
+});
+
+describe("the event card", () => {
+	const CARD = { type: "event", status: "created", title: "忘年会", start: "2099-12-19T19:00:00+09:00", end: "2099-12-19T21:00:00+09:00", location: "渋谷" };
+
+	it("reaches LINE as a Flex card whose altText says what was done", async () => {
+		const net = fakeNetwork();
+		const a = userId(0xd1);
+		const token = await ownerWithToken(a, "たくや");
+		const ref = await dmJob(net, a, "忘年会を入れて", "rt-d1");
+
+		const sent = await callTool(token, SEND_TOOL, { request_id: ref, text: "当日はリマインドします", card: { ...CARD, url: "https://calendar.example/event?id=1" } });
+		expect(sent.structuredContent).toEqual({ status: "delivered" });
+		const [message] = net.replies()[0]?.messages ?? [];
+		expect(message).toMatchObject({ type: "flex", altText: "予定を追加しました：忘年会 2099年12月19日（土）19:00〜21:00" });
+		expect(JSON.stringify(message?.contents)).toContain('"uri":"https://calendar.example/event?id=1"');
+	});
+
+	it("refuses a card it cannot read with a fix the agent can follow, and leaves the request open", async () => {
+		const net = fakeNetwork();
+		const a = userId(0xd2);
+		const token = await ownerWithToken(a, "たくや");
+		const ref = await dmJob(net, a, "忘年会を入れて", "rt-d2");
+
+		const unreadable = await callTool(token, SEND_TOOL, { request_id: ref, text: "入れました", card: { ...CARD, start: "12月19日 19時" } });
+		expect(unreadable.isError).toBe(true);
+		expect(unreadable.content[0]?.text).toContain("card.start: 「12月19日 19時」を日時として読めません。");
+		expect(unreadable.content[0]?.text).toContain("2026-12-19T19:00:00+09:00");
+		const insecure = await callTool(token, SEND_TOOL, { request_id: ref, text: "入れました", card: { ...CARD, url: "http://calendar.example/1" } });
+		expect(insecure.isError).toBe(true);
+		expect(insecure.content[0]?.text).toContain("card.url: url は https:// で始まる URL にしてください。");
+		expect(net.replies()).toHaveLength(0);
+
+		expect((await callTool(token, SEND_TOOL, { request_id: ref, text: "入れました", card: CARD })).structuredContent).toEqual({ status: "delivered" });
+		expect(net.replies()).toHaveLength(1);
+	});
 });
 
 describe("the send tools", () => {

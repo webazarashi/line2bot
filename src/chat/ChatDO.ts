@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { createRegistry } from "../agents/adapter.ts";
 import { type Config, parseConfig } from "../config.ts";
+import { answerDigest } from "../domain/card.ts";
 import {
 	type ChatKey,
 	dmChatKey,
@@ -437,7 +438,7 @@ export class ChatDO extends DurableObject<Env> {
 				const parentAnswer = turn.parent && (turn.parent.state.s === "ready" || turn.parent.state.s === "delivered") ? turn.parent.state.answer : null;
 				const request: JobRequest = { ...turn.request };
 				if (decision.parentRef) request.parentRef = decision.parentRef;
-				if (decision.parentRef && parentAnswer) request.parentExcerpt = excerpt(parentAnswer.text);
+				if (decision.parentRef && parentAnswer) request.parentExcerpt = excerpt(answerDigest(parentAnswer, Date.now()));
 				if (decision.button) request.button = decision.button;
 				const job = this.newJob({ origin: turn.origin, requester: this.requester(turn), request, candidates: [decision.owner], tapAuthority: "requester" });
 				work = this.apply(job.id, { e: "selected", owner: decision.owner, window });
@@ -606,7 +607,7 @@ export class ChatDO extends DurableObject<Env> {
 			requesterUserId(job),
 			job.request.sourceMessageId ?? null,
 			excerpt(job.request.text),
-			excerpt(answer.text),
+			excerpt(answerDigest(answer, now)),
 			now,
 			expiresAt,
 		);
