@@ -65,7 +65,6 @@ export function clipUnits(text: string, max: number): string {
 
 /** The URL as LINE wants it (percent-encoded), or null unless it is https. */
 export function httpsUrl(raw: string): string | null {
-	if (!/^https:\/\//i.test(raw.trim())) return null;
 	try {
 		const url = new URL(raw.trim());
 		return url.protocol === "https:" && url.href.length <= URI_MAX ? url.href : null;
