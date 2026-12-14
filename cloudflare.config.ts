@@ -22,12 +22,12 @@ export default defineConfig(() => ({
 		compatibilityFlags: ["nodejs_compat"],
 		entrypoint,
 		domains: ["line2bot.com"],
+		// The email route stays so a deploy leaves Email Routing as it is; the worker refuses every mail (src/index.ts).
 		triggers: [triggers.scheduled({ schedule: "0 * * * *" }), triggers.email({ addresses: ["*@line2bot.com"] })],
 		exports: { ChatDO: exports.durableObject({ storage: "sqlite" }) },
 		env: {
 			ASSETS: bindings.assets(),
 			DB: bindings.d1({ name: "line2chat", id: process.env.D1_DATABASE_ID ?? LOCAL_D1_ID }),
-			EMAIL: bindings.sendEmail(),
 			LINE_CHANNEL_SECRET: bindings.secret(),
 			LINE_CHANNEL_TOKEN: bindings.secret(),
 			MINIAPP_CHANNEL_ID: bindings.secret(),
@@ -38,9 +38,7 @@ export default defineConfig(() => ({
 			LINE_API_BASE: text("LINE_API_BASE", "https://api.line.me"),
 			LINE_LOGIN_BASE: text("LINE_LOGIN_BASE", "https://api.line.me"),
 			PUBLIC_BASE_URL: text("PUBLIC_BASE_URL", "https://line2bot.com"),
-			MAIL_DOMAIN: text("MAIL_DOMAIN", "line2bot.com"),
 			GROK_WEBHOOK_HOSTS: text("GROK_WEBHOOK_HOSTS", "api2.cursor.sh"),
-			MUSE_MAIL_DOMAINS: text("MUSE_MAIL_DOMAINS", "muse.ai,meta.com"),
 			MINIAPP_LIFF_ID: text("VITE_LIFF_ID", ""),
 		},
 	},

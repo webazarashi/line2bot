@@ -49,6 +49,12 @@ export function isActive(job: Job): boolean {
 	return s === "selecting" || s === "dispatching" || s === "waiting";
 }
 
+/** Handed to the agent, which has yet to answer. A job still choosing its owner is with nobody yet. */
+export function awaitsAnswer(job: Job): boolean {
+	const s = job.state.s;
+	return s === "dispatching" || s === "waiting";
+}
+
 export function isOrphan(job: Job, tokenOpen: boolean): boolean {
 	return job.state.s === "ready" && job.origin.kind !== "miniapp" && !job.hasPickupButton && !tokenOpen;
 }

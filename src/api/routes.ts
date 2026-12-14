@@ -5,12 +5,11 @@ import { type Config, parseConfig } from "../config.ts";
 import { dmChatKey, type LineUserId, parseJobRef, parseLineGroupId } from "../domain/ids.ts";
 import { DEFAULT_PERMISSIONS } from "../domain/permissions.ts";
 import type { AgentConnection, UserSettings, WakeFailure } from "../domain/types.ts";
-import { readRelayCode } from "../email/relay-inbox.ts";
-import { relayLocalFor } from "../crypto/seal.ts";
 import { createLineApi, type LineApi } from "../line/api.ts";
 import { issueMcpToken } from "../mcp/tokens.ts";
 import { zAccess, zAgentKind, zBotName, zCalendarAccess } from "../schemas.ts";
 import { D1Store } from "../store/d1.ts";
+import { deleteWatchKey, issueWatchKey, watchUrl } from "../watch.ts";
 import { type ApiErrorCode, GROUP_PROMPT_MAX, type GroupView, type HandoffView, type MeView } from "./contract.ts";
 import { openSession, sessionUser } from "./session.ts";
 
@@ -77,7 +76,6 @@ function meView(user: UserSettings | null, conn: AgentConnection | null, failure
 		connected: conn !== null,
 		mcpUrl: `${config.publicBaseUrl}/mcp`,
 	};
-	if (user?.relayLocal) view.relayAddress = `${user.relayLocal}@${config.mailDomain}`;
 	if (failure) view.wakeFailure = failure;
 	return view;
 }
@@ -86,14 +84,6 @@ async function requireUser({ deps, me }: Call): Promise<UserSettings> {
 	const user = await deps.store.getUser(me);
 	if (!user) throw new ApiError("settings_required");
 	return user;
-}
-
-/** The owner's relay address, claiming it the first time anyone asks for it. */
-async function relayLocalOf({ deps, me }: Call, user: UserSettings): Promise<string> {
-	if (user.relayLocal) return user.relayLocal;
-	const relayLocal = await relayLocalFor(deps.config.connectionKek, me);
-	await deps.store.setRelayLocal(me, relayLocal);
-	return relayLocal;
 }
 
 function groupIdOf(arg: string) {
@@ -114,7 +104,7 @@ async function putName(call: Call): Promise<Response> {
 	const { request, deps, me, now } = call;
 	const body = await parseBody(request, nameBody);
 	const [user, stored, failure] = await Promise.all([deps.store.getUser(me), deps.store.getConnection(me), deps.store.wakeFailure(me)]);
-	const next: UserSettings = { userId: me, status: "active", agent: null, relayLocal: null, permissions: DEFAULT_PERMISSIONS, ...user, botName: body.botName };
+	const next: UserSettings = { userId: me, status: "active", agent: null, permissions: DEFAULT_PERMISSIONS, ...user, botName: body.botName };
 	await deps.store.putUser(next, now);
 	return Response.json(meView(next, stored?.conn ?? null, failure, deps.config));
 }
@@ -133,12 +123,10 @@ async function putConnection(call: Call): Promise<Response> {
 	const { request, deps, me, now } = call;
 	const body = await parseBody(request, z.looseObject({}));
 	const user = await requireUser(call);
-	const { relayLocal: _ignored, ...fields } = body;
-	const relayLocal = fields.kind === "muse" ? await relayLocalOf(call, user) : user.relayLocal;
-	const parsed = parseAgentConnection(fields.kind === "muse" ? { ...fields, relayLocal } : fields, deps.config.grokWebhookHosts);
+	const parsed = parseAgentConnection(body, deps.config.grokWebhookHosts);
 	if (!parsed.ok) throw new ApiError("invalid_body", parsed.error.field);
 	await deps.store.putConnection(me, parsed.value, now);
-	return Response.json(meView({ ...user, agent: parsed.value.kind, relayLocal }, parsed.value, null, deps.config));
+	return Response.json(meView({ ...user, agent: parsed.value.kind }, parsed.value, null, deps.config));
 }
 
 /**
@@ -152,18 +140,18 @@ async function deleteConnection({ deps, me, now }: Call): Promise<Response> {
 	return noContent();
 }
 
+/**
+ * Muse's hook needs the watch URL as much as its connector needs the key, so the two are
+ * minted together. A Grok Bot handoff cuts the old watch URL off, as it does the old key.
+ */
 async function postMcpToken(call: Call): Promise<Response> {
-	const user = await requireUser(call);
+	const { deps, me, now } = call;
+	await requireUser(call);
 	const { kind } = await parseBody(call.request, handoffBody);
-	const view: HandoffView = { token: await issueMcpToken(call.deps.db, call.me, kind, call.now) };
-	if (kind === "muse") view.relayAddress = `${await relayLocalOf(call, user)}@${call.deps.config.mailDomain}`;
+	const view: HandoffView = { token: await issueMcpToken(deps.db, me, kind, now) };
+	if (kind === "muse") view.watchUrl = watchUrl(deps.config.publicBaseUrl, await issueWatchKey(deps.db, me, now));
+	else await deleteWatchKey(deps.db, me);
 	return Response.json(view);
-}
-
-async function getRelayInbox({ deps, me, now }: Call): Promise<Response> {
-	const found = await readRelayCode(deps.db, me, now);
-	if (!found) throw new ApiError("not_found");
-	return Response.json(found);
 }
 
 async function postTest({ deps, me }: Call): Promise<Response> {
@@ -214,7 +202,6 @@ const ROUTES: Route[] = [
 	{ method: "PUT", path: /^\/api\/me\/connection$/, run: putConnection },
 	{ method: "DELETE", path: /^\/api\/me\/connection$/, run: deleteConnection },
 	{ method: "POST", path: /^\/api\/me\/mcp-token$/, run: postMcpToken },
-	{ method: "GET", path: /^\/api\/me\/relay-inbox$/, run: getRelayInbox },
 	{ method: "POST", path: /^\/api\/me\/test$/, run: postTest },
 	{ method: "GET", path: /^\/api\/me\/test\/([^/]+)$/, run: getTest },
 	{ method: "GET", path: /^\/api\/groups$/, run: getGroups },

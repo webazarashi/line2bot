@@ -8,7 +8,7 @@ import { shortTimeouts, untilAborted } from "../timeouts.ts";
 const CURSOR = ["api2.cursor.sh"];
 const KEY = "crsr_key";
 const grok = (webhookUrl: string) => ({ kind: "grok", webhookUrl, webhookKey: KEY });
-const request = (): AgentRequest => ({ ref: newJobRef(), prompt: "p", origin: "dm", thread: null });
+const request = (): AgentRequest => ({ ref: newJobRef(), prompt: "p" });
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -60,7 +60,7 @@ describe("grok wake", () => {
 
 	it("does not retry a bad key, a paused routine or a rate limit, and retries server errors, deciding by status before the body", async () => {
 		const cases: [number, string, object][] = [
-			[200, JSON.stringify({ success: true, runUuid: "run-7" }), { ok: true, runRef: "run-7", thread: null }],
+			[200, JSON.stringify({ success: true, runUuid: "run-7" }), { ok: true, runRef: "run-7" }],
 			[401, JSON.stringify({ error: "Unauthorized" }), { ok: false, retry: false, reason: "agent_key_invalid" }],
 			[400, JSON.stringify({ error: "Automation is disabled" }), { ok: false, retry: false, reason: "agent_paused" }],
 			[429, "", { ok: false, retry: false, reason: "agent_busy" }],

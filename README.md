@@ -22,7 +22,7 @@ LINE のトークから自分の AI エージェントに依頼し、その回�
 
 | エージェント | 依頼の渡し方 | 回答の戻し方 |
 |---|---|---|
-| Muse | 専用メールアドレス | MCP |
+| Muse | 見張り URL と MCP（Muse のフックが 30 秒ごとに確かめる） | MCP |
 | Grok Bot | Webhook ルーティン | MCP |
 
 非公開 API もブラウザの自動操作も使いません。
@@ -34,17 +34,18 @@ LINE のトークから自分の AI エージェントに依頼し、その回�
 Worker は 1 つです。`src/index.ts` が入口をすべて持ちます。
 
 - `POST /webhook` が LINE の Webhook を受けます。署名を検証し、メンションだけを拾います。
-- `/mcp` がエージェント向けの MCP サーバーです。エージェントは Bearer トークンで、送信ツール `reply_to_line` を呼んで回答を戻します。依頼者が持ち主かどうかはサーバーが決めて依頼文に書きます。回答を戻せるのは、その依頼の鍵を持つ持ち主だけです。
+- `/mcp` がエージェント向けの MCP サーバーです。エージェントは Bearer トークンで呼びます。ツールは 3 つで、回答待ちの依頼を並べる `list_pending_requests`、依頼を 1 件読む `get_request`、回答を LINE に戻す `reply_to_line` です。依頼者が持ち主かどうかはサーバーが決めて依頼文に書きます。回答を戻せるのは、その依頼の鍵を持つ持ち主だけです。
 - `/api/*` がミニアプリの JSON API です。LINE ログインの ID トークンでセッションを作ります。
+- `GET /w/<見張りキー>` が、Muse のフックに回答待ちの依頼の ID だけを返します。中身は返しません。
 - `GET /healthz` が `ok` を返します。
-- `email()` が Muse の認証メールを受けます。
+- `email()` は届いたメールを読まずに、すべて拒否します。line2bot はメールを使いません。
 - `scheduled()` が 1 時間ごとに走り、期限切れのデータを片付けます。
 
 ミニアプリ自体は静的ファイルです。`app/` をビルドしたものを `ASSETS` バインディングが `/app/` で配信します。Worker のコードは通りません。
 
 トークごとに Durable Object（`ChatDO`）を 1 つ持ちます。イベント、返信トークン、ジョブ、回答はここに置きます。利用者ごとの設定と暗号化した接続情報は D1 に入ります。
 
-回答はすべて LINE の reply（応答メッセージ）で返します。push は使いません。エージェントが返信枠に間に合わなければ、「準備中」と `結果を見る` ボタンを返し、押されたときに回答を出します。受け取られなかった回答は 24 時間で消えます。
+回答はすべて LINE の reply（応答メッセージ）で返します。push は使いません。エージェントが返信枠に間に合わなければ、「準備中」と `結果を見る` ボタンを返し、押されたときに回答を出します。受け取られなかった回答は 24 時間で消えます。Muse は返事まで 1〜2 分かかるので、ほとんどの場合は `結果を見る` から見ることになります。
 
 グループで読むのは bot 宛ての発言だけです。ほかの発言は読みません。保存もログにも残しません。接続情報は `CONNECTION_KEK` で暗号化し、利用者ごとに分けて持ちます。エージェントには LINE のユーザー ID も、チャネルアクセストークンも渡しません。
 
@@ -55,7 +56,7 @@ Worker は 1 つです。`src/index.ts` が入口をすべて持ちます。
 ### 必要なもの
 
 - Node 22.18 以降。
-- Cloudflare アカウント。Workers Paid が要ります。Free プランでは、Muse への依頼メールを任意の宛先に送れません。
+- Cloudflare アカウント。Workers Paid を前提にしています。Free プランは 1 日 10 万リクエストまでで、見張り URL だけで Muse 1 人あたり 1 日 2,880 回を使います。
 - Cloudflare で DNS を管理するドメイン 1 つ。
 - LINE ビジネス ID。同じプロバイダーに Messaging API チャネルと LINE MINI App チャネルを作ります。プロバイダーが違うと、ミニアプリの `sub` と Webhook の `userId` が一致しません。チャネルのプロバイダーは後から移せません。
 - 試験で使う LINE アカウント。グループの動きを確かめるには 3 つ要ります。
@@ -105,7 +106,7 @@ VITE_LIFF_ID=<公開済みの LIFF ID> cf build
 cf deploy --prebuilt --secrets-file <秘密を書いた JSON のパス>
 ```
 
-Cloudflare 側では、ドメインに Email Routing と Email Sending をオンボードします。Email Routing の Catch-all rule は、`cloudflare.config.ts` の `triggers.email` から `cf deploy` が作ります。Email Sending には 1 日の送信上限があり、超えると Muse への依頼メールが拒否されます。本番の前に引き上げを申請してください。
+Cloudflare 側では、ドメインに Email Routing をオンボードします。Catch-all rule は、`cloudflare.config.ts` の `triggers.email` から `cf deploy` が作ります。Worker は届いたメールを読まずにすべて拒否します。この設定は、以前の中継アドレスに届くメールを黙って捨てず、送り手に拒否を返すために残しています。
 
 LINE 側では、Messaging API チャネルの Webhook URL を `https://<自分のドメイン>/webhook` にします。末尾に `/` は付けません。「Webhook の利用」と「Webhook の再送」をオンにし、「応答メッセージ」と「あいさつメッセージ」をオフにします。ミニアプリのエンドポイント URL は `https://<自分のドメイン>/app/` で、Scope は `openid` だけにします。
 

@@ -1,18 +1,20 @@
 import { runInDurableObject } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type LineUserId, newJobRef, parseJobRef } from "../../src/domain/ids.ts";
-import { RELAY_CODE_TTL_MS } from "../../src/api/contract.ts";
-import { readRelayCode } from "../../src/email/relay-inbox.ts";
-import worker from "../../src/index.ts";
-import { chat, dmText, env, fakeNetwork, groupMention, postWebhook, runAlarm } from "./fakes.ts";
-import { freshDb, groupId, user, userId } from "./helpers.ts";
+import { type LineUserId, newJobRef } from "../../src/domain/ids.ts";
+import { DEFAULT_PERMISSIONS } from "../../src/domain/permissions.ts";
+import { SEND_TOOL } from "../../src/domain/types.ts";
+import { AWAITING_MAX } from "../../src/store/d1.ts";
+import { callTool, chat, dmText, env, fakeNetwork, groupMention, memberLeft, museOwner, postWebhook, readWatch, runAlarm } from "./fakes.ts";
+import { config, groupId, userId } from "./helpers.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
-const MUSE = "hanako@muse.ai";
 
+let base = 0;
 beforeEach(() => {
+	base = Date.now() + 30 * DAY;
 	vi.useFakeTimers({ toFake: ["Date"] });
-	vi.setSystemTime(Date.now() + 30 * DAY);
+	vi.setSystemTime(base);
 });
 
 afterEach(() => {
@@ -20,22 +22,22 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-const relayOf = (id: LineUserId) => `m-${[...id.slice(-16)].map((c) => "abcdefghijklmnop"[Number.parseInt(c, 16)]).join("")}`;
-
-async function museOwner(id: LineUserId): Promise<void> {
-	const store = await freshDb();
-	await store.putUser(user(id, "はなこ", "muse"), Date.now());
-	await store.setRelayLocal(id, relayOf(id));
-	await store.putConnection(id, { kind: "muse", museAddress: MUSE, relayLocal: relayOf(id) }, Date.now());
+async function dmRequest(owner: LineUserId, text: string, replyToken: string): Promise<void> {
+	await postWebhook(dmText(owner, text, replyToken));
+	await runAlarm(`u:${owner}`);
 }
 
-function spySend() {
-	const send = env.EMAIL.send;
-	return vi.spyOn(env.EMAIL, "send").mockImplementation((message: EmailMessageBuilder) => send(message));
+async function groupRequest(group: ReturnType<typeof groupId>, from: LineUserId, text: string, replyToken: string): Promise<void> {
+	await postWebhook(groupMention(group, from, text, replyToken));
+	await runAlarm(`g:${group}`);
 }
 
-async function jobRunRefs(key: string): Promise<unknown[]> {
-	return runInDurableObject(chat(key), (_i, state) => state.storage.sql.exec("SELECT body FROM jobs").toArray().map((row) => JSON.parse(String(row.body)).runRef));
+type Listed = { request_id: string; created_at: string; record: string };
+
+async function listPending(token: string): Promise<Listed[]> {
+	const res = await callTool(token, "list_pending_requests", {});
+	expect(res.isError).toBeUndefined();
+	return (res.structuredContent?.requests ?? []) as Listed[];
 }
 
 async function jobStates(key: string): Promise<unknown[]> {
@@ -43,260 +45,182 @@ async function jobStates(key: string): Promise<unknown[]> {
 }
 
 describe("Muse wake", () => {
-	it("mails the prompt to the owner's Muse and waits with the message id", async () => {
-		fakeNetwork();
-		const send = spySend();
+	// Muse's hook comes to line2bot, so a request reaches nobody but LINE on the way in.
+	it("hands the request over without calling out, and waits for the answer", async () => {
+		const net = fakeNetwork();
 		const a = userId(0xd1);
-		await museOwner(a);
-		await postWebhook(dmText(a, "明日の予定は？", "rt-d1"));
-		await runAlarm(`u:${a}`);
+		const { watchUrl } = await museOwner(a, "はなこ");
+		await dmRequest(a, "明日の予定は？", "rt-d1");
 
-		expect(send).toHaveBeenCalledTimes(1);
-		const [mail] = send.mock.calls[0] ?? [];
-		expect(mail).toMatchObject({ from: `${relayOf(a)}@line2bot.com`, to: MUSE, text: expect.stringContaining("依頼: 「明日の予定は？」") });
-		expect(mail).not.toHaveProperty("replyTo");
-		const runRef = (await send.mock.results[0]?.value)?.messageId;
+		expect(net.calls.filter((c) => c.url.origin !== config.lineApiBase)).toEqual([]);
 		expect(await jobStates(`u:${a}`)).toEqual([{ s: "waiting", dispatchedAt: Date.now() }]);
-		expect(await jobRunRefs(`u:${a}`)).toEqual([runRef]);
-	});
-
-});
-
-type SentMail = { subject: string; headers?: Record<string, string>; messageId: string };
-
-async function sentMails(send: ReturnType<typeof spySend>): Promise<SentMail[]> {
-	return Promise.all(
-		send.mock.calls.map(async ([mail], i) => ({
-			subject: "subject" in mail ? mail.subject : "",
-			...("headers" in mail && mail.headers ? { headers: mail.headers } : {}),
-			messageId: (await send.mock.results[i]?.value)?.messageId,
-		})),
-	);
-}
-
-const tagOf = (mail: SentMail | undefined) => /^\[line2bot:([a-z2-7]{8})\] /.exec(mail?.subject ?? "")?.[1];
-
-describe("Muse mail threads", () => {
-	it("keeps one thread per owner and chat under a subject with no request text, replying to the previous wake mail, and starts over after 24 h idle", async () => {
-		fakeNetwork();
-		const send = spySend();
-		const a = userId(0xd7);
-		const g = groupId(0xd7);
-		await museOwner(a);
-		const ask = async (event: object, key: string) => {
-			await postWebhook(event);
-			await runAlarm(key);
-		};
-
-		await ask(dmText(a, "明日の予定は？", "rt-t1"), `u:${a}`);
-		await ask(dmText(a, "あさっては？", "rt-t2"), `u:${a}`);
-		await ask(groupMention(g, a, "お店を探して", "rt-t3"), `g:${g}`);
-		await chat(`u:${a}`).createTestJob(a);
-		await ask(dmText(a, "その次は？", "rt-t4"), `u:${a}`);
-		const [first, second, group, test, fourth] = await sentMails(send);
-
-		expect(first?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ$/);
-		expect(first?.headers).toBeUndefined();
-		expect(second).toMatchObject({ subject: first?.subject, headers: { "In-Reply-To": first?.messageId, References: first?.messageId } });
-		expect(group?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ（グループ）$/);
-		expect(group?.headers).toBeUndefined();
-		expect(tagOf(group)).not.toBe(tagOf(first));
-		expect(test?.headers).toBeUndefined();
-		expect(test?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ$/);
-		expect(tagOf(test)).not.toBe(tagOf(first));
-		expect(fourth).toMatchObject({ subject: first?.subject, headers: { "In-Reply-To": second?.messageId } });
-
-		vi.setSystemTime(Date.now() + DAY);
-		await ask(dmText(a, "来週は？", "rt-t5"), `u:${a}`);
-		const fifth = (await sentMails(send))[5];
-		expect(fifth?.subject).toMatch(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ$/);
-		expect(fifth?.headers).toBeUndefined();
-		expect(tagOf(fifth)).not.toBe(tagOf(first));
-	});
-
-	it("forgets the owner's thread and exchanges once LINE reports the owner gone before a wake, as a leave does", async () => {
-		const net = fakeNetwork();
-		const send = spySend();
-		const a = userId(0xdb);
-		const g = groupId(0xdb);
-		await museOwner(a);
-		const store = await freshDb();
-		await store.registerLink(g, a, Date.now());
-		const textOf = (i: number) => {
-			const mail = send.mock.calls[i]?.[0];
-			return mail && "text" in mail ? String(mail.text) : "";
-		};
-
-		await postWebhook(groupMention(g, a, "お店を探して", "rt-k1"));
-		await runAlarm(`g:${g}`);
-		const ref = parseJobRef(/^request_id: (\S+)$/m.exec(textOf(0))?.[1] ?? "");
-		if (!ref) throw new Error("no request_id in the wake mail");
-		await chat(`g:${g}`).deliverAnswer(ref, a, { text: "駅前の店です", buttons: [] });
-
-		net.setAbsent(a);
-		await postWebhook(groupMention(g, userId(0xdc), "Aさんに聞いて", "rt-k2"));
-		await runAlarm(`g:${g}`);
-		expect(send).toHaveBeenCalledTimes(1);
-
-		fakeNetwork();
-		await store.registerLink(g, a, Date.now());
-		await postWebhook(groupMention(g, a, "来週は？", "rt-k3"));
-		await runAlarm(`g:${g}`);
-		const [first, rejoined] = await sentMails(send);
-		expect(rejoined?.headers).toBeUndefined();
-		expect(tagOf(rejoined)).not.toBe(tagOf(first));
-		expect(textOf(1)).not.toContain("直近のやり取り");
-	});
-
-	it("starts a new thread once the owner's Muse address or the relay address changes", async () => {
-		fakeNetwork();
-		const send = spySend();
-		const a = userId(0xd8);
-		await museOwner(a);
-		const store = await freshDb();
-		const ask = async (text: string, token: string) => {
-			await postWebhook(dmText(a, text, token));
-			await runAlarm(`u:${a}`);
-		};
-
-		await ask("明日の予定は？", "rt-n1");
-		await store.putConnection(a, { kind: "muse", museAddress: "hanako.new@muse.ai", relayLocal: relayOf(a) }, Date.now());
-		await ask("あさっては？", "rt-n2");
-		await store.putConnection(a, { kind: "muse", museAddress: "hanako.new@muse.ai", relayLocal: "m-qrstuvwxyz234567" }, Date.now());
-		await ask("その次は？", "rt-n3");
-		const [first, moved, relayed] = await sentMails(send);
-
-		expect(moved?.headers).toBeUndefined();
-		expect(tagOf(moved)).not.toBe(tagOf(first));
-		expect(relayed?.headers).toBeUndefined();
-		expect(tagOf(relayed)).not.toBe(tagOf(moved));
+		expect((await readWatch(watchUrl)).pending).toHaveLength(1);
 	});
 });
 
-const cfPass = (domain: string) => `Authentication-Results: mx.cloudflare.net; dkim=pass header.d=${domain}; dmarc=pass header.from=${domain}; spf=pass smtp.mailfrom=verify@${domain}`;
-const CF_PASS = cfPass("muse.ai");
-const CF_FAIL = "Authentication-Results: mx.cloudflare.net; dkim=fail; dmarc=fail header.from=muse.ai; spf=fail";
-const VERIFY = "Museメール認証コードは******です";
-const VERIFY_BODY = "認証コード\r\n482913\r\n15分間有効です";
+describe("the watch URL", () => {
+	it("lists the owner's requests awaiting an answer as bare ids, oldest first, and is never cached", async () => {
+		fakeNetwork();
+		const a = userId(0xd2);
+		const { token, watchUrl } = await museOwner(a, "はなこ");
+		expect(await readWatch(watchUrl)).toEqual({ status: 200, pending: [], cacheControl: "no-store" });
 
-type Mail = { to: string; from: string; subject: string; body: string; authResults?: string; contentType?: string };
+		await dmRequest(a, "一つ目の依頼", "rt-d2-1");
+		vi.setSystemTime(base + 1_000);
+		await dmRequest(a, "二つ目の依頼", "rt-d2-2");
 
-async function sendMail({ to, from, subject, body, authResults = CF_PASS, contentType = "text/plain; charset=utf-8" }: Mail): Promise<string[]> {
-	const raw = [authResults, `From: <${from}>`, `To: <${to}>`, `Subject: ${subject}`, "Message-ID: <r1@muse.ai>", `Content-Type: ${contentType}`, "Content-Transfer-Encoding: 8bit", "", body].join("\r\n");
-	const bytes = new TextEncoder().encode(raw);
-	const rejects: string[] = [];
-	const message: ForwardableEmailMessage = {
-		from,
-		to,
-		raw: new Blob([bytes]).stream(),
-		rawSize: bytes.byteLength,
-		headers: new Headers(),
-		canBeForwarded: true,
-		setReject: (reason: string) => {
-			rejects.push(reason);
-		},
-		forward: async () => {
-			throw new Error("unexpected forward");
-		},
-		reply: async () => {
-			throw new Error("unexpected reply");
-		},
-	};
-	await worker.email(message, env);
-	return rejects;
-}
-
-async function storedMailRows(id: LineUserId): Promise<number> {
-	const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM relay_inbox WHERE user_id = ?").bind(id).first();
-	return Number(row?.n);
-}
-
-describe("Muse mail in", () => {
-	it("keeps only the code from Muse's verification mail to the relay address, for 15 minutes, when DMARC passed", async () => {
-		const a = userId(0xd6);
-		await museOwner(a);
-		const to = `${relayOf(a)}@line2bot.com`;
-
-		expect(await sendMail({ to, from: "verify@muse.ai", subject: VERIFY, body: VERIFY_BODY, authResults: CF_FAIL })).toEqual([]);
-		expect(await readRelayCode(env.DB, a, Date.now())).toBeNull();
-
-		expect(await sendMail({ to, from: "verify@muse.ai", subject: VERIFY, body: VERIFY_BODY })).toEqual([]);
-		expect(await readRelayCode(env.DB, a, Date.now())).toEqual({ code: "482913", receivedAt: Date.now() });
-		expect(await readRelayCode(env.DB, a, Date.now() + RELAY_CODE_TTL_MS)).toBeNull();
+		const seen = await readWatch(watchUrl);
+		expect(seen.cacheControl).toBe("no-store");
+		expect(seen.pending).toHaveLength(2);
+		for (const id of seen.pending ?? []) expect(id).toMatch(/^[a-z2-7]{26}$/);
+		// The tool hands over the same requests in the same order, so the hook and the agent agree.
+		const listed = await listPending(token);
+		expect(listed.map((r) => r.request_id)).toEqual(seen.pending);
+		expect(listed[0]?.record).toContain("一つ目の依頼");
+		expect(listed[1]?.record).toContain("二つ目の依頼");
 	});
 
-	it("takes the code while the owner is still mid-handoff, before any Muse connection is saved", async () => {
-		const a = userId(0xdc);
-		const store = await freshDb();
-		await store.putUser(user(a, "はなこ", null), Date.now());
-		await store.setRelayLocal(a, relayOf(a));
-
-		expect(await sendMail({ to: `${relayOf(a)}@line2bot.com`, from: "verify@muse.ai", subject: VERIFY, body: VERIFY_BODY })).toEqual([]);
-		expect(await readRelayCode(env.DB, a, Date.now())).toEqual({ code: "482913", receivedAt: Date.now() });
-	});
-
-	it("rejects a relay address nobody has claimed", async () => {
-		await freshDb();
-		expect(await sendMail({ to: "m-aaaaaaaaaaaaaaaa@line2bot.com", from: "verify@muse.ai", subject: VERIFY, body: VERIFY_BODY })).toEqual([]);
-		expect(await storedMailRows(userId(0xdd))).toBe(0);
-	});
-
-	it("takes the code only from a listed Muse domain, or a subdomain of one, that DMARC aligned", async () => {
-		const a = userId(0xd9);
-		await museOwner(a);
-		const to = `${relayOf(a)}@line2bot.com`;
-		const ignored: Mail[] = [
-			{ to, from: "verify@evil.example", subject: VERIFY, body: VERIFY_BODY, authResults: cfPass("evil.example") },
-			{ to, from: "verify@evilmuse.ai", subject: VERIFY, body: VERIFY_BODY, authResults: cfPass("evilmuse.ai") },
-			{ to, from: "verify@muse.ai", subject: VERIFY, body: VERIFY_BODY, authResults: cfPass("evil.example") },
-			{ to, from: "verify@muse.ai", subject: "Re: Museメール認証コードは482913です", body: VERIFY_BODY },
-		];
-		for (const mail of ignored) {
-			expect(await sendMail(mail), `${mail.from} ${mail.subject}`).toEqual([]);
-			expect(await readRelayCode(env.DB, a, Date.now()), `${mail.from} ${mail.subject}`).toBeNull();
-		}
-
-		expect(await sendMail({ to, from: "noreply@meta.com", subject: VERIFY, body: VERIFY_BODY, authResults: cfPass("meta.com") })).toEqual([]);
-		expect(await readRelayCode(env.DB, a, Date.now())).toEqual({ code: "482913", receivedAt: Date.now() });
-
-		// Muse's real subject carries the code itself, and its mail may come from a subdomain.
-		expect(await sendMail({ to, from: "noreply@mail.muse.ai", subject: "Museメール認証コードは551177です", body: "認証コード\r\n551177", authResults: cfPass("mail.muse.ai") })).toEqual([]);
-		expect(await readRelayCode(env.DB, a, Date.now())).toEqual({ code: "551177", receivedAt: Date.now() });
-	});
-
-	it("accepts Muse's mail reply to the relay address but never stores it or sends it to LINE", async () => {
-		const net = fakeNetwork();
-		const send = spySend();
+	it("never lists another owner's requests", async () => {
+		fakeNetwork();
 		const a = userId(0xd3);
-		await museOwner(a);
-		await postWebhook(dmText(a, "いつ空いてる？", "rt-d3"));
+		const b = userId(0xd4);
+		const mine = await museOwner(a, "はなこ");
+		const theirs = await museOwner(b, "けんじ");
+		await dmRequest(a, "はなこの依頼", "rt-d3");
+		await dmRequest(b, "けんじの依頼", "rt-d4");
+
+		const [aId] = (await readWatch(mine.watchUrl)).pending ?? [];
+		const [bId] = (await readWatch(theirs.watchUrl)).pending ?? [];
+		expect((await readWatch(mine.watchUrl)).pending).toEqual([aId]);
+		expect((await readWatch(theirs.watchUrl)).pending).toEqual([bId]);
+		expect(aId).not.toBe(bId);
+		expect((await listPending(mine.token)).map((r) => r.request_id)).toEqual([aId]);
+		expect((await listPending(theirs.token)).map((r) => r.request_id)).toEqual([bId]);
+	});
+
+	it("drops a request as soon as its answer is accepted, whether it went out at once or waits for pickup", async () => {
+		const net = fakeNetwork();
+		const a = userId(0xd5);
+		const { token, watchUrl } = await museOwner(a, "はなこ");
+		await dmRequest(a, "すぐ答える", "rt-d5-1");
+		vi.setSystemTime(base + 1_000);
+		await dmRequest(a, "あとで答える", "rt-d5-2");
+		const [first, second] = (await readWatch(watchUrl)).pending ?? [];
+
+		expect((await callTool(token, SEND_TOOL, { request_id: first, text: "答えです" })).structuredContent).toEqual({ status: "delivered" });
+		expect((await readWatch(watchUrl)).pending).toEqual([second]);
+
+		vi.setSystemTime(base + config.replyWindowMs + 5_000);
 		await runAlarm(`u:${a}`);
-		const [wake] = send.mock.calls[0] ?? [];
-		const to = `${relayOf(a)}@line2bot.com`;
-
-		expect(await sendMail({ to, from: MUSE, subject: `Re: ${wake && "subject" in wake ? wake.subject : ""}`, body: "金曜19時でどうですか" })).toEqual([]);
-		expect(await sendMail({ to, from: MUSE, subject: "Re: 大きな添付", body: "大".repeat(400_000) })).toEqual([]);
-		expect(net.replies()).toHaveLength(0);
-		expect(await storedMailRows(a)).toBe(0);
-		expect(await jobStates(`u:${a}`)).toMatchObject([{ s: "waiting" }]);
+		expect((await callTool(token, SEND_TOOL, { request_id: second, text: "遅れた答え" })).structuredContent).toEqual({ status: "queued_for_pickup" });
+		expect((await callTool(token, SEND_TOOL, { request_id: second, text: "二度目" })).structuredContent).toEqual({ status: "duplicate" });
+		expect((await readWatch(watchUrl)).pending).toEqual([]);
+		expect(await listPending(token)).toEqual([]);
+		expect(net.replies().length).toBeGreaterThan(0);
 	});
 
-	it("accepts and drops mail nested deeper than the MIME parser allows", async () => {
-		const a = userId(0xda);
-		await museOwner(a);
-		let part = `Content-Type: text/plain\r\n\r\n${VERIFY_BODY}`;
-		for (let i = 300; i > 0; i--) part = `Content-Type: multipart/mixed; boundary="b${i}"\r\n\r\n--b${i}\r\n${part}\r\n--b${i}--`;
-		const deep = { body: `--b0\r\n${part}\r\n--b0--`, contentType: 'multipart/mixed; boundary="b0"' };
-		expect(await sendMail({ to: `${relayOf(a)}@line2bot.com`, from: "verify@muse.ai", subject: VERIFY, ...deep })).toEqual([]);
-		expect(await storedMailRows(a)).toBe(0);
+	it("drops a request that failed, and one past its 24 hours", async () => {
+		fakeNetwork();
+		const a = userId(0xd6);
+		const c = userId(0xd7);
+		const g = groupId(0xd6);
+		const { watchUrl } = await museOwner(a, "はなこ");
+		await groupRequest(g, a, "私の依頼", "rt-d6-1");
+		vi.setSystemTime(base + 1_000);
+		await groupRequest(g, c, "メンバーの依頼", "rt-d6-2");
+		const [own, guest] = (await readWatch(watchUrl)).pending ?? [];
+		expect(guest).toBeDefined();
+
+		// The member who asked left the group, so their request failed.
+		await postWebhook(memberLeft(g, c));
+		await runAlarm(`g:${g}`);
+		expect((await readWatch(watchUrl)).pending).toEqual([own]);
+
+		vi.setSystemTime(base + DAY + 1);
+		expect((await readWatch(watchUrl)).pending).toEqual([]);
+		await runAlarm(`g:${g}`);
+		expect((await readWatch(watchUrl)).pending).toEqual([]);
 	});
 
-	it("rejects mail to any address other than a relay address, including the old r+<ref> answer address", async () => {
-		const a = userId(0xd4);
-		await museOwner(a);
-		for (const to of [`r+${newJobRef()}@line2bot.com`, "hello@line2bot.com", `${relayOf(a)}@example.com`]) {
-			expect(await sendMail({ to, from: MUSE, subject: VERIFY, body: "" }), to).toEqual(["Unknown recipient"]);
+	it("hands over at most 20 at a time, the oldest first", async () => {
+		const a = userId(0xd8);
+		const { watchUrl } = await museOwner(a, "はなこ");
+		const refs = Array.from({ length: AWAITING_MAX + 1 }, () => newJobRef());
+		for (const [i, ref] of refs.entries()) {
+			await env.DB.prepare("INSERT INTO job_refs (ref, chat_id, owner_id, created_at, expires_at, awaiting_answer) VALUES (?, 'x', ?, ?, ?, 1)")
+				.bind(ref, a, base - (refs.length - i) * 1_000, base + DAY)
+				.run();
 		}
-		expect(await storedMailRows(a)).toBe(0);
+		expect(AWAITING_MAX).toBe(20);
+		expect((await readWatch(watchUrl)).pending).toEqual(refs.slice(0, AWAITING_MAX));
+	});
+
+	it("answers 404 to a key nobody holds and to anything that is not a key, without caching it", async () => {
+		const a = userId(0xd9);
+		const { watchUrl } = await museOwner(a, "はなこ");
+		for (const path of [`/w/${"a".repeat(32)}`, "/w/short", "/w/", `/w/${watchUrl.slice(-32).toUpperCase()}`]) {
+			expect(await readWatch(`${config.publicBaseUrl}${path}`), path).toEqual({ status: 404, pending: null, cacheControl: "no-store" });
+		}
+		const posted = await exports.default.fetch(watchUrl, { method: "POST" });
+		expect(posted.status).toBe(404);
+	});
+
+	it("keeps only the hash of the key", async () => {
+		const a = userId(0xda);
+		const { watchUrl } = await museOwner(a, "はなこ");
+		const key = watchUrl.slice(watchUrl.lastIndexOf("/") + 1);
+		const rows = await env.DB.prepare("SELECT key_hash FROM watch_keys WHERE user_id = ?").bind(a).all<{ key_hash: string }>();
+		expect(rows.results).toHaveLength(1);
+		expect(rows.results[0]?.key_hash).toMatch(/^[0-9a-f]{64}$/);
+		expect(rows.results[0]?.key_hash).not.toContain(key);
+	});
+});
+
+describe("list_pending_requests", () => {
+	// Muse holds back a request from someone else only if the record says who asked and what
+	// they may reach; these five are the ones Muse named as required.
+	it("carries the request_id, where it came from, who asked, what they may reach and the LINE text", async () => {
+		fakeNetwork();
+		const a = userId(0xdb);
+		const c = userId(0xdc);
+		const g = groupId(0xdb);
+		const { token, watchUrl } = await museOwner(a, "はなこ", DEFAULT_PERMISSIONS);
+		await groupRequest(g, a, "私の依頼", "rt-db-1");
+		vi.setSystemTime(base + 1_000);
+		await groupRequest(g, c, "金曜の夜は空いてる？", "rt-db-2");
+		const [own, guest] = (await readWatch(watchUrl)).pending ?? [];
+
+		const listed = await listPending(token);
+		expect(listed.map((r) => r.request_id)).toEqual([own, guest]);
+		const fromMember = listed[1];
+		expect(fromMember?.created_at).toBe(new Date(base + 1_000).toISOString());
+		const lines = fromMember?.record.split("\n") ?? [];
+		expect(lines).toContain(`request_id: ${guest}`);
+		expect(lines).toContain("場所: LINE グループ");
+		expect(lines).toContain("依頼者区分: その他（グループのメンバー）");
+		expect(lines).toContain("権限範囲（持ち主以外からの依頼）: カレンダー=閲覧のみ、メールなど=閲覧のみ");
+		expect(lines).toContain("> 依頼: 「金曜の夜は空いてる？」");
+		expect(listed[0]?.record.split("\n")).toContain("依頼者区分: 持ち主");
+	});
+
+	it("is the same record get_request reads for a Muse owner", async () => {
+		fakeNetwork();
+		const a = userId(0xdd);
+		const { token } = await museOwner(a, "はなこ");
+		await dmRequest(a, "週末の天気は？", "rt-dd");
+		const [listed] = await listPending(token);
+		const read = await callTool(token, "get_request", { request_id: listed?.request_id });
+		expect(read.structuredContent).toEqual({ prompt: listed?.record, state: "waiting" });
+	});
+
+	it("withholds a group request once LINE says the owner has left the group", async () => {
+		const net = fakeNetwork();
+		const a = userId(0xde);
+		const g = groupId(0xde);
+		const { token } = await museOwner(a, "はなこ");
+		await groupRequest(g, a, "予定は？", "rt-de");
+		expect(await listPending(token)).toHaveLength(1);
+		net.setAbsent(a);
+		expect(await listPending(token)).toEqual([]);
 	});
 });

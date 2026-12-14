@@ -1,4 +1,4 @@
-import { type AgentRegistry, type AgentThread, type WakeResult, wakeAgent } from "../agents/adapter.ts";
+import { type AgentRegistry, type WakeResult, wakeAgent } from "../agents/adapter.ts";
 import type { Config } from "../config.ts";
 import type { BotName, JobId, JobRef, LineMessageId, LineUserId, TokenRowId } from "../domain/ids.ts";
 import { requesterUserId } from "../domain/job.ts";
@@ -17,7 +17,7 @@ import {
 	staleMessage,
 	welcomeMessage,
 } from "../domain/messages.ts";
-import { type Exchange, renderMuseMail, renderPrompt } from "../domain/prompt.ts";
+import { type Exchange, renderMuseRecord, renderPrompt } from "../domain/prompt.ts";
 import type { AgentKind, Job, JobEvent, JobReplyPurpose, JobRequest, UserSettings } from "../domain/types.ts";
 import type { LineApi } from "../line/api.ts";
 import { zConnectionFailure } from "../schemas.ts";
@@ -34,15 +34,13 @@ export type ReplyBody =
 
 export type ReplyPlan = Claimed & { body: ReplyBody; firstUseNotice: boolean; orphans: Job[] };
 
-export type Work = { w: "reply"; plan: ReplyPlan } | { w: "dispatch"; job: JobId } | { w: "dropRef"; ref: JobRef };
+export type Work = { w: "reply"; plan: ReplyPlan } | { w: "dispatch"; job: JobId } | { w: "settleRef"; ref: JobRef } | { w: "dropRef"; ref: JobRef };
 
 export interface ChatCore {
 	readonly chatId: string;
 	job(id: JobId): Job | null;
 	apply(id: JobId, ev: JobEvent): Work[];
 	recordBotMessages(sent: { messageId: LineMessageId; job: JobId }[]): void;
-	thread(owner: LineUserId): AgentThread | null;
-	keepThread(owner: LineUserId, thread: AgentThread | null): void;
 	exchanges(owner: LineUserId, before: number): Exchange[];
 	forgetMembers(userIds: readonly LineUserId[]): Work[];
 }
@@ -68,6 +66,8 @@ function step(core: ChatCore, deps: Deps, item: Work): Promise<Work[]> {
 			return sendReply(core, deps, item.plan);
 		case "dispatch":
 			return dispatch(core, deps, item.job);
+		case "settleRef":
+			return deps.store.settleJobRef(item.ref).then(() => []);
 		case "dropRef":
 			return deps.store.deleteJobRef(item.ref).then(() => []);
 	}
@@ -150,9 +150,7 @@ async function dispatch(core: ChatCore, deps: Deps, id: JobId): Promise<Work[]> 
 	await deps.store.putJobRef({ ref: job.ref, chatId: core.chatId, ownerId: owner.userId, createdAt: job.createdAt, expiresAt: job.expiresAt });
 	if (job.origin.kind === "dm") await deps.line.loading(owner.userId, LOADING_SECONDS).catch(() => undefined);
 	const prompt = await jobPrompt(deps.store, job, owner, job.request, core.exchanges(owner.userId, job.createdAt), conn.kind);
-	const threaded = job.origin.kind !== "miniapp";
-	const thread = threaded ? core.thread(owner.userId) : null;
-	const result = await wakeAgent(deps.agents, conn.kind, conn, { ref: job.ref, prompt, origin: job.origin.kind, thread }).catch((err): WakeResult => {
+	const result = await wakeAgent(deps.agents, conn.kind, conn, { ref: job.ref, prompt }).catch((err): WakeResult => {
 		console.error("wake threw", conn.kind, err);
 		return { ok: false, retry: true };
 	});
@@ -163,7 +161,6 @@ async function dispatch(core: ChatCore, deps: Deps, id: JobId): Promise<Work[]> 
 		if (reason.success) await deps.store.recordWakeFailure(owner.userId, revision, { reason: reason.data, at: Date.now() }).catch(logStoreError);
 		return work;
 	}
-	if (threaded) core.keepThread(owner.userId, result.thread);
 	const work = core.apply(id, { e: "dispatchOk", runRef: result.runRef, answerBy: Date.now() + deps.agents[conn.kind].answerTimeoutMs });
 	await deps.store.clearWakeFailure(owner.userId, revision).catch(logStoreError);
 	return work;
@@ -193,9 +190,9 @@ async function groupGate(core: ChatCore, deps: Deps, job: Job, ownerId: LineUser
 	return null;
 }
 
-/** Grok Bot's routine reads the instructions with the request; Muse only takes a record of it (renderMuseMail). */
+/** Grok Bot's routine reads the instructions with the request; Muse only takes a record of it (renderMuseRecord). */
 export async function jobPrompt(store: D1Store, job: Job, owner: UserSettings, request: JobRequest, recent: Exchange[], kind: AgentKind): Promise<string> {
 	const link = job.origin.kind === "group" ? await store.getLink(job.origin.groupId, owner.userId, Date.now()) : null;
 	const input = { ref: job.ref, owner, requester: job.requester, origin: job.origin, request, groupPrompt: link?.groupPrompt ?? null, recent, receivedAt: job.createdAt };
-	return kind === "muse" ? renderMuseMail(input) : renderPrompt(input);
+	return kind === "muse" ? renderMuseRecord(input) : renderPrompt(input);
 }

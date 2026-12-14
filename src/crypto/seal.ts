@@ -50,25 +50,6 @@ export async function open(kek: string, userId: LineUserId, sealed: string): Pro
 	}
 }
 
-const RELAY_CHARS = "abcdefghijklmnopqrstuvwxyz234567";
-
-/**
- * The local part of the owner's relay address, derived so that it exists before any
- * connection is saved and never changes. Re-connecting Muse keeps the address the
- * owner already verified there.
- */
-export async function relayLocalFor(kek: string, userId: LineUserId): Promise<string> {
-	const base = await crypto.subtle.importKey("raw", encoder.encode(kek), "HKDF", false, ["deriveBits"]);
-	const bits = await crypto.subtle.deriveBits(
-		{ name: "HKDF", hash: "SHA-256", salt: encoder.encode("line2bot/relay/v1"), info: encoder.encode(userId) },
-		base,
-		128,
-	);
-	let local = "m-";
-	for (const b of new Uint8Array(bits)) local += RELAY_CHARS[b & 31];
-	return local;
-}
-
 export async function hashToken(token: string): Promise<string> {
 	const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(token)));
 	return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");

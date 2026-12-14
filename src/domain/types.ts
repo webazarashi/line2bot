@@ -21,12 +21,11 @@ export type UserSettings = {
 	permissions: Permissions;
 	status: "active" | "blocked";
 	agent: AgentKind | null;
-	/** Local part of the owner's relay address, set the first time a Muse handoff is prepared. */
-	relayLocal: string | null;
 };
 
 export type ConnectionByKind = {
-	muse: { kind: "muse"; museAddress: string; relayLocal: string };
+	/** Nothing to keep: Muse's own hook watches for requests, so line2bot never calls Muse. */
+	muse: { kind: "muse" };
 	grok: { kind: "grok"; webhookUrl: string; webhookKey: string };
 };
 export type AgentConnection = ConnectionByKind[AgentKind];

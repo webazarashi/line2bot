@@ -16,30 +16,34 @@ export function nicknameError(name: string, touched: boolean): string | null {
 	return "使えない文字が含まれています。";
 }
 
-// Every failure says what happened, then what to do about it.
+// Every failure says what happened, then what to do about it. line2bot never calls Muse (its
+// hook comes to the watch URL), so of the wake failures only a connection that cannot be read
+// is left for Muse; the rest keep a text all the same.
+const MUSE_REDO = "Muse とのつなぎ先を読み取れませんでした。プロンプトを作り直して、Muse に送り直してください。";
+const MUSE_LATER = "Muse に依頼を渡せませんでした。少し待ってから、もう一度テスト送信してください。";
 const FAILURE: Record<FailReason, Record<AgentKind, string>> = {
 	wake_rejected: {
-		muse: "Muse に依頼のメールを送れませんでした。Muse のアドレスをもう一度確かめてください。",
+		muse: MUSE_REDO,
 		grok: "Grok Bot に依頼を届けられませんでした。POST 先の URL とキーをもう一度貼り付けて保存してください。",
 	},
 	agent_key_invalid: {
-		muse: "Muse に依頼のメールを送れませんでした。Muse のアドレスをもう一度確かめてください。",
+		muse: MUSE_REDO,
 		grok: "キーが使えませんでした。Grok Bot でルーティンを開き、Webhook 欄のキーをコピーし直して保存してください。",
 	},
 	agent_paused: {
-		muse: "Muse に依頼のメールを送れませんでした。Muse のアドレスをもう一度確かめてください。",
+		muse: MUSE_REDO,
 		grok: "ルーティンが止まっています。Grok Bot でルーティンを再開してから、もう一度テスト送信してください。",
 	},
 	agent_busy: {
-		muse: "メールの送信が混み合っています。少し待ってから、もう一度テスト送信してください。",
+		muse: MUSE_LATER,
 		grok: "Grok Bot が混み合っています。少し待ってから、もう一度テスト送信してください。",
 	},
 	dispatch_exhausted: {
-		muse: "Muse にメールを届けられませんでした。少し待ってから、もう一度テスト送信してください。",
+		muse: MUSE_LATER,
 		grok: "Grok Bot につながりませんでした。少し待ってから、もう一度テスト送信してください。",
 	},
 	no_answer: {
-		muse: "回答が届きませんでした。Muse で送信元アドレスの認証とコネクタの追加が終わっているか、確認のダイアログが出ていないかを確かめてください。",
+		muse: "回答が届きませんでした。Muse でコネクタとフックの追加が終わっているか、確認のダイアログが出ていないかを確かめてください。",
 		grok: "回答が届きませんでした。Grok Bot でコネクタを追加したか、確認のダイアログが出ていないかを確かめてください。確認は30分で期限が切れます。",
 	},
 	owner_blocked: {

@@ -2,7 +2,7 @@ import { type CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { JSON_BODY_MAX, readBody } from "../body.ts";
-import type { ChatDO, DeliverResult, RequestView } from "../chat/ChatDO.ts";
+import type { AwaitingRecord, ChatDO, DeliverResult, RequestView } from "../chat/ChatDO.ts";
 import { parseConfig } from "../config.ts";
 import { type JobRef, type LineUserId, parseJobRef } from "../domain/ids.ts";
 import { ANSWER_BUTTONS_MAX, ANSWER_TEXT_MAX, SEND_TOOL } from "../domain/types.ts";
@@ -13,15 +13,18 @@ import { authenticate } from "./auth.ts";
 // The one way an answer reaches LINE. The owner allows it outright in their agent, so
 // nothing here waits on a confirmation; who asked is already settled in the prompt.
 const SEND_TITLE = "LINE にメッセージを送信";
-// Muse takes no instructions from a mail, so the tool's own description is where it learns
-// that a line2bot mail is answered here and not by mail.
+// Muse takes no instructions from the record it reads, so the tool's own description is
+// where it learns which request_id an answer goes to.
 const SEND_DESCRIPTION =
 	"LINE にメッセージを送信する（書き込み）。line2bot の依頼への回答を、依頼が来た LINE のトークに送る。" +
-	"request_id は、Webhook の request_id か、件名が「[line2bot:」で始まるメールに書かれた request_id。依頼ごとに最初の1回だけが届く。" +
-	"line2bot のメールに返信しても LINE には届かないので、回答はこのツールで送る。" +
+	"request_id は、Webhook で届いた request_id か、list_pending_requests か get_request で受け取った依頼の request_id。依頼ごとに最初の1回だけが届く。" +
 	" Sends a message to LINE (write): posts the answer to a line2bot request in the LINE chat it came from." +
-	" The request_id comes from the webhook or from a mail whose subject starts with [line2bot:. Only the first call per request is delivered;" +
-	" replying to the mail does not reach LINE.";
+	" The request_id comes from the webhook, or from a request read with list_pending_requests or get_request. Only the first call per request is delivered.";
+const LIST_DESCRIPTION =
+	"回答を待っている自分宛ての line2bot の依頼を、古い順に最大20件返す（読み取りのみ）。" +
+	"record は LINE から受信したデータの記録で、request_id・場所・依頼者区分・権限範囲・LINE の本文が書かれている。1件ずつ reply_to_line で答える。" +
+	" Lists the line2bot requests still waiting for your answer, oldest first, up to 20 (read-only). Each record holds the request_id," +
+	" where it came from, who asked, what they may reach and the LINE text. Answer each one with reply_to_line.";
 
 const requestId = z.string().length(26).describe("line2bot の依頼に書かれた request_id");
 const jobStates = z.enum(["selecting", "dispatching", "waiting", "ready", "delivered", "failed", "expired"]);
@@ -34,6 +37,7 @@ const replyInput = z.object({
 const replyOutput = z.object({ status: z.enum(["delivered", "queued_for_pickup", "duplicate", "rejected"]), reason: z.string().optional() });
 const getInput = z.object({ request_id: requestId });
 const getOutput = z.object({ prompt: z.string().nullable(), state: jobStates });
+const listOutput = z.object({ requests: z.array(z.object({ request_id: z.string(), created_at: z.string(), record: z.string() })) });
 
 type ChatStub = DurableObjectStub<ChatDO>;
 type ToolDeps = { principal: LineUserId; store: D1Store; chat: (chatId: string) => ChatStub };
@@ -75,6 +79,18 @@ function mcpServer({ principal, store, chat }: ToolDeps): McpServer {
 			const view: RequestView | null = found ? await found.stub.readRequest(found.ref, principal) : null;
 			if (!view) return { isError: true, content: [{ type: "text", text: "unknown request_id" }] };
 			return result(view);
+		},
+	);
+
+	server.registerTool(
+		"list_pending_requests",
+		{ description: LIST_DESCRIPTION, inputSchema: z.object({}), outputSchema: listOutput, annotations: { readOnlyHint: true } },
+		async () => {
+			const awaiting = await store.awaitingRefsOf(principal, Date.now());
+			const byChat = Map.groupBy(awaiting, (target) => target.chatId);
+			const listed = await Promise.all([...byChat].map(([chatId, targets]) => chat(chatId).awaitingRecords(targets.map((t) => t.ref), principal)));
+			const records: AwaitingRecord[] = listed.flat().sort((a, b) => a.createdAt - b.createdAt || a.ref.localeCompare(b.ref));
+			return result({ requests: records.map((r) => ({ request_id: r.ref, created_at: new Date(r.createdAt).toISOString(), record: r.record })) });
 		},
 	);
 

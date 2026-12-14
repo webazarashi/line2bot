@@ -1,102 +1,31 @@
 import { describe, expect, it } from "vitest";
-import type { AgentRequest, AgentThread } from "../../src/agents/adapter.ts";
 import { museAdapter, parseMuseConnection } from "../../src/agents/muse.ts";
 import { newJobRef } from "../../src/domain/ids.ts";
-import type { ConnectionByKind } from "../../src/domain/types.ts";
-
-function mailer(fail?: unknown) {
-	const sent: (EmailMessage | EmailMessageBuilder)[] = [];
-	const email: SendEmail = {
-		send: async (message: EmailMessage | EmailMessageBuilder) => {
-			sent.push(message);
-			if (fail !== undefined) throw fail;
-			return { messageId: "<m1@line2bot.com>" };
-		},
-	};
-	return { sent, adapter: museAdapter({ email, mailDomain: "line2bot.com" }) };
-}
-
-const coded = (code: string) => Object.assign(new Error(code), { code });
-
-const conn: ConnectionByKind["muse"] = { kind: "muse", museAddress: "taro@muse.ai", relayLocal: "m-abcdefghijklmnop" };
+import { JOB_TTL_MS } from "../../src/domain/job.ts";
 
 describe("muse connection", () => {
-	it("needs the relay address the caller claimed, and lowercases the Muse address", () => {
-		expect(parseMuseConnection({ kind: "muse", museAddress: "Taro@Muse.ai" })).toMatchObject({ ok: false, error: { field: "relayLocal" } });
-		expect(parseMuseConnection({ ...conn, museAddress: "Taro@Muse.ai" })).toEqual({ ok: true, value: conn });
+	it("is the kind and nothing else", () => {
+		expect(parseMuseConnection({ kind: "muse" })).toEqual({ ok: true, value: { kind: "muse" } });
 	});
 
-	it("drops a wake field left over from when Muse could be polled", () => {
-		expect(parseMuseConnection({ ...conn, wake: "poll" })).toEqual({ ok: true, value: conn });
+	// The one Muse link saved while Muse was woken by mail still holds both addresses.
+	it("reads a connection saved in the mail days, dropping the addresses it no longer needs", () => {
+		const legacy = { kind: "muse", museAddress: "taro@muse.ai", relayLocal: "m-abcdefghijklmnop", wake: "poll" };
+		expect(parseMuseConnection(legacy)).toEqual({ ok: true, value: { kind: "muse" } });
 	});
 
-	it("rejects other domains and malformed relay locals", () => {
-		expect(parseMuseConnection({ ...conn, museAddress: "taro@example.com" })).toMatchObject({ ok: false, error: { field: "museAddress" } });
-		expect(parseMuseConnection({ ...conn, relayLocal: "taro" })).toMatchObject({ ok: false, error: { field: "relayLocal" } });
+	it("rejects any other kind", () => {
+		expect(parseMuseConnection({ kind: "grok" })).toMatchObject({ ok: false, error: { field: "kind" } });
 	});
 });
 
-const request = (prompt: string, thread: AgentThread | null = null, origin: AgentRequest["origin"] = "dm"): AgentRequest => ({ ref: newJobRef(), prompt, origin, thread });
-
 describe("muse wake", () => {
-	it("starts a thread with an opaque tag and a fixed label as the subject, from the relay address, with no Reply-To", async () => {
-		const { sent, adapter } = mailer();
-		const result = await adapter.wake(conn, request("依頼: 「明日は？」"));
-		const [mail] = sent;
-		expect(mail).toEqual({ from: "m-abcdefghijklmnop@line2bot.com", to: "taro@muse.ai", subject: expect.stringMatching(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ$/), text: "依頼: 「明日は？」" });
-		const subject = mail && "subject" in mail ? mail.subject : "";
-		const tagInSubject = /^\[[^:]+:([a-z2-7]{8})\]/.exec(subject)?.[1];
-		expect(result).toEqual({
-			ok: true,
-			runRef: "<m1@line2bot.com>",
-			thread: { threadTag: tagInSubject, lastMessageId: "<m1@line2bot.com>", from: "m-abcdefghijklmnop@line2bot.com", to: "taro@muse.ai" },
-		});
-	});
-
-	it("labels a group's thread as a group request", async () => {
-		const { sent, adapter } = mailer();
-		await adapter.wake(conn, request("依頼: 「お店は？」", null, "group"));
-		expect(sent[0]).toMatchObject({ subject: expect.stringMatching(/^\[line2bot:[a-z2-7]{8}\] LINE受信データ（グループ）$/) });
-	});
-
-	it("continues a thread with the same subject and the previous message as In-Reply-To and References", async () => {
-		const { sent, adapter } = mailer();
-		const thread: AgentThread = { threadTag: "abcd2345", lastMessageId: "<m0@line2bot.com>", from: "m-abcdefghijklmnop@line2bot.com", to: "taro@muse.ai" };
-		const result = await adapter.wake(conn, request("依頼: 「次は？」", thread));
-		expect(sent).toEqual([
-			{
-				from: "m-abcdefghijklmnop@line2bot.com",
-				to: "taro@muse.ai",
-				subject: "[line2bot:abcd2345] LINE受信データ",
-				text: "依頼: 「次は？」",
-				headers: { "In-Reply-To": "<m0@line2bot.com>", References: "<m0@line2bot.com>" },
-			},
-		]);
-		expect(result).toEqual({ ok: true, runRef: "<m1@line2bot.com>", thread: { ...thread, lastMessageId: "<m1@line2bot.com>" } });
+	// Muse's own hook comes to the watch URL, so there is nothing to send and nothing to fail.
+	it("hands the job over at once, without a run to track", async () => {
+		expect(await museAdapter.wake({ kind: "muse" }, { ref: newJobRef(), prompt: "記録" })).toEqual({ ok: true, runRef: null });
 	});
 
 	it("waits for an answer as long as the job lives", () => {
-		expect(mailer().adapter.answerTimeoutMs).toBe(24 * 60 * 60_000);
-	});
-
-	it("retries transient Email Service errors, answers busy at the daily quota, and rejects the rest", async () => {
-		const retry = { ok: false, retry: true };
-		const busy = { ok: false, retry: false, reason: "agent_busy" };
-		const rejected = { ok: false, retry: false, reason: "wake_rejected" };
-		const cases: [unknown, object][] = [
-			[coded("E_RATE_LIMIT_EXCEEDED"), retry],
-			[coded("E_INTERNAL_SERVER_ERROR"), retry],
-			[coded("E_EMAIL_SENDING_NOT_READY"), retry],
-			[coded("E_DELIVERY_FAILED"), retry],
-			[new Error("network"), retry],
-			[coded("E_SENDER_DOMAIN_NOT_AVAILABLE"), rejected],
-			[coded("E_RECIPIENT_SUPPRESSED"), rejected],
-			[coded("E_DAILY_LIMIT_EXCEEDED"), busy],
-			[coded("constructor"), rejected],
-			[new TypeError("bad argument"), rejected],
-		];
-		for (const [error, expected] of cases) {
-			expect(await mailer(error).adapter.wake(conn, request("x"))).toEqual(expected);
-		}
+		expect(museAdapter.answerTimeoutMs).toBe(JOB_TTL_MS);
 	});
 });

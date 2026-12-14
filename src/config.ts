@@ -13,9 +13,7 @@ export type Config = {
 	lineLoginBase: string;
 	publicBaseUrl: string;
 	appUrl: string;
-	mailDomain: string;
 	grokWebhookHosts: readonly string[];
-	museMailDomains: readonly string[];
 };
 
 const baseUrl = z
@@ -43,9 +41,7 @@ const envSchema = z.object({
 	LINE_API_BASE: baseUrl,
 	LINE_LOGIN_BASE: baseUrl,
 	PUBLIC_BASE_URL: baseUrl,
-	MAIL_DOMAIN: z.hostname().transform((s) => s.toLowerCase()),
 	GROK_WEBHOOK_HOSTS: lowercaseList,
-	MUSE_MAIL_DOMAINS: lowercaseList,
 	MINIAPP_LIFF_ID: z.string().regex(/^(\d+-[A-Za-z0-9]+)?$/),
 });
 
@@ -63,8 +59,6 @@ export function parseConfig(env: Env): Config {
 		lineLoginBase: e.LINE_LOGIN_BASE,
 		publicBaseUrl: e.PUBLIC_BASE_URL,
 		appUrl: e.MINIAPP_LIFF_ID ? `https://miniapp.line.me/${e.MINIAPP_LIFF_ID}` : `${e.PUBLIC_BASE_URL}/app/`,
-		mailDomain: e.MAIL_DOMAIN,
 		grokWebhookHosts: e.GROK_WEBHOOK_HOSTS,
-		museMailDomains: e.MUSE_MAIL_DOMAINS,
 	};
 }

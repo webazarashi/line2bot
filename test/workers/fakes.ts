@@ -1,7 +1,11 @@
 import { runDurableObjectAlarm } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
+import { z } from "zod";
 import type { LineGroupId, LineUserId } from "../../src/domain/ids.ts";
+import type { Permissions } from "../../src/domain/permissions.ts";
+import { issueMcpToken } from "../../src/mcp/tokens.ts";
+import { issueWatchKey, watchUrl } from "../../src/watch.ts";
 import { untilAborted } from "../timeouts.ts";
 import { config, freshDb, user } from "./helpers.ts";
 
@@ -108,6 +112,28 @@ export async function linkedUser(id: LineUserId, name: string): Promise<void> {
 	await store.putConnection(id, { kind: "grok", webhookUrl: GROK_URL, webhookKey: GROK_KEY }, Date.now());
 }
 
+/** A Muse owner as the mini app leaves one: connected, holding an MCP key and a watch URL. */
+export async function museOwner(id: LineUserId, name: string, permissions?: Permissions): Promise<{ token: string; watchUrl: string }> {
+	const store = await freshDb();
+	await store.putUser(user(id, name, "muse", permissions), Date.now());
+	await store.putConnection(id, { kind: "muse" }, Date.now());
+	const token = await issueMcpToken(env.DB, id, "muse", Date.now());
+	return { token, watchUrl: watchUrl(config.publicBaseUrl, await issueWatchKey(env.DB, id, Date.now())) };
+}
+
+export type WatchReply = { status: number; pending: string[] | null; cacheControl: string | null };
+
+/** What Muse's hook sees: the request_ids still waiting, or null when the URL is not found. */
+export async function readWatch(url: string): Promise<WatchReply> {
+	const res = await exports.default.fetch(url);
+	const cacheControl = res.headers.get("cache-control");
+	if (res.status !== 200) return { status: res.status, pending: null, cacheControl };
+	const body: unknown = await res.json();
+	const pending = typeof body === "object" && body !== null && "pending" in body && Array.isArray(body.pending) ? body.pending.map(String) : null;
+	expect(Object.keys(body ?? {})).toEqual(["pending"]);
+	return { status: res.status, pending, cacheControl };
+}
+
 let eventSeq = 0;
 export function eventId(): string {
 	eventSeq += 1;
@@ -181,6 +207,29 @@ export async function sign(body: string, secret = config.channelSecret): Promise
 export async function postWebhook(...events: unknown[]): Promise<Response> {
 	const body = JSON.stringify({ destination: "Ubot", events });
 	return exports.default.fetch("https://line2bot.test/webhook", { method: "POST", headers: { "x-line-signature": await sign(body) }, body });
+}
+
+const toolResult = z.object({
+	result: z.object({
+		structuredContent: z.record(z.string(), z.unknown()).optional(),
+		content: z.array(z.object({ type: z.string(), text: z.string() })),
+		isError: z.boolean().optional(),
+	}),
+});
+
+export function rpc(token: string | null, body: unknown, extra: Record<string, string> = {}): Promise<Response> {
+	const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...extra };
+	if (token) headers.authorization = `Bearer ${token}`;
+	return exports.default.fetch("https://line2bot.test/mcp", { method: "POST", headers, body: JSON.stringify(body) });
+}
+
+export async function callTool(token: string, name: string, args: Record<string, unknown>) {
+	const res = await rpc(token, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
+	expect(res.status).toBe(200);
+	const data = (await res.text()).split("\n").find((line) => line.startsWith("data: ")) ?? "data: null";
+	const { result } = toolResult.parse(JSON.parse(data.slice("data: ".length)));
+	if (!result.isError) expect(JSON.parse(result.content[0]?.text ?? "null")).toEqual(result.structuredContent);
+	return result;
 }
 
 export function chat(key: string) {

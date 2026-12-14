@@ -8,7 +8,6 @@ import type {
 	MeView,
 	NameInput,
 	PermissionsInput,
-	RelayCodeView,
 	SessionView,
 	TestStartView,
 	TestView,
@@ -60,7 +59,6 @@ export const api = {
 	saveConnection: (input: ConnectionInput) => json<MeView>("PUT", "/api/me/connection", input),
 	unlinkConnection: async () => void (await call("DELETE", "/api/me/connection")),
 	issueHandoffKeys: (input: HandoffInput) => json<HandoffView>("POST", "/api/me/mcp-token", input),
-	relayCode: () => json<RelayCodeView>("GET", "/api/me/relay-inbox"),
 	startTest: () => json<TestStartView>("POST", "/api/me/test"),
 	readTest: (ref: string) => json<TestView>("GET", `/api/me/test/${encodeURIComponent(ref)}`),
 	groups: () => json<GroupView[]>("GET", "/api/groups"),
@@ -72,7 +70,6 @@ export const api = {
 const FIELD_TEXT: Record<string, string> = {
 	botName: "ニックネームが使えません。1〜14文字で、「LINE」を含まない名前にしてください。",
 	webhookKey: "キーが見つかりません。crsr_ で始まるキーを貼り付けてください。",
-	museAddress: "Muse のアドレスが見つかりません。@muse.ai で終わるアドレスを貼り付けてください。",
 	groupPrompt: "指示が長すぎます。500文字までにしてください。",
 	webhookUrl: "この URL は Grok Bot のルーティンのものではありません。ルーティンの Webhook 欄にある POST 先の URL を貼り付けてください。",
 };

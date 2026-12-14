@@ -430,7 +430,7 @@
 						</div>
 						<div class="spec">
 							<dt>依頼の届け方</dt>
-							<dd>Muse には、あなた専用の中継アドレスから Muse Mail へメールで、Grok Bot にはルーティンの Webhook で依頼を渡します。回答はどちらも、line2bot の MCP（送信ツール）で受け取ります。</dd>
+							<dd>Muse は、Muse の中のフックが30秒ごとに line2bot を見に来て、依頼があれば line2bot の MCP から受け取ります。返事まで1〜2分かかるので、たいていは「結果を見る」ボタンで見ます。Grok Bot にはルーティンの Webhook で依頼を渡します。回答はどちらも、line2bot の MCP（送信ツール）で受け取ります。</dd>
 						</div>
 						<div class="spec">
 							<dt>料金</dt>
@@ -466,7 +466,7 @@
 						</div>
 						<div class="spec">
 							<dt>連携の解除</dt>
-							<dd>ミニアプリからいつでもできます。接続情報、返信用の鍵、グループとの紐付けを消し、ニックネームと権限設定だけを残します。</dd>
+							<dd>ミニアプリからいつでもできます。接続情報、返信用と見張り用の鍵、グループとの紐付けを消し、ニックネームと権限設定だけを残します。</dd>
 						</div>
 						<div class="spec">
 							<dt>ソースコード</dt>
@@ -494,7 +494,7 @@
 						</details>
 						<details open>
 							<summary>使い始めるのに何が必要ですか？</summary>
-							<p>LINE のアカウントと、Muse か Grok Bot のどちらかです。Muse は依頼をメールで届けるので Muse Mail を、Grok Bot は X Subscription の Premium・Super・Ultra のどれかを使います。公式アカウントの開設、Messaging API の設定、サーバーの用意は要りません。</p>
+							<p>LINE のアカウントと、Muse か Grok Bot のどちらかです。Grok Bot は X Subscription の Premium・Super・Ultra のどれかを使います。公式アカウントの開設、Messaging API の設定、サーバーの用意は要りません。</p>
 						</details>
 						<details open>
 							<summary>bot の名前は変えられますか？</summary>

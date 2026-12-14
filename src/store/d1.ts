@@ -1,11 +1,11 @@
 import { z } from "zod";
-import type { LineGroupId, LineUserId } from "../domain/ids.ts";
+import type { JobRef, LineGroupId, LineUserId } from "../domain/ids.ts";
 import { groupExpiry, type RetentionMode } from "../domain/retention.ts";
 import { parseAgentConnection } from "../agents/adapter.ts";
 import { open, seal } from "../crypto/seal.ts";
 import type { Permissions } from "../domain/permissions.ts";
 import type { ActiveLink, AgentConnection, GroupLink, UserSettings, WakeFailure } from "../domain/types.ts";
-import { zAccess, zAgentKind, zBotName, zConnectionFailure, zLineGroupId, zLineUserId, zStoredCalendarAccess } from "../schemas.ts";
+import { zAccess, zAgentKind, zBotName, zConnectionFailure, zJobRef, zLineGroupId, zLineUserId, zStoredCalendarAccess } from "../schemas.ts";
 
 export const GROUP_LINK_CAP = 12;
 
@@ -17,7 +17,6 @@ const userRow = z
 		perm_actions: zAccess,
 		status: z.enum(["active", "blocked"]),
 		agent: zAgentKind.nullable(),
-		relay_local: z.string().nullable(),
 	})
 	.transform(
 		(r): UserSettings => ({
@@ -26,7 +25,6 @@ const userRow = z
 			permissions: { calendar: r.perm_calendar, actions: r.perm_actions },
 			status: r.status,
 			agent: r.agent,
-			relayLocal: r.relay_local,
 		}),
 	);
 
@@ -56,8 +54,15 @@ const groupLinkRow = z
 	);
 
 const jobRefRow = z.object({ chat_id: z.string().min(1), owner_id: zLineUserId.nullable() }).transform((r) => ({ chatId: r.chat_id, ownerId: r.owner_id }));
-const userIdRow = z.object({ user_id: zLineUserId });
+const awaitingRefRow = z.object({ ref: zJobRef, chat_id: z.string().min(1) }).transform((r): AwaitingRef => ({ ref: r.ref, chatId: r.chat_id }));
 
+/**
+ * The most requests the watch URL and list_pending_requests hand over at once, oldest
+ * first. Answering one makes room for the next, so nothing is lost past the cap.
+ */
+export const AWAITING_MAX = 20;
+
+export type AwaitingRef = { ref: JobRef; chatId: string };
 export type LinkResult = "registered" | "refreshed" | "capped";
 export type LinkPatch = { enabled?: boolean; groupPrompt?: string | null };
 export type JobRefTarget = { chatId: string; ownerId: LineUserId | null };
@@ -138,16 +143,6 @@ export class D1Store {
 		return parsed?.ok ? { conn: parsed.value, revision: updated_at } : null;
 	}
 
-	async userByRelayLocal(relayLocal: string): Promise<LineUserId | null> {
-		const row = await this.db.prepare("SELECT user_id FROM users WHERE relay_local = ?").bind(relayLocal).first();
-		return row ? userIdRow.parse(row).user_id : null;
-	}
-
-	/** Claims the relay address for the owner. Never overwrites one, so it is safe to retry. */
-	async setRelayLocal(userId: LineUserId, relayLocal: string): Promise<void> {
-		await this.db.prepare("UPDATE users SET relay_local = ? WHERE user_id = ? AND relay_local IS NULL").bind(relayLocal, userId).run();
-	}
-
 	async putConnection(userId: LineUserId, conn: AgentConnection, now: number): Promise<void> {
 		const sealed = await seal(this.kek, userId, JSON.stringify(conn));
 		await this.db.batch([
@@ -163,19 +158,19 @@ export class D1Store {
 	}
 
 	/**
-	 * Undoes the handoff. The sealed connection, every MCP key, every group link and the
-	 * relay address go, so the agent's Bearer stops working, the bot drops out of every
-	 * group's candidate list, and mail to the relay address is no longer accepted. The
-	 * `users` row stays: the nickname and the permissions are the owner's own settings,
-	 * and keeping them makes relinking one screen instead of five.
+	 * Undoes the handoff. The sealed connection, the MCP key, the watch key and every group
+	 * link go, so the agent's Bearer stops working, the watch URL answers 404, and the bot
+	 * drops out of every group's candidate list. The `users` row stays: the nickname and the
+	 * permissions are the owner's own settings, and keeping them makes relinking one screen
+	 * instead of five.
 	 */
 	async unlinkConnection(userId: LineUserId, now: number): Promise<boolean> {
 		const [connections] = await this.db.batch([
 			this.db.prepare("DELETE FROM connections WHERE user_id = ?").bind(userId),
 			this.db.prepare("DELETE FROM mcp_tokens WHERE user_id = ?").bind(userId),
+			this.db.prepare("DELETE FROM watch_keys WHERE user_id = ?").bind(userId),
 			this.db.prepare("DELETE FROM group_links WHERE user_id = ?").bind(userId),
-			this.db.prepare("DELETE FROM relay_inbox WHERE user_id = ?").bind(userId),
-			this.db.prepare("UPDATE users SET agent = NULL, relay_local = NULL, updated_at = ? WHERE user_id = ?").bind(now, userId),
+			this.db.prepare("UPDATE users SET agent = NULL, updated_at = ? WHERE user_id = ?").bind(now, userId),
 		]);
 		return (connections?.meta.changes ?? 0) > 0;
 	}
@@ -275,14 +270,29 @@ export class D1Store {
 		await this.db.prepare("DELETE FROM group_links WHERE group_id = ?").bind(groupId).run();
 	}
 
+	/** Written as the job is handed to the agent, which from then on owes it an answer. */
 	async putJobRef(args: { ref: string; chatId: string; ownerId: LineUserId | null; createdAt: number; expiresAt: number }): Promise<void> {
 		await this.db
 			.prepare(
-				`INSERT INTO job_refs (ref, chat_id, owner_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)
-				 ON CONFLICT (ref) DO UPDATE SET owner_id = excluded.owner_id`,
+				`INSERT INTO job_refs (ref, chat_id, owner_id, created_at, expires_at, awaiting_answer) VALUES (?, ?, ?, ?, ?, 1)
+				 ON CONFLICT (ref) DO UPDATE SET owner_id = excluded.owner_id, awaiting_answer = 1`,
 			)
 			.bind(args.ref, args.chatId, args.ownerId, args.createdAt, args.expiresAt)
 			.run();
+	}
+
+	/** The job stopped waiting for its answer: one arrived, or the job failed. The ref still
+	 *  resolves, so a second answer is told it is a duplicate instead of an unknown id. */
+	async settleJobRef(ref: string): Promise<void> {
+		await this.db.prepare("UPDATE job_refs SET awaiting_answer = 0 WHERE ref = ?").bind(ref).run();
+	}
+
+	async awaitingRefsOf(ownerId: LineUserId, now: number): Promise<AwaitingRef[]> {
+		const { results } = await this.db
+			.prepare("SELECT ref, chat_id FROM job_refs WHERE owner_id = ? AND awaiting_answer = 1 AND expires_at > ? ORDER BY created_at, ref LIMIT ?")
+			.bind(ownerId, now, AWAITING_MAX)
+			.all();
+		return results.map((row) => awaitingRefRow.parse(row));
 	}
 
 	async deleteJobRef(ref: string): Promise<void> {
@@ -302,7 +312,6 @@ export class D1Store {
 		await this.db.batch([
 			this.db.prepare("DELETE FROM group_links WHERE expires_at IS NOT NULL AND expires_at <= ?").bind(now),
 			this.db.prepare("DELETE FROM job_refs WHERE expires_at <= ?").bind(now),
-			this.db.prepare("DELETE FROM relay_inbox WHERE expires_at <= ?").bind(now),
 		]);
 	}
 }
