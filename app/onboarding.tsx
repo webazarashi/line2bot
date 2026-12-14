@@ -4,7 +4,6 @@ import { BOT_NAME_MAX, parseBotName } from "../src/domain/ids.ts";
 import { botLabel } from "../src/domain/messages.ts";
 import {
 	type Access,
-	ACCESS_ICON,
 	ACCESS_LABEL,
 	ACCESS_LEVELS,
 	ACTION_LEVELS,
@@ -18,6 +17,8 @@ import { AGENT_KINDS, type AgentKind } from "../src/domain/types.ts";
 import { api } from "./api.ts";
 import { AgentSetup } from "./agent-setup.tsx";
 import { ACCOUNT_NAME, AGENT_NAME, CLEANUP_STEPS, MUSE_REQUESTER_NOTE, SERVICE_NAME } from "./handoff.ts";
+import { PermIcon } from "./perm-icon.tsx";
+import { nicknameError } from "./texts.ts";
 import { BotPreview, Button, ChooserPreview, ErrorText, Icon, type IconName, Note, Page, useAction } from "./ui.tsx";
 
 export type Nav = { step?: number; steps?: number; nextLabel: string; onNext: () => void; onBack?: () => void };
@@ -155,29 +156,20 @@ export function AgentPick(props: { nav: Nav; agent: AgentKind; onPick: (agent: A
 	);
 }
 
-function nameProblem(name: string): string | null {
-	if (parseBotName(name)) return null;
-	const length = [...name.trim()].length;
-	if (length === 0) return "ニックネームを入力してください。";
-	if (length > BOT_NAME_MAX) return `${BOT_NAME_MAX}文字以内にしてください（いま${length}文字）。`;
-	if (name.normalize("NFKC").toUpperCase().includes("LINE")) return "「LINE」を含む名前は使えません。";
-	return "使えない文字が含まれています。";
-}
-
 /**
  * The nickname, and nowhere else to get lost. It opens with the LINE display name when
  * the owner has saved nothing yet; what reaches the server is only what they settled on.
  *
  * Its first job is what the AI calls the owner. LINE's own use of it is narrow and worth
  * being exact about: `sender.name` substitutes the name on the message bubble only, and
- * LINE appends `from '<official account>'` to it. The talk list, the friend list, search
- * and the top of the talk room keep the official account's own name.
+ * LINE appends `from '<official account>'` to it. The talk list, the friend list and the
+ * top of the talk room keep the official account's own name.
  * https://developers.line.biz/ja/docs/messaging-api/icon-nickname-switch/
  */
 export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSaved: (me: MeView) => void }) {
 	const [name, setName] = useState(props.me.botName ?? props.suggestion);
 	const [touched, setTouched] = useState(false);
-	const problem = nameProblem(name);
+	const error = nicknameError(name, touched);
 	const parsed = parseBotName(name);
 	const label = parsed ? botLabel(parsed) : "○○さんのbot";
 	const save = useAction(async () => {
@@ -191,23 +183,21 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 				onSubmit={(e) => {
 					e.preventDefault();
 					setTouched(true);
-					if (!problem) save.run();
+					if (parsed) save.run();
 				}}
 			>
 				<div class="field">
 					<label for="bot-name">ニックネーム</label>
-					<p class="help" id="bot-name-help">
-						{BOT_NAME_MAX}文字まで。LINE が自社サービスと紛らわしい名前を禁じているので、「LINE」は入れられません。
-					</p>
 					<div class="input-row">
 						<input
 							id="bot-name"
 							name="botName"
 							value={name}
+							maxLength={BOT_NAME_MAX}
 							autocomplete="off"
 							enterkeyhint="done"
-							aria-describedby="bot-name-help bot-name-error"
-							aria-invalid={touched && problem ? "true" : "false"}
+							aria-describedby="bot-name-error"
+							aria-invalid={error ? "true" : "false"}
 							onInput={(e) => setName(e.currentTarget.value)}
 							onBlur={() => setTouched(true)}
 						/>
@@ -215,20 +205,18 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 							{[...name.trim()].length}/{BOT_NAME_MAX}
 						</span>
 					</div>
-					<p class="field-error" id="bot-name-error">
-						{touched ? problem : null}
+					<p class="field-error" id="bot-name-error" aria-live="polite">
+						{error}
 					</p>
 				</div>
 				<section class="card">
 					<h2>LINE での見え方</h2>
-					<p class="help">グループで「誰の bot で答える？」と聞くボタンに出ます。</p>
-					<ChooserPreview label={label} />
-					<p class="help">返事の吹き出しに出ます。うしろの「from '…'」は、LINE が公式アカウントの名前を自動で付けたものです。</p>
-					<BotPreview label={label} from={ACCOUNT_NAME} text="金曜19時はどうですか？" />
-					<p class="help">
-						出るのはここだけです。トークリスト・友だちリスト・検索結果と、トーク画面の上部は、公式アカウント「{ACCOUNT_NAME}
-						」の名前とアイコンのままです（写真など文字以外のメッセージのプレビューには出ます）。公式アカウントの名前そのものは変わりません。
+					<p>
+						公式アカウントの名前（{ACCOUNT_NAME}）は全員共通で、変わりません。あなたの bot が返事をするときだけ、吹き出しの上に「{label}」と出ます。
 					</p>
+					<BotPreview label={label} from={ACCOUNT_NAME} text="金曜19時はどうですか？" />
+					<p class="help">グループで連携している人が2人以上いるときは、誰の bot で答えるかを選ぶボタンにも出ます。</p>
+					<ChooserPreview label={label} />
 				</section>
 				<ErrorText message={save.error} />
 				<div class="actions">
@@ -237,7 +225,7 @@ export function Profile(props: { nav: Nav; me: MeView; suggestion: string; onSav
 							戻る
 						</Button>
 					)}
-					<Button type="submit" busy={save.busy}>
+					<Button type="submit" busy={save.busy} disabled={error !== null}>
 						{props.nav.nextLabel}
 					</Button>
 				</div>
@@ -276,7 +264,7 @@ function Segment<T extends Access>(props: { name: string; category: Category; ic
 								onChange={() => pick !== undefined && props.onPick(pick)}
 							/>
 							<span>
-								<img class="segment-icon" src={ACCESS_ICON[level]} alt="" width={32} height={32} />
+								<PermIcon level={level} />
 								{ACCESS_LABEL[level]}
 							</span>
 						</label>

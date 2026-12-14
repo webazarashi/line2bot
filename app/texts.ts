@@ -1,4 +1,20 @@
+import { BOT_NAME_MAX, includesLine, parseBotName } from "../src/domain/ids.ts";
 import type { AgentKind, ConnectionFailure, FailReason } from "../src/domain/types.ts";
+
+/**
+ * The line under the nickname field, or null. "LINE" is called out the moment it is typed;
+ * the rest wait until the owner leaves the field or presses next, so a field that opens
+ * empty does not open on an error.
+ */
+export function nicknameError(name: string, touched: boolean): string | null {
+	if (parseBotName(name)) return null;
+	if (includesLine(name)) return "「LINE」を含む名前は使えません。LINE が自社サービスと紛らわしい名前を禁じているためです。";
+	if (!touched) return null;
+	const length = [...name.trim()].length;
+	if (length === 0) return "ニックネームを入力してください。";
+	if (length > BOT_NAME_MAX) return `${BOT_NAME_MAX}文字以内にしてください（いま${length}文字）。`;
+	return "使えない文字が含まれています。";
+}
 
 // Every failure says what happened, then what to do about it.
 const FAILURE: Record<FailReason, Record<AgentKind, string>> = {
