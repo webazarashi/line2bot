@@ -33,12 +33,18 @@ describe("dmarcPasses", () => {
 });
 
 describe("museVerificationCode", () => {
-	it("reads the six digits from the body of mail whose subject is exactly Muse's masked verification subject", () => {
-		expect(museVerificationCode("Museメール認証コードは******です", "認証コード\n\n  482913\n\n15分間有効です")).toBe("482913");
+	it("reads the code from the subject when Muse puts it there", () => {
+		expect(museVerificationCode("Museメール認証コードは482913です", "認証コード\n\n  482913\n\n15分間有効です")).toBe("482913");
 	});
 
-	it("ignores any other subject, and digits that are not exactly six", () => {
-		for (const subject of ["Re: [line2bot:abcd2345] 明日の予定", "Museメール認証コードは482913です", "Fwd: Museメール認証コードは******です", "Museメール認証コードは******です（再送）"]) {
+	it("reads the code from the body when the subject masks it", () => {
+		expect(museVerificationCode("Museメール認証コードは******です", "認証コード\n\n  482913\n\n15分間有効です")).toBe("482913");
+		expect(museVerificationCode("Museメール認証コードは******です（再送）", "コード: 482913")).toBe("482913");
+		expect(museVerificationCode("Your Muse verification code", "Code: 482913")).toBe("482913");
+	});
+
+	it("ignores other subjects, replies and forwards, and digits that are not exactly six", () => {
+		for (const subject of ["Re: [line2bot:abcd2345] 明日の予定", "明日の予定 482913", "Re: Museメール認証コードは482913です", "Fwd: Museメール認証コードは******です", "FW: Muse verification code"]) {
 			expect(museVerificationCode(subject, "認証コード 482913"), subject).toBeNull();
 		}
 		expect(museVerificationCode("Museメール認証コードは******です", "コード 1234567")).toBeNull();

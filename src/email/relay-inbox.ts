@@ -4,12 +4,18 @@ import type { LineUserId } from "../domain/ids.ts";
 
 export type RelayCode = { code: string; receivedAt: number };
 
-const VERIFICATION_SUBJECT = "Museメール認証コードは******です";
+/** A verification subject, in Japanese or English. The sender and DMARC are what make the mail
+ *  trustworthy; the subject only keeps other Muse mail with a six-digit number in it out. */
+const VERIFICATION_SUBJECT = /認証コード|verification code/i;
+/** A reply or a forward quotes someone else's code; it is never the mail Muse sent. */
+const QUOTED_SUBJECT = /^\s*(re|fwd?)\s*:/i;
 const SIX_DIGITS = /(?<!\d)\d{6}(?!\d)/;
 
+/** Muse puts the code in the subject (「Museメール認証コードは482913です」) and in the body, or
+ *  masks it in the subject; either way the six digits are found. */
 export function museVerificationCode(subject: string, text: string): string | null {
-	if (subject.trim() !== VERIFICATION_SUBJECT) return null;
-	return SIX_DIGITS.exec(text)?.[0] ?? null;
+	if (QUOTED_SUBJECT.test(subject) || !VERIFICATION_SUBJECT.test(subject)) return null;
+	return SIX_DIGITS.exec(subject)?.[0] ?? SIX_DIGITS.exec(text)?.[0] ?? null;
 }
 
 export async function saveRelayCode(db: D1Database, userId: LineUserId, found: RelayCode): Promise<void> {

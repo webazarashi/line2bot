@@ -25,7 +25,10 @@ export async function handleEmail(message: ForwardableEmailMessage, env: Env): P
 	const from = mail.from?.address?.toLowerCase() ?? "";
 	const fromDomain = from.slice(from.lastIndexOf("@") + 1);
 	const code = museVerificationCode(mail.subject ?? "", mail.text ?? "");
-	if (code === null || !config.museMailDomains.includes(fromDomain) || !dmarcPasses(new TextDecoder().decode(raw), from)) return;
-	const userId = await new D1Store(env.DB, config).userByRelayLocal(relayLocal);
-	if (userId) await saveRelayCode(env.DB, userId, { code, receivedAt: Date.now() });
+	const fromMuse = config.museMailDomains.some((domain) => fromDomain === domain || fromDomain.endsWith(`.${domain}`));
+	const dmarc = dmarcPasses(new TextDecoder().decode(raw), from);
+	const userId = code !== null && fromMuse && dmarc ? await new D1Store(env.DB, config).userByRelayLocal(relayLocal) : null;
+	// Why a mail was kept or dropped, without the address, the subject or the code.
+	console.log(JSON.stringify({ relayMail: userId ? "kept" : "dropped", fromDomain, fromMuse, dmarc, codeFound: code !== null, owner: userId !== null }));
+	if (code !== null && userId) await saveRelayCode(env.DB, userId, { code, receivedAt: Date.now() });
 }

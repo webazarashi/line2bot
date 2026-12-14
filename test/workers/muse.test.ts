@@ -241,14 +241,15 @@ describe("Muse mail in", () => {
 		expect(await storedMailRows(userId(0xdd))).toBe(0);
 	});
 
-	it("takes the code only from a listed Muse domain that DMARC aligned, under the exact masked subject", async () => {
+	it("takes the code only from a listed Muse domain, or a subdomain of one, that DMARC aligned", async () => {
 		const a = userId(0xd9);
 		await museOwner(a);
 		const to = `${relayOf(a)}@line2bot.com`;
 		const ignored: Mail[] = [
 			{ to, from: "verify@evil.example", subject: VERIFY, body: VERIFY_BODY, authResults: cfPass("evil.example") },
+			{ to, from: "verify@evilmuse.ai", subject: VERIFY, body: VERIFY_BODY, authResults: cfPass("evilmuse.ai") },
 			{ to, from: "verify@muse.ai", subject: VERIFY, body: VERIFY_BODY, authResults: cfPass("evil.example") },
-			{ to, from: "verify@muse.ai", subject: "Museメール認証コードは482913です", body: VERIFY_BODY },
+			{ to, from: "verify@muse.ai", subject: "Re: Museメール認証コードは482913です", body: VERIFY_BODY },
 		];
 		for (const mail of ignored) {
 			expect(await sendMail(mail), `${mail.from} ${mail.subject}`).toEqual([]);
@@ -257,6 +258,10 @@ describe("Muse mail in", () => {
 
 		expect(await sendMail({ to, from: "noreply@meta.com", subject: VERIFY, body: VERIFY_BODY, authResults: cfPass("meta.com") })).toEqual([]);
 		expect(await readRelayCode(env.DB, a, Date.now())).toEqual({ code: "482913", receivedAt: Date.now() });
+
+		// Muse's real subject carries the code itself, and its mail may come from a subdomain.
+		expect(await sendMail({ to, from: "noreply@mail.muse.ai", subject: "Museメール認証コードは551177です", body: "認証コード\r\n551177", authResults: cfPass("mail.muse.ai") })).toEqual([]);
+		expect(await readRelayCode(env.DB, a, Date.now())).toEqual({ code: "551177", receivedAt: Date.now() });
 	});
 
 	it("accepts Muse's mail reply to the relay address but never stores it or sends it to LINE", async () => {
