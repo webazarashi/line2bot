@@ -26,13 +26,6 @@ export const ACTION_LEVELS: readonly Access[] = ACCESS_LEVELS;
 
 export const ACCESS_LABEL: Record<Access, string> = { none: "操作禁止", read: "閲覧のみ", readwrite: "操作を許可" };
 
-/** Square, white-backed marks for the three levels. The label carries the meaning, so `alt` is empty. */
-export const ACCESS_ICON: Record<Access, string> = {
-	none: "/icons/perm-none.webp",
-	read: "/icons/perm-read.webp",
-	readwrite: "/icons/perm-operate.webp",
-};
-
 export const CATEGORY_LABEL: Record<Category, string> = { calendar: "カレンダー", actions: "メールなど" };
 export const CATEGORY_HELP: Record<Category, string> = {
 	calendar: "予定を見る、入れる",

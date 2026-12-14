@@ -4,7 +4,6 @@ import { BOT_NAME_MAX, parseBotName } from "../src/domain/ids.ts";
 import { botLabel } from "../src/domain/messages.ts";
 import {
 	type Access,
-	ACCESS_ICON,
 	ACCESS_LABEL,
 	ACCESS_LEVELS,
 	ACTION_LEVELS,
@@ -18,6 +17,7 @@ import { AGENT_KINDS, type AgentKind } from "../src/domain/types.ts";
 import { api } from "./api.ts";
 import { AgentSetup } from "./agent-setup.tsx";
 import { ACCOUNT_NAME, AGENT_NAME, CLEANUP_STEPS, MUSE_REQUESTER_NOTE, SERVICE_NAME } from "./handoff.ts";
+import { PermIcon } from "./perm-icon.tsx";
 import { nicknameError } from "./texts.ts";
 import { BotPreview, Button, ChooserPreview, ErrorText, Icon, type IconName, Note, Page, useAction } from "./ui.tsx";
 
@@ -264,7 +264,7 @@ function Segment<T extends Access>(props: { name: string; category: Category; ic
 								onChange={() => pick !== undefined && props.onPick(pick)}
 							/>
 							<span>
-								<img class="segment-icon" src={ACCESS_ICON[level]} alt="" width={32} height={32} />
+								<PermIcon level={level} />
 								{ACCESS_LABEL[level]}
 							</span>
 						</label>
