@@ -661,10 +661,19 @@ img {
 	background-image: url("art/av-g.webp");
 }
 
+/* 返事のアイコン。LINE では Muse の公式アイコンを LINE の緑にしたものが出るので、
+   同じ muse.svg の形を緑で塗る。 */
 .av--bot {
-	background-image: var(--brand-icon);
-	background-size: 100% 100%;
+	position: relative;
 	box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.1);
+}
+
+.av--bot::before {
+	content: "";
+	position: absolute;
+	inset: 24%;
+	background: var(--green);
+	mask: url("../public/brand/muse.svg") center / contain no-repeat;
 }
 
 .who {
@@ -822,7 +831,7 @@ img {
 	color: var(--ink-sub);
 }
 
-/* 右下の余白を埋める飾り。通知のカードはこの上に降りてくる。 */
+/* 右下の余白を埋める飾り。 */
 .demo-deco {
 	position: absolute;
 	inset-block-start: 572px;
@@ -839,127 +848,6 @@ img {
 .d-cap strong {
 	color: var(--ink);
 	font-weight: 800;
-}
-
-/* --- 持ち主のスマホに届く確認 --- */
-
-.note {
-	position: absolute;
-	z-index: 2;
-	inset-block-start: 598px;
-	inset-inline-start: 790px;
-	inline-size: 712px;
-	padding: 34px 38px 32px;
-	border-radius: 34px;
-	background: rgb(255 255 255 / 0.94);
-	box-shadow:
-		0 44px 90px -34px rgb(17 17 17 / 0.42),
-		inset 0 0 0 1px rgb(17 17 17 / 0.08);
-	backdrop-filter: blur(12px);
-	will-change: translate, scale;
-}
-
-.note-tag {
-	position: absolute;
-	inset-block-start: -26px;
-	inset-inline-start: 38px;
-	padding: 8px 22px;
-	border-radius: 999px;
-	background: var(--ink);
-	color: #ffffff;
-	font-size: 24px;
-	font-weight: 700;
-}
-
-.note-top {
-	display: flex;
-	align-items: center;
-	gap: 14px;
-	margin-block-end: 20px;
-}
-
-.note-icon {
-	--cs: 46px;
-}
-
-.note-app {
-	flex: 1;
-	font-size: 28px;
-	font-weight: 700;
-	color: var(--ink-sub);
-}
-
-.note-time {
-	font-size: 24px;
-	color: var(--ink-weak);
-}
-
-.note-title {
-	font-size: 32px;
-	line-height: 1.48;
-	color: var(--ink-sub);
-	word-break: auto-phrase;
-	text-wrap: balance;
-}
-
-.note-body {
-	margin-block-start: 10px;
-	font-size: 38px;
-	font-weight: 700;
-	line-height: 1.4;
-}
-
-.note-acts {
-	display: flex;
-	gap: 18px;
-	margin-block-start: 26px;
-}
-
-.note-btn {
-	display: grid;
-	place-items: center;
-	inline-size: 190px;
-	padding: 16px 0;
-	border-radius: 18px;
-	background: #f0f2f4;
-	color: var(--ink-sub);
-	font-size: 30px;
-	font-weight: 700;
-}
-
-.note-btn--ok {
-	position: relative;
-	flex: 1;
-	overflow: clip;
-	background: var(--green);
-	color: #ffffff;
-}
-
-/* 「許可」から「許可しました」へ、窓は動かさず中身だけを上へ送る */
-.note-roll {
-	display: grid;
-	block-size: 42px;
-	overflow: clip;
-}
-
-.note-roll span {
-	display: grid;
-	place-items: center;
-	block-size: 42px;
-	will-change: translate;
-}
-
-.note-touch {
-	position: absolute;
-	inset-block-start: 50%;
-	inset-inline-start: 50%;
-	inline-size: 220px;
-	block-size: 220px;
-	margin: -110px 0 0 -110px;
-	border-radius: 50%;
-	background: rgb(255 255 255 / 0.55);
-	opacity: 0;
-	will-change: scale, opacity;
 }
 
 /* ================================================================
@@ -1363,80 +1251,6 @@ img {
 	}
 }
 
-@keyframes note-in {
-	from {
-		opacity: 0;
-		translate: 150px 30px;
-		scale: 0.9;
-	}
-
-	to {
-		opacity: 1;
-		translate: 0 0;
-		scale: 1;
-	}
-}
-
-@keyframes note-out {
-	from {
-		opacity: 1;
-		translate: 0 0;
-		scale: 1;
-	}
-
-	to {
-		opacity: 0;
-		translate: 60px -40px;
-		scale: 0.94;
-	}
-}
-
-@keyframes roll-up {
-	from {
-		translate: 0 0;
-	}
-
-	to {
-		translate: 0 -42px;
-	}
-}
-
-@keyframes touch {
-	from {
-		opacity: 0.85;
-		scale: 0.1;
-	}
-
-	to {
-		opacity: 0;
-		scale: 1;
-	}
-}
-
-@keyframes phone-step {
-	from {
-		translate: 0 0;
-		scale: 1;
-	}
-
-	to {
-		translate: -54px 0;
-		scale: 0.965;
-	}
-}
-
-@keyframes phone-back {
-	from {
-		translate: -54px 0;
-		scale: 0.965;
-	}
-
-	to {
-		translate: 0 0;
-		scale: 1;
-	}
-}
-
 @keyframes plane-grow {
 	from {
 		clip-path: circle(0% at 50% 50%);
@@ -1755,10 +1569,7 @@ img {
 }
 
 .phone {
-	animation:
-		pop-in 0.6s var(--ease-out) 17.62s both,
-		phone-step 0.5s var(--ease-out) 25.75s forwards,
-		phone-back 0.5s var(--ease-out) 28.5s forwards;
+	animation: pop-in 0.6s var(--ease-out) 17.62s both;
 }
 
 .row {
@@ -1802,19 +1613,19 @@ img {
 }
 
 .r7 {
-	animation-delay: 23s;
+	animation-delay: 23.75s;
 }
 
 .r8 {
-	animation-delay: 24s;
+	animation-delay: 24.9s;
 }
 
 .r9 {
-	animation-delay: 25.2s;
+	animation-delay: 27.35s;
 }
 
 .r10 {
-	animation-delay: 28.9s;
+	animation-delay: 28.55s;
 }
 
 .r11 {
@@ -1826,19 +1637,19 @@ img {
 }
 
 .r7 .row-in {
-	animation-delay: 23s;
+	animation-delay: 23.75s;
 }
 
 .r8 .row-in {
-	animation-delay: 24s;
+	animation-delay: 24.9s;
 }
 
 .r9 .row-in {
-	animation-delay: 25.2s;
+	animation-delay: 27.35s;
 }
 
 .r10 .row-in {
-	animation-delay: 28.9s;
+	animation-delay: 28.55s;
 }
 
 .r11 .row-in {
@@ -1861,34 +1672,22 @@ img {
 	animation-delay: 19.9s;
 }
 
+/* 字幕は、いま流れている発言に合わせる。1 は持ち主の依頼、2 は友だちの依頼、
+   3 は持ち主のメールの依頼から最後まで。 */
 .d-cap-1 {
 	animation:
 		pv-in 0.4s var(--ease-out) 20.3s both,
-		sc-hide 0.3s linear 25.3s forwards;
+		sc-hide 0.3s linear 23.45s forwards;
 }
 
 .d-cap-2 {
 	animation:
-		pv-in 0.4s var(--ease-out) 25.45s both,
-		sc-hide 0.3s linear 30.35s forwards;
+		pv-in 0.4s var(--ease-out) 23.8s both,
+		sc-hide 0.3s linear 27.05s forwards;
 }
 
 .d-cap-3 {
-	animation: pv-in 0.4s var(--ease-out) 30.5s both;
-}
-
-.note {
-	animation:
-		note-in 0.56s var(--ease-pop) 25.9s both,
-		note-out 0.5s var(--ease-out) 28.5s forwards;
-}
-
-.note-roll span {
-	animation: roll-up 0.34s var(--ease-out) 27.6s both;
-}
-
-.note-touch {
-	animation: touch 0.5s var(--ease-out) 27.4s forwards;
+	animation: pv-in 0.4s var(--ease-out) 27.4s both;
 }
 
 /* --- 5. 安心の4つ 33.0-37.8 --- */
