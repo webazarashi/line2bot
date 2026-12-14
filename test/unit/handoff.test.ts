@@ -193,11 +193,13 @@ describe("what both prompts say about the permissions", () => {
 });
 
 describe("the Muse prompt", () => {
-	it("carries the connector, the API key, the relay address and the connector permissions", () => {
+	it("carries the connector, a request for a key page, the relay address and the connector permissions", () => {
 		const prompt = musePrompt(handoff);
 		expect(prompt).toContain(`名前: ${CONNECTOR_NAME}`);
 		expect(prompt).toContain(`URL: ${handoff.mcpUrl}`);
-		expect(prompt).toContain(`API キー: ${handoff.token}`);
+		// Muse takes the key on a page of its own, never from the chat, so the chat never holds it.
+		expect(prompt).not.toContain(handoff.token);
+		expect(prompt).toContain("API キー: 私が入れます。キーの入力ページを出してください。");
 		expect(prompt).toContain("「Ask」");
 		expect(prompt).toContain(SEND_TOOL);
 		expect(prompt).toContain(handoff.relayAddress ?? "no relay address");

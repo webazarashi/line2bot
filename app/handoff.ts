@@ -155,7 +155,10 @@ export function museMailRules(relayAddress: string): string[] {
 	];
 }
 
-export function musePrompt({ mcpUrl, token, permissions, relayAddress }: Handoff): string {
+// Muse does not take a key written in the chat: it opens a page of its own for the key and
+// asks the owner to type it there. So the Muse prompt carries no key at all, and the mini
+// app shows the key on its own for that page (connect.tsx).
+export function musePrompt({ mcpUrl, permissions, relayAddress }: Handoff): string {
 	return [
 		`あなたは私の ${SERVICE_NAME}（${CONNECTOR_NAME}）のセットアップを手伝います。次を読んで設定とルールの記憶を済ませ、最後に決まった書式で結果を返してください。`,
 		"",
@@ -164,7 +167,7 @@ export function musePrompt({ mcpUrl, token, permissions, relayAddress }: Handoff
 		`- 名前: ${CONNECTOR_NAME}`,
 		`- URL: ${mcpUrl}`,
 		"- 認証方式: API キー",
-		`- API キー: ${token}`,
+		`- API キー: 私が入れます。キーの入力ページを出してください。キーは ${SERVICE_NAME} のミニアプリに出ています。`,
 		`追加したら、このコネクタの権限は読み取りも書き込みも「許可」にしてください。LINE に返信する ${SEND_TOOL} が書き込みです。`,
 		"",
 		"【2】送信元アドレスを追加する",

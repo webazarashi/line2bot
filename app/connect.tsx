@@ -13,10 +13,12 @@ type ConnectProps = { nav: Nav; me: MeView; onMe: (me: MeView) => void };
 /** Step 1. One call mints the key and the relay address, so one prompt covers everything. */
 function PromptStep({ kind, me, onPrompt }: { kind: AgentKind; me: MeView; onPrompt: () => void }) {
 	const [prompt, setPrompt] = useState<string | null>(null);
+	const [token, setToken] = useState<string | null>(null);
 	const make = useAction(async () => {
 		const keys = await api.issueHandoffKeys({ kind });
 		const handoff: Handoff = { mcpUrl: me.mcpUrl, token: keys.token, permissions: me.permissions, botName: me.botName, relayAddress: keys.relayAddress ?? me.relayAddress };
 		setPrompt(kind === "muse" ? musePrompt(handoff) : grokPrompt(handoff));
+		setToken(keys.token);
 		onPrompt();
 	});
 	return (
@@ -31,10 +33,14 @@ function PromptStep({ kind, me, onPrompt }: { kind: AgentKind; me: MeView; onPro
 			) : (
 				<>
 					<CopyField label={`${AGENT_NAME[kind]}に渡すプロンプト`} value={prompt} prose secret />
+					{token && <CopyField label="API キー（キーの入力ページに入れる）" value={token} code secret />}
+					<p class="help">
+						{AGENT_NAME[kind]}がキーの入力ページを出したら、この API キーをコピーして入れてください。あなた専用のキーなので、ほかの人には見せないでください。
+					</p>
 					<Button kind="quiet" busy={make.busy} onClick={() => make.run()}>
-						プロンプトを作り直す
+						作り直す
 					</Button>
-					<p class="help">作り直すと、前のプロンプトに入っていたキーは使えなくなります。新しいプロンプトを渡し直してください。</p>
+					<p class="help">作り直すと、前のキーは使えなくなります。{AGENT_NAME[kind]}には新しいキーを入れ直してください。</p>
 				</>
 			)}
 			<ErrorText message={make.error} />
@@ -231,6 +237,7 @@ export function MuseConnect({ nav, me, onMe }: ConnectProps) {
 				<li>
 					<h2>Muse に送る</h2>
 					<p>Muse のチャットを開いて、コピーしたプロンプトをそのまま送ってください。Muse が設定を済ませて、返事をくれます。</p>
+					<p>Muse が API キーの入力ページを出したら、①の「API キー」をコピーして入れてください。</p>
 					<p>途中で Muse が6桁の認証コードを聞いてきます。届いたコードをここに出すので、Muse に伝えてください。</p>
 					<RelayCode waiting={copied} />
 				</li>
