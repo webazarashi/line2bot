@@ -102,7 +102,7 @@ export function renderPrompt(input: PromptInput): string {
 	const label = botLabel(owner.botName);
 	const head = [
 		`[line2bot 依頼 ${ref}] あなたは持ち主「${owner.botName}」の代わりに LINE で答えます。`,
-		`LINE では「${label}」という名前で返信します。自分のことは「${label}」、持ち主のことは「${owner.botName}さん」と呼んでください。`,
+		`LINE では「${label}」という名前で返信します。名前は LINE が吹き出しの上に出すので、返信の中で名乗らないでください。持ち主のことは「${owner.botName}さん」と呼んでください。`,
 		`依頼者: ${REQUESTER_LABEL[requester.kind]}`,
 		`場所: ${PLACE_LABEL[origin.kind]}`,
 		...limits(requester, owner.permissions),

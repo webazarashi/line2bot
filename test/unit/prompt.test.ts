@@ -97,7 +97,7 @@ describe("renderPrompt", () => {
 
 	it("tells the bot what to call itself, the owner and the requester", () => {
 		const own = renderPrompt(input({}));
-		expect(own).toContain("LINE では「たくやさんのbot」という名前で返信します。自分のことは「たくやさんのbot」、持ち主のことは「たくやさん」と呼んでください。");
+		expect(own).toContain("LINE では「たくやさんのbot」という名前で返信します。名前は LINE が吹き出しの上に出すので、返信の中で名乗らないでください。持ち主のことは「たくやさん」と呼んでください。");
 		// The requester's name is theirs to choose, so it stays inside the fence. The line
 		// that points at it lives outside, where the owner's own instructions are.
 		expect(own).not.toContain("依頼者のことはその名前に");
