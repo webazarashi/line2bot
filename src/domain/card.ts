@@ -87,17 +87,22 @@ function jst(at: number): Day & { time: string } {
 const sameDay = (a: Day, b: Day) => a.year === b.year && a.month === b.month && a.date === b.date;
 
 /**
- * 「12月19日（金）19:00〜21:00」「12月19日（金）終日」. The year shows only when it is not
- * this year in Japan time, so an event booked in the wrong year stands out on the card.
+ * 「12月19日（金）19:00〜21:00」「12月19日（金）終日」. The start's year shows only when it is
+ * not this year in Japan time, so an event booked in the wrong year stands out on the card;
+ * the end's only when it is not the start's.
  */
 export function formatWhen(when: EventWhen, now: number): string {
+	const label = (day: Day, year: number) => `${day.year === year ? "" : `${day.year}年`}${day.month}月${day.date}日（${WEEKDAYS[day.weekday]}）`;
 	const thisYear = jst(now).year;
-	const label = (day: Day) => `${day.year === thisYear ? "" : `${day.year}年`}${day.month}月${day.date}日（${WEEKDAYS[day.weekday]}）`;
-	if (when.allDay) return when.end === undefined ? `${label(dayOf(when.start))}終日` : `${label(dayOf(when.start))}〜${label(dayOf(when.end))}終日`;
+	if (when.allDay) {
+		const start = dayOf(when.start);
+		return when.end === undefined ? `${label(start, thisYear)}終日` : `${label(start, thisYear)}〜${label(dayOf(when.end), start.year)}終日`;
+	}
 	const start = jst(when.start);
-	if (when.end === undefined) return `${label(start)}${start.time}`;
+	const from = `${label(start, thisYear)}${start.time}`;
+	if (when.end === undefined) return from;
 	const end = jst(when.end);
-	return `${label(start)}${start.time}〜${sameDay(start, end) ? "" : label(end)}${end.time}`;
+	return `${from}〜${sameDay(start, end) ? "" : label(end, start.year)}${end.time}`;
 }
 
 /** 「予定を追加しました：忘年会 12月19日（金）19:00〜21:00」: the card's altText and its record. */

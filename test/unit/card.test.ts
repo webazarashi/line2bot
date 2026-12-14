@@ -44,8 +44,11 @@ describe("event times", () => {
 		expect(shown("2026-12-19", "2026-12-21")).toBe("12月19日（土）〜12月21日（月）終日");
 	});
 
-	it("shows the year only when it is not this year in Japan", () => {
+	it("shows the year only when it is not this year in Japan, and on the end only when it is not the start's", () => {
 		expect(shown("2027-01-08")).toBe("2027年1月8日（金）終日");
+		expect(shown("2027-01-08", "2027-01-10")).toBe("2027年1月8日（金）〜1月10日（日）終日");
+		expect(shown("2026-12-31", "2027-01-01")).toBe("12月31日（木）〜2027年1月1日（金）終日");
+		expect(shown("2026-12-31T23:00:00+09:00", "2027-01-01T01:00:00+09:00")).toBe("12月31日（木）23:00〜2027年1月1日（金）1:00");
 		expect(formatWhen(when("2027-01-08"), Date.UTC(2027, 0, 2))).toBe("1月8日（金）終日");
 		// 2026-12-31 20:00 UTC is already New Year's Day in Japan.
 		expect(formatWhen(when("2027-01-08"), Date.UTC(2026, 11, 31, 20))).toBe("1月8日（金）終日");
