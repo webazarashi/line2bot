@@ -92,5 +92,9 @@ export async function handleMcp(request: Request, env: Env, ctx: ExecutionContex
 	}
 	const store = new D1Store(env.DB, parseConfig(env));
 	const chat = (chatId: string) => ctx.exports.ChatDO.get(ctx.exports.ChatDO.idFromString(chatId));
-	return createMcpHandler(() => mcpServer({ principal, store, chat })).fetch(capped);
+	// Any Origin: the agents call from their own servers and some (Muse) send one. The
+	// library's default refuses every Origin but localhost with a 403, which guards a local
+	// server against a browser page; here the Bearer key is the only credential and no
+	// browser holds it, so the Origin proves nothing either way.
+	return createMcpHandler(() => mcpServer({ principal, store, chat }), { allowedOriginHostnames: "*" }).fetch(capped);
 }

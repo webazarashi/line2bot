@@ -29,8 +29,8 @@ const toolResult = z.object({
 	}),
 });
 
-function rpc(token: string | null, body: unknown): Promise<Response> {
-	const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" };
+function rpc(token: string | null, body: unknown, extra: Record<string, string> = {}): Promise<Response> {
+	const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...extra };
 	if (token) headers.authorization = `Bearer ${token}`;
 	return exports.default.fetch("https://line2bot.test/mcp", { method: "POST", headers, body: JSON.stringify(body) });
 }
@@ -58,6 +58,19 @@ async function dmJob(net: ReturnType<typeof fakeNetwork>, owner: LineUserId, tex
 }
 
 describe("MCP auth", () => {
+	// Muse's connector sends an Origin of its own. The key is the credential, so a call that
+	// carries one is served like any other (it was refused with 403 before).
+	it("serves a keyed call whatever Origin it carries", async () => {
+		const token = await ownerWithToken(userId(0xc7), "たくや");
+		const list = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
+		for (const origin of ["https://www.muse.ai", "https://example.com"]) {
+			const res = await rpc(token, list, { origin });
+			expect(res.status, origin).toBe(200);
+			expect(await res.text()).toContain(SEND_TOOL);
+		}
+		expect((await rpc(null, list, { origin: "https://www.muse.ai" })).status).toBe(401);
+	});
+
 	it("answers 401 with WWW-Authenticate without a bearer, with an unknown one, and for a blocked owner", async () => {
 		const a = userId(0xc1);
 		const token = await ownerWithToken(a, "たくや");
