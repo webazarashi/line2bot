@@ -1212,8 +1212,17 @@ dialog.reader[open] {
 	font-size: var(--fs-head);
 }
 
-.reader-close {
+/* 閉じるボタンはいつも画面の下にある。文書は上の iframe の中だけで流れる。 */
+.reader-foot {
 	flex: none;
+	padding-block: 12px max(34px, env(safe-area-inset-bottom));
+	padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+	border-block-start: 1px solid var(--divider);
+	background: var(--bg);
+}
+
+.reader-foot .btn {
+	inline-size: 100%;
 }
 
 .reader-frame {

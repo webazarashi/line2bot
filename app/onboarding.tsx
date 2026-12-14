@@ -32,32 +32,91 @@ const DOCS: readonly Doc[] = [
 	{ key: "privacy", title: "プライバシーポリシー", path: "/privacy/" },
 ];
 
-/** Agreeing is only offered once the document has been opened, so `read` gates `agreed`. */
+/** Agreeing is only offered once the document has been read to its end, so `read` gates `agreed`. */
 type Consent = Record<DocKey, { read: boolean; agreed: boolean }>;
 const UNREAD: Consent = { terms: { read: false, agreed: false }, privacy: { read: false, agreed: false } };
+
+/** How near the bottom counts as the end: the page's last margin and rounding, not a paragraph. */
+const END_SLACK_PX = 24;
 
 /**
  * The document itself, inside the mini app. It is served from this same origin and nothing
  * sends a frame-blocking header, so the iframe reads it directly and the owner never leaves
  * LINE to agree to something.
+ *
+ * There is no close at the top. The one way out is the button pinned to the bottom, and it
+ * stays disabled until the page has been scrolled to its end, which is also what marks the
+ * document read. Escape is held back until then for the same reason; if the browser closes
+ * the dialog anyway, the document simply stays unread.
  */
-function DocReader({ doc, onClose }: { doc: Doc | null; onClose: () => void }) {
+function DocReader(props: { doc: Doc | null; read: boolean; onEnd: (key: DocKey) => void; onClose: () => void }) {
+	const { doc, read, onEnd, onClose } = props;
 	const dialog = useRef<HTMLDialogElement>(null);
+	const detach = useRef<(() => void) | null>(null);
 	useEffect(() => {
 		const el = dialog.current;
 		if (!el) return;
 		if (doc && !el.open) el.showModal();
 		if (!doc && el.open) el.close();
+		return () => {
+			detach.current?.();
+			detach.current = null;
+		};
 	}, [doc]);
+
+	const watch = (frame: HTMLIFrameElement, current: Doc) => {
+		detach.current?.();
+		const win = frame.contentWindow;
+		const page = frame.contentDocument;
+		if (!win || !page) return;
+		// The close stays disabled until the end, so the frame must never wander off to another
+		// page: the owner could not get back. Should it happen anyway, bring the document back.
+		if (win.location.pathname !== current.path) {
+			frame.src = current.path;
+			return;
+		}
+		// Links that leave the document (the site's header and footer) open outside the dialog;
+		// the table of contents still jumps within it.
+		for (const link of page.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+			if (link.pathname !== current.path || link.origin !== win.location.origin) {
+				link.target = "_blank";
+				link.rel = "noopener";
+			}
+		}
+		const key = current.key;
+		const check = () => {
+			if (win.scrollY + win.innerHeight >= page.documentElement.scrollHeight - END_SLACK_PX) onEnd(key);
+		};
+		win.addEventListener("scroll", check, { passive: true });
+		win.addEventListener("resize", check);
+		// The page grows once its font arrives, so a short first measure is not the end.
+		void page.fonts.ready.then(check);
+		check();
+		detach.current = () => {
+			win.removeEventListener("scroll", check);
+			win.removeEventListener("resize", check);
+		};
+	};
+
 	return (
-		<dialog ref={dialog} class="reader" aria-labelledby="reader-title" onClose={onClose}>
+		<dialog
+			ref={dialog}
+			class="reader"
+			aria-labelledby="reader-title"
+			onClose={onClose}
+			onCancel={(e) => {
+				if (!read) e.preventDefault();
+			}}
+		>
 			<div class="reader-head">
 				<h2 id="reader-title">{doc?.title ?? ""}</h2>
-				<button type="button" class="btn btn-quiet reader-close" onClick={onClose}>
-					閉じる
-				</button>
 			</div>
-			{doc && <iframe class="reader-frame" src={doc.path} title={doc.title} />}
+			{doc && <iframe key={doc.key} class="reader-frame" src={doc.path} title={doc.title} onLoad={(e) => watch(e.currentTarget, doc)} />}
+			<div class="reader-foot">
+				<Button onClick={onClose} disabled={!read}>
+					{read ? "閉じる" : "最後まで読むと閉じられます"}
+				</Button>
+			</div>
 		</dialog>
 	);
 }
@@ -70,7 +129,7 @@ export function Intro({ nav }: { nav: Nav }) {
 	return (
 		<Page title={`${SERVICE_NAME}をはじめる`}>
 			<p class="lead">LINE で話しかけると、あなたの AI（Muse / Grok Bot）が代わりに答えます。グループでは「@bot」と呼んでください。</p>
-			<p>はじめる前に、2つの文書を開いて、それぞれに同意してください。</p>
+			<p>はじめる前に、2つの文書を最後まで読んで、それぞれに同意してください。</p>
 			<ul class="consents">
 				{DOCS.map((doc) => {
 					const state = consent[doc.key];
@@ -90,15 +149,12 @@ export function Intro({ nav }: { nav: Nav }) {
 							</label>
 							<Button
 								kind="secondary"
-								onClick={() => {
-									mark(doc.key, { read: true });
-									setReading(doc);
-								}}
+								onClick={() => setReading(doc)}
 							>
 								読む
 							</Button>
 							<p class="help consent-hint" id={`consent-${doc.key}-hint`}>
-								{state.read ? "読みました。同意できるならチェックしてください。" : "先に「読む」で開いてください。開くまでチェックできません。"}
+								{state.read ? "読みました。同意できるならチェックしてください。" : "先に「読む」で開き、最後まで読んでください。読み終えるまでチェックできません。"}
 							</p>
 						</li>
 					);
@@ -110,7 +166,14 @@ export function Intro({ nav }: { nav: Nav }) {
 				</Button>
 				{!ready && <p class="help actions-hint">2つとも同意すると、はじめられます。</p>}
 			</div>
-			<DocReader doc={reading} onClose={() => setReading(null)} />
+			<DocReader
+					doc={reading}
+					read={reading ? consent[reading.key].read : false}
+					onEnd={(key) => {
+						if (!consent[key].read) mark(key, { read: true });
+					}}
+					onClose={() => setReading(null)}
+				/>
 		</Page>
 	);
 }
