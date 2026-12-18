@@ -37,13 +37,14 @@ const watchRow = z.object({ ref: zJobRef.nullable() });
 /**
  * The refs awaiting an answer for the key's owner, oldest first, or null for a key nobody
  * holds. The LEFT JOIN tells the two apart in the one query: no row at all means no such
- * key, a single row with no ref means nothing is waiting.
+ * key, a single row with no ref means nothing is waiting. A request the owner's relay took
+ * is left out until its watch_after, so the hook does not wake a second agent for it.
  */
 async function awaitingRefsForKey(db: D1Database, key: WatchKey, now: number): Promise<string[] | null> {
 	const { results } = await db
 		.prepare(
 			`SELECT r.ref FROM watch_keys w
-			 LEFT JOIN job_refs r ON r.owner_id = w.user_id AND r.awaiting_answer = 1 AND r.expires_at > ?2
+			 LEFT JOIN job_refs r ON r.owner_id = w.user_id AND r.awaiting_answer = 1 AND r.expires_at > ?2 AND r.watch_after <= ?2
 			 WHERE w.key_hash = ?1
 			 ORDER BY r.created_at, r.ref LIMIT ?3`,
 		)

@@ -15,6 +15,9 @@ const testBindings = {
 	LINE_LOGIN_BASE: "https://fake-line.test",
 	PUBLIC_BASE_URL: "https://line2bot.test",
 	GROK_WEBHOOK_HOSTS: "grok.test",
+	MUSE_RELAY_URL: "https://relay.test/v1/hooks/custom",
+	MUSE_RELAY_TOKEN: "test-relay-token",
+	MUSE_RELAY_OWNER: "U000000000000000000000000000000ee",
 };
 
 export default defineConfig({

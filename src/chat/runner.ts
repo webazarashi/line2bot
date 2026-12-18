@@ -1,4 +1,5 @@
 import { type AgentRegistry, type WakeResult, wakeAgent } from "../agents/adapter.ts";
+import { knock, RELAY_HOLD_MS } from "../agents/muse-relay.ts";
 import type { Config } from "../config.ts";
 import type { JobId, JobRef, LineMessageId, LineUserId, TokenRowId } from "../domain/ids.ts";
 import { requesterUserId } from "../domain/job.ts";
@@ -154,7 +155,10 @@ async function dispatch(core: ChatCore, deps: Deps, id: JobId): Promise<Work[]> 
 	const { conn, revision } = stored;
 	const gate = await groupGate(core, deps, job, owner.userId);
 	if (gate) return gate;
-	await deps.store.putJobRef({ ref: job.ref, chatId: core.chatId, ownerId: owner.userId, createdAt: job.createdAt, expiresAt: job.expiresAt });
+	const relay = conn.kind === "muse" && deps.config.museRelay?.owner === owner.userId ? deps.config.museRelay : null;
+	const watchAfter = relay ? Date.now() + RELAY_HOLD_MS : 0;
+	await deps.store.putJobRef({ ref: job.ref, chatId: core.chatId, ownerId: owner.userId, createdAt: job.createdAt, expiresAt: job.expiresAt, watchAfter });
+	if (relay && !(await knock(relay, job.ref))) await deps.store.listOnWatch(job.ref);
 	if (job.origin.kind === "dm") await deps.line.loading(owner.userId, LOADING_SECONDS).catch(() => undefined);
 	const prompt = await jobPrompt(deps.store, job, owner, job.request, core.exchanges(owner.userId, job.createdAt), conn.kind);
 	const result = await wakeAgent(deps.agents, conn.kind, conn, { ref: job.ref, prompt }).catch((err): WakeResult => {

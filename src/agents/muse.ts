@@ -14,7 +14,8 @@ export function parseMuseConnection(input: unknown): Result<ConnectionByKind["mu
 }
 
 /**
- * line2bot does not reach Muse at all. The owner's hook in Muse reads the watch URL every
+ * line2bot itself does not reach Muse (the one exception is muse-relay.ts, for the person who
+ * runs this deployment). The owner's hook in Muse reads the watch URL every
  * 30 seconds and wakes the agent when a request is waiting, and the agent picks the request
  * up with list_pending_requests. So the wake only marks the job as handed over.
  */

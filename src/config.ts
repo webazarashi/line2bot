@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type MuseRelay, parseMuseRelay } from "./agents/muse-relay.ts";
 import { parseRetentionMode, type RetentionMode } from "./domain/retention.ts";
 
 export type Config = {
@@ -14,6 +15,8 @@ export type Config = {
 	publicBaseUrl: string;
 	appUrl: string;
 	grokWebhookHosts: readonly string[];
+	/** Not in cloudflare.config.ts: a secret declared there is required at deploy, and this one is optional. */
+	museRelay: MuseRelay | null;
 };
 
 const baseUrl = z
@@ -60,5 +63,6 @@ export function parseConfig(env: Env): Config {
 		publicBaseUrl: e.PUBLIC_BASE_URL,
 		appUrl: e.MINIAPP_LIFF_ID ? `https://miniapp.line.me/${e.MINIAPP_LIFF_ID}` : `${e.PUBLIC_BASE_URL}/app/`,
 		grokWebhookHosts: e.GROK_WEBHOOK_HOSTS,
+		museRelay: parseMuseRelay(env),
 	};
 }

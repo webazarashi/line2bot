@@ -272,15 +272,21 @@ export class D1Store {
 		await this.db.prepare("DELETE FROM group_links WHERE group_id = ?").bind(groupId).run();
 	}
 
-	/** Written as the job is handed to the agent, which from then on owes it an answer. */
-	async putJobRef(args: { ref: string; chatId: string; ownerId: LineUserId | null; createdAt: number; expiresAt: number }): Promise<void> {
+	/** Written as the job is handed to the agent, which from then on owes it an answer. The
+	 *  watch URL lists it from watchAfter on; 0 is at once. */
+	async putJobRef(args: { ref: string; chatId: string; ownerId: LineUserId | null; createdAt: number; expiresAt: number; watchAfter: number }): Promise<void> {
 		await this.db
 			.prepare(
-				`INSERT INTO job_refs (ref, chat_id, owner_id, created_at, expires_at, awaiting_answer) VALUES (?, ?, ?, ?, ?, 1)
-				 ON CONFLICT (ref) DO UPDATE SET owner_id = excluded.owner_id, awaiting_answer = 1`,
+				`INSERT INTO job_refs (ref, chat_id, owner_id, created_at, expires_at, watch_after, awaiting_answer) VALUES (?, ?, ?, ?, ?, ?, 1)
+				 ON CONFLICT (ref) DO UPDATE SET owner_id = excluded.owner_id, watch_after = excluded.watch_after, awaiting_answer = 1`,
 			)
-			.bind(args.ref, args.chatId, args.ownerId, args.createdAt, args.expiresAt)
+			.bind(args.ref, args.chatId, args.ownerId, args.createdAt, args.expiresAt, args.watchAfter)
 			.run();
+	}
+
+	/** The relay did not take the notice, so the hook is to find the request right away. */
+	async listOnWatch(ref: string): Promise<void> {
+		await this.db.prepare("UPDATE job_refs SET watch_after = 0 WHERE ref = ?").bind(ref).run();
 	}
 
 	/** The job stopped waiting for its answer: one arrived, or the job failed. The ref still

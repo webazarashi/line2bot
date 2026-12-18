@@ -34,6 +34,7 @@ export function fakeNetwork() {
 	let grokStatus: number | "hang" = 200;
 	let grokBody: unknown = { success: false };
 	let replyStatus: number | "network error" | "hang" = 200;
+	let relayStatus: number | "network error" = 202;
 	vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
 		const req = new Request(input, init);
 		const url = new URL(req.url);
@@ -69,6 +70,10 @@ export function fakeNetwork() {
 			if (!sub || form.get("client_id") !== config.miniappChannelId) return Response.json({ error: "invalid_request", error_description: "Invalid IdToken." }, { status: 400 });
 			return Response.json({ iss: "https://access.line.me", sub, aud: config.miniappChannelId, exp: Math.floor(Date.now() / 1000) + 3600, iat: Math.floor(Date.now() / 1000) });
 		}
+		if (url.href === config.museRelay?.url) {
+			if (relayStatus === "network error") throw new TypeError("Network connection lost.");
+			return Response.json({}, { status: relayStatus });
+		}
 		if (url.href === GROK_URL) {
 			if (grokStatus === "hang") return untilAborted(req.signal);
 			return grokStatus === 200 ? Response.json({ success: true, runUuid: `run-${calls.length}` }) : Response.json(grokBody, { status: grokStatus });
@@ -78,6 +83,9 @@ export function fakeNetwork() {
 	return {
 		calls,
 		sentIds,
+		relayAnswers: (status: number | "network error") => {
+			relayStatus = status;
+		},
 		replies: (): ReplyCall[] => calls.flatMap((c) => (c.url.pathname === "/v2/bot/message/reply" && isReply(c.body) ? [c.body] : [])),
 		wakes: (): { request_id: string; prompt: string; type: string; v: number }[] =>
 			calls.flatMap((c) => {

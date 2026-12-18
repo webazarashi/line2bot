@@ -1,6 +1,7 @@
 import { runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RELAY_HOLD_MS } from "../../src/agents/muse-relay.ts";
 import { type LineUserId, newJobRef } from "../../src/domain/ids.ts";
 import { DEFAULT_PERMISSIONS } from "../../src/domain/permissions.ts";
 import { SEND_TOOL } from "../../src/domain/types.ts";
@@ -55,6 +56,48 @@ describe("Muse wake", () => {
 		expect(net.calls.filter((c) => c.url.origin !== config.lineApiBase)).toEqual([]);
 		expect(await jobStates(`u:${a}`)).toEqual([{ s: "waiting", dispatchedAt: Date.now() }]);
 		expect((await readWatch(watchUrl)).pending).toHaveLength(1);
+	});
+});
+
+describe("the relay of the person who runs this deployment", () => {
+	const owner = userId(0xee);
+	const knocks = (net: ReturnType<typeof fakeNetwork>) => net.calls.filter((c) => c.url.href === config.museRelay?.url);
+
+	it("is told the request_id and nothing from LINE, and keeps the hook from waking a second agent", async () => {
+		const net = fakeNetwork();
+		const { token, watchUrl } = await museOwner(owner, "はなこ");
+		await dmRequest(owner, "明日の予定は？", "rt-ee-1");
+
+		const [listed] = await listPending(token);
+		expect(listed?.record).toContain("明日の予定は？");
+		expect(knocks(net)).toMatchObject([{ method: "POST", auth: "Bearer test-relay-token", body: { request_id: listed?.request_id } }]);
+		expect(Object.keys(knocks(net)[0]?.body ?? {})).toEqual(["request_id"]);
+		expect((await readWatch(watchUrl)).pending).toEqual([]);
+
+		// Nobody answered: the relay took the notice but Muse never got it, so the hook steps in.
+		vi.setSystemTime(base + RELAY_HOLD_MS);
+		expect((await readWatch(watchUrl)).pending).toEqual([listed?.request_id]);
+	});
+
+	it.each([503, 302, "network error"] as const)("leaves the request to the hook at once when the relay answers %s", async (status) => {
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		const net = fakeNetwork();
+		net.relayAnswers(status);
+		const { token, watchUrl } = await museOwner(owner, "はなこ");
+		await dmRequest(owner, "明日の予定は？", `rt-ee-${status}`);
+
+		expect(knocks(net)).toHaveLength(1);
+		const waiting = (await listPending(token)).map((r) => r.request_id);
+		expect(waiting.length).toBeGreaterThan(0);
+		expect((await readWatch(watchUrl)).pending).toContain(waiting.at(-1));
+	});
+
+	it("is not told of anyone else's request", async () => {
+		const net = fakeNetwork();
+		const a = userId(0xef);
+		await museOwner(a, "けんじ");
+		await dmRequest(a, "明日の予定は？", "rt-ef");
+		expect(knocks(net)).toEqual([]);
 	});
 });
 

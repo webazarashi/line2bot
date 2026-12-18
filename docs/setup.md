@@ -103,7 +103,7 @@ pnpm exec cf d1 query "$D1_DATABASE_ID" --sql "SELECT name FROM sqlite_master WH
 
 最後のクエリで `users`、`follows`、`connections`、`mcp_tokens`、`watch_keys`、`group_links`、`job_refs`、`relay_inbox`、`d1_migrations` が出れば良いです。`relay_inbox` 表と、`users` と `connections` の `relay_local` 列は、Muse にメールで依頼していたころの名残です。`users` の `approval` 列は、返信前の承認モード（3 択）があったころの名残です。どれも読むコードはもう無いので、そのまま放っておきます。
 
-すでに動いている環境に新しいマイグレーション（たとえば `0007_watch.sql`）が増えたときも、同じ `pnpm exec cf d1 migrations apply "$D1_DATABASE_ID"` で当てます。新しいコードは新しい表と列を読むので、デプロイより先に当てます。
+すでに動いている環境に新しいマイグレーション（たとえば `0008_muse_relay.sql`）が増えたときも、同じ `pnpm exec cf d1 migrations apply "$D1_DATABASE_ID"` で当てます。新しいコードは新しい表と列を読むので、デプロイより先に当てます。
 
 ローカルの D1 は別物です。`D1_DATABASE_ID` を設定したシェルで `pnpm run db:migrate:local` を流すと、その ID のローカル複製にマイグレーションが当たります。
 
@@ -139,6 +139,16 @@ pnpm exec cf workers secrets list --worker line2chat   # 5 つの名前が出ま
 ```
 
 `bindings.secret()` の 5 つは、初回のデプロイで全部そろっていないと失敗します。`--prebuilt` が通らなければ、`VITE_LIFF_ID=<公開済みの LIFF ID> pnpm exec cf deploy --secrets-file …` でビルドとデプロイを一度に行います。2 回目以降のデプロイでは `--secrets-file` を省けます。秘密を変えるときだけ付けます。
+
+Muse を早く起こす中継（任意、運営者 1 人分）を使うときは、秘密の JSON に次の 3 つを足して `--secrets-file` を付けてデプロイします。無ければ何も変わりません。3 つがそろっていないか形が違うと中継だけが止まり、ログに `muse relay is off` と項目の名前が出ます。
+
+| 名前 | 値 |
+|---|---|
+| `MUSE_RELAY_URL` | 自分で置いた中継の URL。[MuseKnock](https://github.com/Code-Hex/MuseKnock) なら `https://<自分の Worker>/v1/hooks/custom` |
+| `MUSE_RELAY_TOKEN` | 中継の Bearer。MuseKnock なら `HOOK_TOKEN` |
+| `MUSE_RELAY_OWNER` | 運営者本人の LINE の `userId`。この人宛ての依頼だけを中継に知らせる |
+
+中継に送るのは `request_id` だけです。中継が受け取った依頼は、フックが 2 人目のエージェントを起こさないように 5 分間は見張り URL に出しません。5 分たっても回答が無いか、中継が受け取らなければ、これまでどおりフックが拾います。Muse Gadget SDK のトークンは本人の Muse アカウントにしか使えないので、ほかの利用者の分をこの中継に足さないでください（[利用条件](https://gadgets.muse.ai/sdk-terms)）。
 
 Email Routing の Catch-all rule は、`cloudflare.config.ts` の `triggers.email` から `cf deploy` が作ります。手作業は不要です。確かめるには次を実行します。
 
