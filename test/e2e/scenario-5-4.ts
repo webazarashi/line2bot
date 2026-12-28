@@ -54,7 +54,7 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 	check(quoted, "the [A1] answer has no sentMessages id to quote");
 	const quote = line.text(inG(C), "金曜は無理", { quotedMessageId: quoted.id });
 	await line.send([quote]);
-	const { answer: followUp } = await answerOnPickup(ctx, quote, inG(C), sentBy(2), "C's quote");
+	const { ack: quoteAck, answer: followUp } = await answerOnPickup(ctx, quote, inG(C), sentBy(2), "C's quote");
 	check(mentions(followUp, "[A3]"), `C's quote got ${JSON.stringify(followUp.messages)}, want the [A3] answer from A's bot`);
 	check(agent.runsOf(a.routine)[2]?.prompt?.includes("[A1]"), "the quote request to A's bot does not carry the quoted answer");
 	check(agent.runsOf(b.routine).length === 0, "B's bot was woken before B mentioned the bot in the group");
@@ -69,7 +69,13 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 
 	const strangerTap = line.postback(inG(C), pickA.data);
 	await line.send([strangerTap]);
-	await sleep(ctx.replyWindowMs + 1000);
+	const tapWindow = sleep(ctx.replyWindowMs + 1000);
+	// ChatDO processes a chat's events serially by timestamp. A later pickup of A3
+	// must get past C's tap before B can select, without waking another agent.
+	const repeat = line.postback(inG(C), button(quoteAck, PICKUP_LABEL).data);
+	repeat.timestamp = Math.max(repeat.timestamp, strangerTap.timestamp + 1);
+	await line.send([repeat]);
+	check(mentions(await replyTo(repeat, "the previous answer after C's tap"), "[A3]"), "C could not pick up A3 again");
 	check(line.repliesTo(strangerTap).length === 0, "C tapped B's chooser and got a reply, want it ignored");
 	check(agent.runs.length === runsBeforeChooser, "C's tap on B's chooser woke an agent");
 
@@ -114,6 +120,12 @@ export default async function scenario(ctx: Ctx): Promise<void> {
 
 	check(!line.replies.some((call) => mentions(call, "[A5]")), "the answer sent with another owner's bearer reached the group");
 
+	// Timers can outlive the queue. Keep watching throughout A4 and allow only B's run.
+	await tapWindow;
+	check(line.repliesTo(strangerTap).length === 0, "C's tap on B's chooser got a late reply");
+	check(agent.runs.length === runsBeforeChooser + 1, "an extra agent woke after C's tap on B's chooser");
+
+	// Redelivery reuses the original event IDs, so there is no fresh reply to wait for.
 	const replies = line.replies.length;
 	const runs = agent.runs.length;
 	await line.send([ask, press], { redelivery: true });
